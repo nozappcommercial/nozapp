@@ -105,6 +105,13 @@ Allineare la documentazione in `docs/` allo stato reale del codice: correggere l
 - **Descrizione:** sezioni allineate alle correzioni; checklist "Stato correzioni" nel file di audit.
 - **Impatto atteso:** documentazione coerente con il codice.
 
+### [14] Script registi — fonte Wikidata
+- **File coinvolti:** `scripts/fix-directors.mjs`, `docs/areas/sviluppo-strumenti/scripts-configurazione.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [sviluppo-strumenti]
+- **Descrizione:** aggiunta l'opzione `--source=wikidata` (SPARQL, nessuna chiave) in alternativa a TMDB: 25 titoli per query, label en/it/mul, regista P57, esclusione di serie, episodi e videogiochi, confidenza dalla differenza di anno. Provata su film noti (Shawshank, Parasite, Dark Knight, In the Mood for Love, Spirited Away, i due Dune, titoli italiani): registi corretti, titoli inesistenti marcati `nessuna`.
+- **Impatto atteso:** correzione dei registi possibile senza account TMDB.
+
 ## Problemi aperti
 - [ ] **Da fare a mano**: applicare le migrazioni `20261126000000_fix_article_cover_urls.sql` e `20261126000100_align_missing_schema.sql`; impostare `ADMIN_SESSION_SECRET` (≥ 32 caratteri) e `NEXT_PUBLIC_SITE_URL` su Vercel; lanciare `scripts/fix-directors.mjs` (prima in dry-run) e `scripts/editorial-edges-labels.sql`.
 - [ ] Grafo `editorial_edges` scarno (gusci quasi vuoti): lavoro redazionale, ora supportato dalla panoramica in `/admin/collegamenti`.

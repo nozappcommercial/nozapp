@@ -18,26 +18,34 @@ Strumenti di supporto allo sviluppo che non finiscono nel bundle di produzione. 
 
 ### Correzione dei registi (`films.director`)
 **Percorso:** `scripts/fix-directors.mjs`
-**Ruolo:** Sostituisce l'attore protagonista, importato per errore in `films.director`, con il regista reale preso da TMDB (audit 26-11-2026, P1 n. 4).
-**Descrizione:** per ogni film cerca su TMDB (`/search/movie` con titolo e anno, poi senza anno se non trova nulla) e legge `/movie/{id}/credits` (crew con `job = "Director"`; più registi vengono uniti con virgola). Assegna una confidenza:
-- `alta`: titolo identico (titolo o titolo originale, normalizzati) e stesso anno;
-- `media`: titolo identico e anno ±1, oppure buona corrispondenza complessiva;
-- `bassa`: miglior risultato disponibile ma incerto; `nessuna`: non trovato.
+**Ruolo:** Sostituisce l'attore protagonista, importato per errore in `films.director`, con il regista reale (audit 26-11-2026, P1 n. 4).
+**Fonti (`--source`):**
+- **`tmdb`** (default): `/search/movie` con titolo e anno (poi senza anno se non trova nulla) e `/movie/{id}/credits` (crew con `job = "Director"`). Richiede `TMDB_API_KEY`.
+- **`wikidata`**: query SPARQL su `query.wikidata.org`, **senza chiave né account**, lo stesso metodo del vecchio `title-it.py`. Cerca le opere con label uguale al titolo in inglese, italiano o `mul`, con un regista (P57). Esclude serie TV, episodi, videogiochi, libri e opere teatrali e legge l'anno da P577. Elabora 25 titoli per query, una query al secondo, con attesa automatica sui limiti (429/503). Misurato: circa 1,5 s per gruppo da 25.
+
+Più registi dello stesso film vengono uniti con virgola. **Confidenza:**
+- `alta`: stesso anno (TMDB: anche titolo identico);
+- `media`: anno ±1;
+- `bassa`: anno ±2, oppure anno assente nel DB con un solo candidato;
+- `nessuna`: non trovato, omonimo con anno troppo diverso, o più omonimi senza anno nel DB. In questi casi la colonna `nuovo` resta vuota.
 
 Stampa su stdout un CSV `id,titolo,vecchio,nuovo,confidenza` (i log vanno su stderr).
 
 **Uso:**
 ```bash
 # Dry-run (default): non scrive nulla, salva il CSV per la revisione
-node scripts/fix-directors.mjs --out=registi.csv
+node scripts/fix-directors.mjs --source=wikidata --out=registi.csv
 # Prova su pochi film
-node scripts/fix-directors.mjs --limit=20
+node scripts/fix-directors.mjs --source=wikidata --limit=50
 # Scrittura su Supabase (solo righe con confidenza >= media, default)
-node scripts/fix-directors.mjs --apply
-node scripts/fix-directors.mjs --apply --min-confidence=alta
+node scripts/fix-directors.mjs --source=wikidata --apply
+node scripts/fix-directors.mjs --source=wikidata --apply --min-confidence=alta
+# Con TMDB (serve TMDB_API_KEY)
+node scripts/fix-directors.mjs --out=registi.csv
 ```
-**Variabili:** `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TMDB_API_KEY` (chiave v3 o token v4). Lette da `.env.local`, poi `.env`, oppure dal file indicato con `--env=`.
-**Note:** rispetta i limiti di TMDB (pausa tra le richieste e retry sui 429). Controllare il CSV prima di `--apply`, soprattutto le righe `bassa`.
+**Variabili:** `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; `TMDB_API_KEY` solo con `--source=tmdb` (chiave v3 o token v4). Vengono lette da `.env.local`, poi `.env`, oppure dal file indicato con `--env=`.
+**Note:** controllare il CSV prima di `--apply`, soprattutto le righe `bassa`. Le funzioni di ricerca sono esportate (`findDirectorsWikidata`, `confidenceFromYear`): il `main` parte solo se il file viene lanciato direttamente.
+**Storia:** la pipeline originale (`dataset/merge_dataset.py`, `dataset/seed_supabase.py`, `scripts/title-it.py`) è andata persa: `/dataset` e `/scripts` erano nel `.gitignore` e non sono mai stati su GitHub. Anche `/scripts` è ancora ignorata, quindi questo script resta solo in locale finché non si toglie la riga dal `.gitignore`.
 
 ### Revisione delle label del grafo
 **Percorso:** `scripts/editorial-edges-labels.sql`
