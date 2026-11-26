@@ -90,9 +90,10 @@ export const config = {
          * Match all request paths except for the ones starting with:
          * - _next/static (static files)
          * - _next/image (image optimization files)
-         * - favicon.ico (favicon file)
-         * - public folder
+         * - _vercel (Vercel Analytics / Speed Insights)
+         * - favicon.ico, manifest.json, robots.txt, sitemap.xml
+         * - static files served from /public (images, icons, fonts, manifest, text/xml)
          */
-        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|_vercel|favicon.ico|manifest.json|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2)$).*)',
     ],
 };

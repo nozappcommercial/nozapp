@@ -16,7 +16,8 @@
   }
 
   :root {
-    --font-serif: var(--font-geist-sans), sans-serif;
+    --font-serif: var(--font-cormorant), Georgia, serif;
+    --font-editorial-mono: var(--font-fragment-mono), monospace;
     --font-mono: var(--font-geist-mono), monospace;
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;

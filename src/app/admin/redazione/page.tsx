@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { PlusCircle, Search, Edit3, Trash2, ExternalLink, Calendar, Eye, EyeOff } from 'lucide-react';
 import { getArticlesAdmin } from '@/app/actions/editorial';
+import { getAuthorName } from '@/lib/author';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function AdminRedazionePage() {
             <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
                     <h2 className="text-4xl font-light mb-2">Gestione <em className="text-[var(--gold)] italic">Redazione</em></h2>
-                    <p className="font-['Fragment_Mono'] text-[11px] uppercase tracking-widest opacity-60">
+                    <p className="font-fragment text-[11px] uppercase tracking-widest opacity-60">
                         Crea, modifica e programma gli approfondimenti editoriali.
                     </p>
                 </div>
@@ -86,7 +87,7 @@ export default async function AdminRedazionePage() {
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="border-b border-black/5 font-['Fragment_Mono'] text-[9px] uppercase tracking-widest text-black/40">
+                                    <tr className="border-b border-black/5 font-fragment text-[9px] uppercase tracking-widest text-black/40">
                                         <th className="px-6 py-4 font-normal">Stato</th>
                                         <th className="px-6 py-4 font-normal">Titolo</th>
                                         <th className="px-6 py-4 font-normal">Autore</th>
@@ -99,19 +100,19 @@ export default async function AdminRedazionePage() {
                                         return (
                                             <tr key={article.id} className="group hover:bg-black/[0.02] transition-colors">
                                                 <td className="px-6 py-5">
-                                                    <span className={`flex items-center w-fit gap-1.5 px-2 py-0.5 rounded-full text-[10px] uppercase font-['Fragment_Mono'] ${statusObj.className}`}>
+                                                    <span className={`flex items-center w-fit gap-1.5 px-2 py-0.5 rounded-full text-[10px] uppercase font-fragment ${statusObj.className}`}>
                                                         {statusObj.icon} {statusObj.label}
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-5">
                                                     <div className="flex flex-col">
                                                         <span className="font-medium text-lg leading-tight group-hover:text-[var(--gold)] transition-colors">{article.title}</span>
-                                                        <span className="text-[11px] opacity-40 font-['Fragment_Mono']">/{article.slug}</span>
+                                                        <span className="text-[11px] opacity-40 font-fragment">/{article.slug}</span>
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-5">
                                                     <div className="flex flex-col">
-                                                        <span className="text-sm opacity-60">{(article.author as any)?.display_name || 'Anonimo'}</span>
+                                                        <span className="text-sm opacity-60">{getAuthorName(article.author as { display_name: string | null } | null)}</span>
                                                         <span className="text-[10px] opacity-30">{article.published_at ? formatDate(article.published_at) : '-'}</span>
                                                     </div>
                                                 </td>
@@ -149,11 +150,11 @@ export default async function AdminRedazionePage() {
                                 <div key={article.id} className="p-5 md:p-6 space-y-4 active:bg-black/5 transition-colors group">
                                     <div className="flex items-start justify-between gap-6">
                                         <div className="space-y-2 flex-grow">
-                                            <span className={`flex items-center w-fit gap-1.5 px-2 py-0.5 rounded-full text-[9px] uppercase font-['Fragment_Mono'] ${statusObj.className}`}>
+                                            <span className={`flex items-center w-fit gap-1.5 px-2 py-0.5 rounded-full text-[9px] uppercase font-fragment ${statusObj.className}`}>
                                                 {statusObj.icon} {statusObj.label}
                                             </span>
                                             <h3 className="text-xl font-medium leading-tight group-hover:text-[var(--gold)] transition-colors line-clamp-2">{article.title}</h3>
-                                            <p className="text-[10px] opacity-40 font-['Fragment_Mono']">/{article.slug}</p>
+                                            <p className="text-[10px] opacity-40 font-fragment">/{article.slug}</p>
                                         </div>
                                         <div className="flex flex-col gap-3 py-1 flex-shrink-0">
                                             <Link 
@@ -173,10 +174,10 @@ export default async function AdminRedazionePage() {
                                             </Link>
                                         </div>
                                     </div>
-                                    <div className="flex items-center justify-between text-[10px] opacity-40 font-['Fragment_Mono'] pt-3 border-t border-black/[0.04] mt-2">
+                                    <div className="flex items-center justify-between text-[10px] opacity-40 font-fragment pt-3 border-t border-black/[0.04] mt-2">
                                         <div className="flex items-center gap-1.5">
                                             <span className="w-1 h-1 rounded-full bg-[var(--gold)]" />
-                                            <span className="truncate max-w-[120px]">{(article.author as any)?.display_name || 'Anonimo'}</span>
+                                            <span className="truncate max-w-[120px]">{getAuthorName(article.author as { display_name: string | null } | null)}</span>
                                         </div>
                                         <span>{article.published_at ? formatDate(article.published_at).split(',')[0] : '-'}</span>
                                     </div>

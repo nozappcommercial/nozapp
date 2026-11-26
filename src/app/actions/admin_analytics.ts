@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ageFromBirthDate } from "@/lib/age";
 
 export interface DashboardStats {
     totalUsers: number;
@@ -70,7 +71,7 @@ export async function getDashboardAnalytics(): Promise<DashboardStats> {
     const { data: usersData } = await adminSupabase.from('users').select('birth_date, country, gender');
     
     const ageGroups = {
-        '18-24': 0, '25-34': 0, '35-44': 0, '45-54': 0, '55+': 0, 'N/A': 0
+        'Under 18': 0, '18-24': 0, '25-34': 0, '35-44': 0, '45-54': 0, '55+': 0, 'N/A': 0
     };
 
     const countMap = new Map<string, number>();
@@ -89,9 +90,10 @@ export async function getDashboardAnalytics(): Promise<DashboardStats> {
         if (!u.birth_date) {
             ageGroups['N/A']++;
         } else {
-            const birth = new Date(u.birth_date);
-            const age = new Date().getFullYear() - birth.getFullYear();
-            if (age < 25) ageGroups['18-24']++;
+            const age = ageFromBirthDate(u.birth_date);
+            if (age === null) ageGroups['N/A']++;
+            else if (age < 18) ageGroups['Under 18']++;
+            else if (age < 25) ageGroups['18-24']++;
             else if (age < 35) ageGroups['25-34']++;
             else if (age < 45) ageGroups['35-44']++;
             else if (age < 55) ageGroups['45-54']++;
@@ -107,5 +109,54 @@ export async function getDashboardAnalytics(): Promise<DashboardStats> {
         countryStats: Array.from(countMap.entries()).map(([country, count]) => ({ country, count }))
             .sort((a, b) => b.count - a.count).slice(0, 5),
         genderStats: Array.from(genderMap.entries()).map(([label, count]) => ({ label, count }))
+    };
+}
+
+export interface PlatformStatusData {
+    totalUsers: number;
+    publishedArticles: number;
+    graphEdges: number;
+    cinemaMovies: number;
+    fetchedAt: string;
+}
+
+/**
+ * Dati reali per il riquadro di stato della dashboard admin.
+ * Accessibile a tutti i ruoli del pannello (admin, redattore, analista).
+ */
+export async function getPlatformStatus(): Promise<PlatformStatusData> {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Unauthorized");
+
+    const { data: profile } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+    if (!['admin', 'redattore', 'analista'].includes(profile?.role || '')) {
+        throw new Error("Unauthorized");
+    }
+
+    const admin = createAdminClient();
+    const now = new Date().toISOString();
+
+    const [users, articles, edges, cinema] = await Promise.all([
+        admin.from('users').select('*', { count: 'exact', head: true }),
+        admin.from('articles').select('*', { count: 'exact', head: true })
+            .eq('status', 'published')
+            .lte('published_at', now)
+            .or(`expires_at.is.null,expires_at.gt.${now}`),
+        admin.from('editorial_edges').select('*', { count: 'exact', head: true }),
+        admin.from('cinema_movies').select('*', { count: 'exact', head: true }).gt('expires_at', now),
+    ]);
+
+    return {
+        totalUsers: users.count || 0,
+        publishedArticles: articles.count || 0,
+        graphEdges: edges.count || 0,
+        cinemaMovies: cinema.count || 0,
+        fetchedAt: new Date().toISOString(),
     };
 }

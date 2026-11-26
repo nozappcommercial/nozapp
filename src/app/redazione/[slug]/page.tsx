@@ -1,5 +1,10 @@
-import React from 'react';
+import React, { cache } from 'react';
 import { notFound } from 'next/navigation';
+import { after } from 'next/server';
+import type { Metadata } from 'next';
+import { createClient } from '@/lib/supabase/server';
+import { trackArticleView } from '@/lib/article-analytics';
+import { getAuthorName } from '@/lib/author';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, User, Clock } from 'lucide-react';
@@ -9,11 +14,13 @@ import ScrollReveal from '@/components/animations/ScrollReveal';
 import { getArticleBySlug } from '@/app/actions/editorial';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
+import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
+import { safeImageSrc } from '@/lib/image-hosts';
 
 interface ArticlePageProps {
-    params: {
+    params: Promise<{
         slug: string;
-    };
+    }>;
 }
 
 const formatDate = (dateStr: string, full = true) => {
@@ -31,21 +38,70 @@ const getReadingTime = (text: string) => {
     return Math.ceil(words / wordsPerMinute);
 };
 
+// Una sola query per richiesta, condivisa tra generateMetadata e la pagina
+const getArticle = cache(getArticleBySlug);
+
+export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
+    const { slug } = await params;
+    const article = await getArticle(slug);
+    if (!article) {
+        return { title: 'Articolo non trovato' };
+    }
+
+    const description = (article.excerpt || article.content || '')
+        .replace(/[#*_>`\[\]()!-]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 160);
+    const cover = safeImageSrc(article.cover_image, 'article');
+
+    return {
+        title: article.title,
+        description,
+        alternates: { canonical: `/redazione/${article.slug}` },
+        openGraph: {
+            type: 'article',
+            title: article.title,
+            description,
+            url: `/redazione/${article.slug}`,
+            siteName: 'NoZapp',
+            locale: 'it_IT',
+            publishedTime: article.published_at || undefined,
+            authors: [getAuthorName(article.author)],
+            ...(cover ? { images: [{ url: cover }] } : {}),
+        },
+        twitter: {
+            card: cover ? 'summary_large_image' : 'summary',
+            title: article.title,
+            description,
+            ...(cover ? { images: [cover] } : {}),
+        },
+    };
+}
+
 export default async function ArticlePage({ params }: ArticlePageProps) {
     const { slug } = await params;
-    const article = await getArticleBySlug(slug);
+    const article = await getArticle(slug);
 
     if (!article) {
         notFound();
     }
 
+    // Tracciamento della lettura (lato server, dopo la risposta): una riga per utente/articolo/giorno
+    if (article.status === 'published') {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) after(() => trackArticleView(article.id, user.id));
+    }
+
     const readingTime = getReadingTime(article.content);
+    const cover = safeImageSrc(article.cover_image, 'article');
 
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-['Cormorant_Garamond'] selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Full viewport Hero section */}
             <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 py-12 md:py-16 max-w-7xl mx-auto">
-                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-['Fragment_Mono'] uppercase tracking-[0.4em] opacity-40">
+                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40">
                     <Link 
                         href="/sphere" 
                         className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity group"
@@ -63,7 +119,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </nav>
                 
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-6xl">
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-fragment text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
                         <span className="flex items-center gap-2">
                             <Calendar size={12} strokeWidth={1.5} />
                             {article.published_at ? formatDate(article.published_at) : ''}
@@ -74,7 +130,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                             {readingTime} min di lettura
                         </span>
                         <span className="opacity-20 hidden md:inline">|</span>
-                        <span>{article.author?.display_name || 'Redazione'}</span>
+                        <span>{getAuthorName(article.author)}</span>
                     </div>
                     
                     <h1 className="text-6xl md:text-8xl lg:text-9xl font-light leading-[0.85] tracking-tight text-[#1a1a1a] text-balance">
@@ -83,26 +139,29 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </div>
 
                 <div className="flex justify-start animate-bounce opacity-20">
-                    <span className="font-['Fragment_Mono'] text-[8px] uppercase tracking-[0.4em]">Esplora il contenuto ⇢</span>
+                    <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Esplora il contenuto ⇢</span>
                 </div>
             </section>
 
-            {/* Featured Image - Animated on scroll */}
-            {article.cover_image && (
-                <ScrollReveal 
-                    className="w-full px-8 md:px-16 lg:px-24 max-w-7xl mx-auto mb-20"
-                >
-                    <div className="relative aspect-[21/9] md:aspect-[21/8] overflow-hidden rounded-sm ring-1 ring-black/5">
+            {/* Featured Image - Animated on scroll (placeholder grafico se la cover manca) */}
+            <ScrollReveal 
+                className="w-full px-8 md:px-16 lg:px-24 max-w-7xl mx-auto mb-20"
+            >
+                <div className="relative aspect-[21/9] md:aspect-[21/8] overflow-hidden rounded-sm ring-1 ring-black/5">
+                    {cover ? (
                         <Image
-                            src={article.cover_image}
-                            alt={article.title}
+                            src={cover}
+                            alt=""
                             fill
                             priority
+                            sizes="(max-width: 1280px) 100vw, 1280px"
                             className="object-cover"
                         />
-                    </div>
-                </ScrollReveal>
-            )}
+                    ) : (
+                        <CoverPlaceholder />
+                    )}
+                </div>
+            </ScrollReveal>
 
             {/* Article Content */}
             <article className="max-w-4xl mx-auto px-8 py-12 md:py-20 space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-1500 delay-500">
@@ -113,7 +172,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 )}
 
                 <div className="prose prose-xl prose-stone max-w-none 
-                    prose-headings:font-light prose-headings:font-['Cormorant_Garamond'] prose-headings:tracking-tight
+                    prose-headings:font-light prose-headings:font-cormorant prose-headings:tracking-tight
                     prose-h2:text-4xl prose-h2:mt-16 prose-h2:mb-6 prose-h2:text-[#1a1a1a]
                     prose-p:text-xl prose-p:md:text-2xl prose-p:leading-relaxed prose-p:text-[#1a1a1a]/85 prose-p:mb-8
                     prose-blockquote:border-[var(--gold)] prose-blockquote:bg-black/5 prose-blockquote:p-8 prose-blockquote:rounded-r-xl prose-blockquote:italic
@@ -135,15 +194,15 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                                 <User size={24} strokeWidth={1} className="opacity-40" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="font-['Fragment_Mono'] text-[9px] uppercase tracking-[0.2em] opacity-40 mb-1">Collaboratore Redazionale</span>
-                                <span className="text-2xl lowercase italic">{article.author?.display_name || 'Redazione NoZapp'}</span>
+                                <span className="font-fragment text-[9px] uppercase tracking-[0.2em] opacity-40 mb-1">Collaboratore Redazionale</span>
+                                <span className="text-2xl italic">{getAuthorName(article.author)}</span>
                             </div>
                         </div>
 
                         <div className="flex gap-4">
                             <Link 
                                 href="/sphere"
-                                className="flex items-center gap-3 px-8 py-3 bg-black text-white text-[10px] font-['Fragment_Mono'] uppercase tracking-[0.2em] rounded-full hover:bg-[var(--gold)] transition-all duration-500 group"
+                                className="flex items-center gap-3 px-8 py-3 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.2em] rounded-full hover:bg-[var(--gold)] transition-all duration-500 group"
                             >
                                 <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
                                 TORNA ALLA SFERA

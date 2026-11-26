@@ -21,7 +21,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
         <div className="space-y-12">
             <header>
                 <h2 className="text-4xl font-light mb-2">Modifica <em className="text-[var(--gold)] italic">Articolo</em></h2>
-                <p className="font-['Fragment_Mono'] text-[11px] uppercase tracking-widest opacity-60">
+                <p className="font-fragment text-[11px] uppercase tracking-widest opacity-60">
                     Ultima modifica: {new Date(article.updated_at).toLocaleString('it-IT')}
                 </p>
             </header>

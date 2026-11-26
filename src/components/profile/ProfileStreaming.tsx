@@ -2,11 +2,13 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { saveStreamingServices } from '@/lib/actions/profile_actions';
+import { STREAMING_SERVICES, canonicalSubscriptions } from '@/lib/streaming-services';
 
 /**
  * PROFILE STREAMING
  * ─────────────────
  * 4-column grid of streaming service chips with toggle interaction.
+ * Services come from the shared list in src/lib/streaming-services.ts (same as onboarding).
  * Uses real platform logos from /public/logos/.
  * Optimistic local state + debounced server save (800ms).
  */
@@ -16,26 +18,17 @@ interface ProfileStreamingProps {
     onChange: (services: string[]) => void;
 }
 
-const STREAMING_SERVICES = [
-    { id: 'Netflix',     name: 'Netflix',     logo: '/logos/Netflix_2015_logo.svg' },
-    { id: 'Prime Video', name: 'Prime Video', logo: '/logos/Prime_Video_logo_(2024).svg' },
-    { id: 'Disney+',     name: 'Disney+',     logo: '/logos/Disney+_(black)_logo.svg' },
-    { id: 'Apple TV+',   name: 'Apple TV+',   logo: '/logos/Apple_TV_Plus_Logo.svg' },
-    { id: 'MUBI',        name: 'MUBI',        logo: '/logos/Mubi_logo.svg' },
-    { id: 'HBO Max',     name: 'Max',         logo: '/logos/HBO_Max_Logo_(October_2019_Print).svg' },
-    { id: 'Sky',         name: 'Sky',         logo: '/logos/Sky_Group_logo_2020.svg' },
-    { id: 'RaiPlay',     name: 'RaiPlay',     logo: '/logos/RaiPlay.svg' },
-];
+
 
 export default function ProfileStreaming({ activeServices: initialServices, onChange }: ProfileStreamingProps) {
-    const [active, setActive] = useState<Set<string>>(new Set(initialServices));
+    const [active, setActive] = useState<Set<string>>(new Set(canonicalSubscriptions(initialServices)));
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const onChangeRef = useRef(onChange);
 
     useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
     useEffect(() => {
-        setActive(new Set(initialServices));
+        setActive(new Set(canonicalSubscriptions(initialServices)));
     }, [initialServices]);
 
     const handleToggle = useCallback((id: string) => {
@@ -65,9 +58,11 @@ export default function ProfileStreaming({ activeServices: initialServices, onCh
             </div>
             <div className="prf-streaming-grid prf-anim-3">
                 {STREAMING_SERVICES.map(s => (
-                    <div
+                    <button
+                        type="button"
                         key={s.id}
                         className={`prf-stream-chip ${active.has(s.id) ? 'active' : ''}`}
+                        aria-pressed={active.has(s.id)}
                         onClick={() => handleToggle(s.id)}
                     >
                         <div className="prf-stream-logo">
@@ -80,7 +75,7 @@ export default function ProfileStreaming({ activeServices: initialServices, onCh
                             />
                         </div>
                         <div className="prf-stream-name">{s.name}</div>
-                    </div>
+                    </button>
                 ))}
             </div>
         </>

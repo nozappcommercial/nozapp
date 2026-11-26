@@ -4,6 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { Globe, Calendar, Search, Shield, User, Loader2, Mail, X } from 'lucide-react';
 import { getDashboardUsers, updateUserRole, deleteUser, type DashboardUser } from '@/app/actions/admin_users';
 import { generateAdminOTP } from '@/app/actions/admin_auth';
+import { ageFromBirthDate } from '@/lib/age';
+
+const ROLE_LABELS: Record<'base' | 'redattore' | 'analista' | 'admin', string> = {
+    base: 'Utente',
+    redattore: 'Redattore',
+    analista: 'Analista',
+    admin: 'Amministratore',
+};
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<DashboardUser[]>([]);
@@ -13,7 +21,11 @@ export default function AdminUsersPage() {
     const [error, setError] = useState<string | null>(null);
 
     // Modal State
-    const [roleMutation, setRoleMutation] = useState<{ userId: string, newRole: 'base' | 'redattore' | 'analista' | 'admin' } | null>(null);
+    // Operazione in attesa di conferma OTP: cambio ruolo o eliminazione utente
+    type PendingAction =
+        | { kind: 'role'; userId: string; newRole: 'base' | 'redattore' | 'analista' | 'admin' }
+        | { kind: 'delete'; userId: string; label: string };
+    const [roleMutation, setRoleMutation] = useState<PendingAction | null>(null);
     const [otpCode, setOtpCode] = useState(['', '', '', '', '', '', '', '']);
     const [otpLoading, setOtpLoading] = useState(false);
     const [otpSending, setOtpSending] = useState(false);
@@ -51,37 +63,23 @@ export default function AdminUsersPage() {
         }
     };
 
-    const calculateAge = (birthDate: string | null) => {
-        if (!birthDate) return 'N/A';
-        try {
-            const birth = new Date(birthDate);
-            if (isNaN(birth.getTime())) return 'N/A';
-            const today = new Date();
-            let age = today.getFullYear() - birth.getFullYear();
-            const m = today.getMonth() - birth.getMonth();
-            if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-            return age;
-        } catch (e) {
-            return 'N/A';
-        }
+    /** "34 anni", oppure "—" se la data di nascita manca */
+    const formatAge = (birthDate: string | null) => {
+        const age = ageFromBirthDate(birthDate);
+        return age === null ? '—' : `${age} ${age === 1 ? 'anno' : 'anni'}`;
     };
 
-    const handleDeleteUser = async (userId: string) => {
-        if (!confirm(`Sei sicuro di voler eliminare definitivamente questo utente? L'azione è irreversibile.`)) return;
-        setLoading(true);
-        try {
-            await deleteUser(userId);
-            setUsers(prev => prev.filter(u => u.id !== userId));
-        } catch (err: any) {
-            alert('Errore nell\'eliminazione: ' + err.message);
-        } finally {
-            setLoading(false);
-        }
+    // L'eliminazione richiede l'OTP come il cambio ruolo (verifica anche lato server)
+    const handleDeleteUser = (user: DashboardUser) => {
+        setRoleMutation({ kind: 'delete', userId: user.id, label: user.display_name || user.email || 'questo utente' });
+        setOtpCode(['', '', '', '', '', '', '', '']);
+        setOtpError(null);
+        setOtpSuccess(false);
     };
 
     // -- Role Change Methods
     const handleRoleChangeRequest = (userId: string, newRole: string) => {
-        setRoleMutation({ userId, newRole: newRole as any });
+        setRoleMutation({ kind: 'role', userId, newRole: newRole as 'base' | 'redattore' | 'analista' | 'admin' });
         setOtpCode(['', '', '', '', '', '', '', '']);
         setOtpError(null);
         setOtpSuccess(false);
@@ -136,8 +134,14 @@ export default function AdminUsersPage() {
         setOtpLoading(true);
         setOtpError(null);
         try {
-            await updateUserRole(roleMutation.userId, roleMutation.newRole, fullCode);
-            setUsers(prev => prev.map(u => u.id === roleMutation.userId ? { ...u, role: roleMutation.newRole } : u));
+            if (roleMutation.kind === 'delete') {
+                await deleteUser(roleMutation.userId, fullCode);
+                setUsers(prev => prev.filter(u => u.id !== roleMutation.userId));
+            } else {
+                const { userId, newRole } = roleMutation;
+                await updateUserRole(userId, newRole, fullCode);
+                setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
+            }
             setRoleMutation(null); // Close modal
         } catch (err: any) {
             console.error('[VerifyPage] OTP verification failed:', err);
@@ -267,7 +271,7 @@ export default function AdminUsersPage() {
                                                         <div className="w-5 h-5 rounded-full bg-orange-50 flex items-center justify-center">
                                                             <Calendar size={11} className="text-orange-500" />
                                                         </div>
-                                                        {calculateAge(user.birth_date)} anni
+                                                        {formatAge(user.birth_date)}
                                                     </div>
                                                 </div>
                                             </td>
@@ -293,11 +297,13 @@ export default function AdminUsersPage() {
                                                         <option value="base">Utente</option>
                                                         <option value="redattore">Redattore</option>
                                                         <option value="analista">Analista</option>
-                                                        <option value="admin">Administrator</option>
+                                                        <option value="admin">Amministratore</option>
                                                     </select>
                                                     
                                                     <button 
-                                                        onClick={() => handleDeleteUser(user.id)}
+                                                        type="button"
+                                                        aria-label={`Elimina ${user.display_name || user.email || 'utente'}`}
+                                                        onClick={() => handleDeleteUser(user)}
                                                         className="p-2 text-rose-300 border border-transparent hover:text-white hover:bg-rose-500 hover:border-rose-500 rounded-xl transition-all shadow-sm opacity-0 group-hover:opacity-100"
                                                         title="Elimina utente"
                                                     >
@@ -314,7 +320,7 @@ export default function AdminUsersPage() {
                 </div>
             )}
 
-            {/* OTP Modal Overlay per approvazione Ruolo */}
+            {/* OTP Modal Overlay per approvazione Ruolo / Eliminazione */}
             {roleMutation && (
                 <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6 backdrop-blur-sm animate-in fade-in">
                     <div className="max-w-md w-full bg-white rounded-3xl p-10 shadow-2xl relative">
@@ -331,7 +337,11 @@ export default function AdminUsersPage() {
                             </div>
                             <h2 className="text-2xl font-medium tracking-tight">Verifica Operazione</h2>
                             <p className="text-sm text-black/50 leading-relaxed">
-                                Stai promuovendo l'utente al ruolo <strong className="font-mono text-xs uppercase text-black">{roleMutation.newRole}</strong>.<br />
+                                {roleMutation.kind === 'delete' ? (
+                                    <>Stai per <strong className="text-rose-600">eliminare definitivamente</strong> {roleMutation.label}. L&apos;azione è irreversibile.<br /></>
+                                ) : (
+                                    <>Stai assegnando all&apos;utente il ruolo <strong className="font-mono text-xs uppercase text-black">{ROLE_LABELS[roleMutation.newRole]}</strong>.<br /></>
+                                )}
                                 Inserisci il codice amministratore per confermare.
                             </p>
                         </div>

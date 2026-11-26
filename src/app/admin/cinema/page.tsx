@@ -64,7 +64,7 @@ export default function CinemaListPage() {
             {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-24 text-black/20 animate-pulse">
                     <Clapperboard size={48} strokeWidth={1} />
-                    <p className="mt-4 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest">Caricamento programmazione...</p>
+                    <p className="mt-4 font-fragment text-[10px] uppercase tracking-widest">Caricamento programmazione...</p>
                 </div>
             ) : movies.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-24 bg-white/40 rounded-[40px] border border-dashed border-black/10">
@@ -102,11 +102,11 @@ export default function CinemaListPage() {
                                     <div className="flex flex-col md:flex-row md:items-center gap-2">
                                         <h3 className="text-xl font-medium">{movie.title}</h3>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-['Fragment_Mono'] text-black/40 px-2 py-0.5 bg-black/5 rounded-full uppercase tracking-widest">
+                                            <span className="text-[10px] font-fragment text-black/40 px-2 py-0.5 bg-black/5 rounded-full uppercase tracking-widest">
                                                 {movie.year}
                                             </span>
                                             {isExpired(movie.expires_at) && (
-                                                <span className="text-[10px] font-['Fragment_Mono'] text-red-500 bg-red-50 px-2 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1">
+                                                <span className="text-[10px] font-fragment text-red-500 bg-red-50 px-2 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1">
                                                     <AlertCircle size={10} /> Scaduto
                                                 </span>
                                             )}
@@ -117,13 +117,13 @@ export default function CinemaListPage() {
                                 
                                 <div className="flex flex-wrap justify-center md:justify-start gap-2">
                                     {movie.themes.map((theme: string, i: number) => (
-                                        <span key={i} className="text-[9px] font-['Fragment_Mono'] text-black/30 border border-black/5 px-2 py-0.5 rounded uppercase tracking-widest">
+                                        <span key={i} className="text-[9px] font-fragment text-black/30 border border-black/5 px-2 py-0.5 rounded uppercase tracking-widest">
                                             {theme}
                                         </span>
                                     ))}
                                 </div>
 
-                                <div className="flex items-center justify-center md:justify-start gap-4 text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-black/40">
+                                <div className="flex items-center justify-center md:justify-start gap-4 text-[10px] font-fragment uppercase tracking-widest text-black/40">
                                     <div className="flex items-center gap-1.5">
                                         <Clock size={12} className="text-[var(--gold)]" />
                                         Scade il: {new Date(movie.expires_at).toLocaleDateString('it-IT')}

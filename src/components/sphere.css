@@ -6,7 +6,7 @@
  * the movie detail panel, and the orbital navigation system.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Fragment+Mono:ital@0;1&display=swap');
+/* Font caricati con next/font/google in src/app/layout.tsx (--font-cormorant, --font-fragment-mono) */
 
 /* [...] Global Resets & Variables */
 *,
@@ -74,42 +74,59 @@ body.dragging {
 }
 
 .label-title {
-    font-family: 'Fragment Mono', monospace;
-    font-size: 9px;
-    letter-spacing: .1em;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: .08em;
     text-transform: uppercase;
-    padding: 2px 7px;
+    padding: 3px 8px;
     white-space: nowrap;
-    line-height: 1.2;
-    transition: all .2s
+    max-width: min(260px, calc(100vw - 16px));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+    border-radius: 3px;
+    box-shadow: 0 1px 6px rgba(22, 10, 12, 0.12);
+    transition: background .2s, border-color .2s, font-size .2s, padding .2s
+}
+
+/* Etichette nascoste quando il modale profilo è aperto */
+.labels-hidden {
+    visibility: hidden;
+}
+
+@media (max-width: 768px) {
+    .label-title {
+        font-size: 10px;
+        max-width: calc(100vw - 24px);
+    }
 }
 
 /* Shell-specific label colors */
 .label-pillar .label-title {
     color: var(--text);
     font-weight: 600;
-    background: rgba(252, 252, 246, 0.6);
-    border: 1px solid rgba(120, 39, 46, .4)
+    background: rgba(252, 252, 246, 0.92);
+    border: 1px solid rgba(120, 39, 46, .6)
 }
 
 .label-primary .label-title {
     color: var(--text);
     font-weight: 600;
-    background: rgba(252, 252, 246, 0.6);
-    border: 1px solid rgba(181, 140, 42, .35)
+    background: rgba(252, 252, 246, 0.92);
+    border: 1px solid rgba(181, 140, 42, .6)
 }
 
 .label-secondary .label-title {
     color: var(--text);
     font-weight: 600;
-    background: rgba(252, 252, 246, 0.6);
-    border: 1px solid rgba(59, 139, 158, .3)
+    background: rgba(252, 252, 246, 0.92);
+    border: 1px solid rgba(59, 139, 158, .55)
 }
 
 /* Active / Focused States */
 .label-title.active {
-    padding: 3px 9px;
-    font-size: 10px
+    padding: 4px 10px;
+    font-size: 12px
 }
 
 .label-pillar .label-title.active {
@@ -150,7 +167,7 @@ body.dragging {
 }
 
 .sh-logo {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-cormorant), Georgia, serif;
     font-size: 28px;
     font-weight: 300;
     color: var(--text);
@@ -163,7 +180,7 @@ body.dragging {
 }
 
 .sh-hint {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     text-transform: uppercase;
     color: var(--gold);
@@ -172,7 +189,7 @@ body.dragging {
 }
 
 .hints {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     text-align: right;
     line-height: 1.8;
@@ -207,7 +224,7 @@ body.dragging {
     display: flex;
     align-items: center;
     gap: 9px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
     color: rgba(22, 10, 12, 0.95);
     letter-spacing: .08em
@@ -233,7 +250,7 @@ body.dragging {
     display: none;
     align-items: center;
     gap: 6px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
     letter-spacing: .1em;
     color: var(--dim);
@@ -291,7 +308,7 @@ body.dragging {
     align-items: center;
     justify-content: center;
     transition: all .18s ease;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     flex-shrink: 0;
 }
 
@@ -356,8 +373,61 @@ body.dragging {
     pointer-events: auto;
 }
 
-#panel.minimized .pg-body {
+#panel.minimized .pg-body,
+#panel.minimized .ticket-stamp {
     display: none;
+}
+
+.p-feedback-error {
+    margin-top: 10px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .06em;
+    color: #8a1f25;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid rgba(138, 31, 37, .3);
+    border-radius: 6px;
+    padding: 6px 10px;
+    text-align: center;
+}
+
+/* Messaggio in sovrimpressione quando il guscio attivo non ha nodi */
+.shell-empty-overlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    max-width: min(420px, calc(100vw - 48px));
+    padding: 22px 26px;
+    text-align: center;
+    background: rgba(252, 252, 246, 0.9);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(22, 10, 12, 0.12);
+    pointer-events: none;
+    animation: shellEmptyIn .4s ease both;
+}
+
+.shell-empty-overlay .se-eyebrow {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    opacity: .6;
+    margin-bottom: 8px;
+}
+
+.shell-empty-overlay .se-text {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 20px;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+@keyframes shellEmptyIn {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
 }
 
 #panel-poster-full {
@@ -369,13 +439,23 @@ body.dragging {
     z-index: 0;
 }
 
+/* Velo sopra il poster: rende leggibile il testo anche con poster chiari o molto contrastati */
+.panel-poster-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(250, 247, 242, 0.78) 0%, rgba(250, 247, 242, 0.55) 35%, rgba(250, 247, 242, 0.7) 75%, rgba(250, 247, 242, 0.85) 100%);
+}
+
 .panel-glass-content {
     position: relative;
     z-index: 1;
     height: 100%;
     width: 100%;
-    background: rgba(255, 255, 255, 0.23);
-    backdrop-filter: blur(28px) saturate(160%);
+    background: rgba(255, 255, 255, 0.42);
+    backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(160%);
     display: flex;
     flex-direction: column;
@@ -408,7 +488,7 @@ body.dragging {
     align-items: center;
     justify-content: center;
     font-size: 16px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     transition: all .2s;
     z-index: 20;
 }
@@ -429,7 +509,7 @@ body.dragging {
 
 .p-badge {
     display: inline-block;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 8px;
     letter-spacing: .2em;
     text-transform: uppercase;
@@ -456,7 +536,7 @@ body.dragging {
 }
 
 .poster-film-title {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-cormorant), Georgia, serif;
     font-size: 32px;
     font-weight: 400;
     color: var(--text);
@@ -485,7 +565,7 @@ body.dragging {
 }
 
 .p-section {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -506,7 +586,7 @@ body.dragging {
     border: 1px solid rgba(255, 255, 255, 0.15);
     padding: 4px 12px;
     border-radius: 16px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     color: var(--text);
     backdrop-filter: blur(4px);
@@ -526,7 +606,7 @@ body.dragging {
     border: 1px solid rgba(255, 255, 255, 0.25);
     padding: 4px 10px;
     border-radius: 12px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
     font-weight: 700;
     color: var(--text);
@@ -573,7 +653,7 @@ body.dragging {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-cormorant), Georgia, serif;
     font-size: 16px;
     color: var(--text);
 }
@@ -586,7 +666,7 @@ body.dragging {
 
 .p-conn-type {
     opacity: 0.5;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
     margin-left: auto;
 }
@@ -604,7 +684,7 @@ body.dragging {
     border-radius: 16px;
     border: 1px solid rgba(22, 10, 12, 0.20);
     background: rgba(255, 255, 255, 0.65);
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 9.5px;
     text-transform: uppercase;
     cursor: pointer;
@@ -739,7 +819,7 @@ body.dragging {
     align-items: center;
     justify-content: center;
     font-size: 14px;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     transition: all .2s;
     z-index: 20;
 }
@@ -763,7 +843,7 @@ body.dragging {
 }
 
 .poster-film-title {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-cormorant), Georgia, serif;
     font-size: 26px;
     font-weight: 400;
     color: var(--text);
@@ -771,9 +851,12 @@ body.dragging {
     letter-spacing: -0.02em;
     line-height: 1.1;
     flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    margin: 0;
+    /* Il titolo va a capo invece di troncarsi */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
 }
 
 .poster-film-meta {
@@ -785,7 +868,7 @@ body.dragging {
 }
 
 .p-meta-dir {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
@@ -795,14 +878,14 @@ body.dragging {
 }
 
 .p-meta-divider {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     color: var(--text);
     opacity: 0.35;
 }
 
 .p-meta-year {
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     letter-spacing: 0.12em;
     color: var(--text);
@@ -872,7 +955,7 @@ body.dragging {
     top: -15px;
     left: 50%;
     transform: translateX(-50%) rotate(-5deg);
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 14px;
     font-weight: 900;
     color: var(--gold);
@@ -887,7 +970,7 @@ body.dragging {
     left: -12px;
     top: 50%;
     transform: translateY(-50%) rotate(-90deg);
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 8px;
     color: var(--text);
     opacity: 0.5;
@@ -897,19 +980,21 @@ body.dragging {
 }
 
 .ticket-stamp {
-    position: absolute;
-    top: 40px;
-    right: 20px;
-    font-family: 'Fragment Mono', monospace;
+    /* Nel flusso (sotto titolo e metadati): non copre più titolo né pulsanti */
+    position: static;
+    align-self: flex-start;
+    display: inline-block;
+    margin: -8px 0 16px 2px;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
     font-weight: 700;
     color: var(--ember);
-    opacity: 0.35;
+    opacity: 0.5;
     /* increased contrast */
     padding: 4px 10px;
     border: 2px solid var(--ember);
     border-radius: 4px;
-    transform: rotate(15deg);
+    transform: rotate(-4deg);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     pointer-events: none;

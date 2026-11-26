@@ -1,8 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { searchFilms, addEditorialEdge, getEdgesForFilm, deleteEditorialEdge } from '@/app/actions/editorial_edges';
-import { Search, Plus, Trash2, ArrowRightLeft, Loader2, AlertCircle, Link } from 'lucide-react';
+import { searchFilms, addEditorialEdge, getEdgesForFilm, deleteEditorialEdge, type EdgeFilm, type EdgeWithFilm } from '@/app/actions/editorial_edges';
+import { Search, Trash2, ArrowRightLeft, Loader2, AlertCircle, Link } from 'lucide-react';
+import { validateEdgeLabel, EDGE_LABEL_MAX } from '@/lib/edge-label';
+
+/** "Titolo (anno)" del film collegato, con fallback esplicito se la join è vuota */
+const filmLabel = (film: EdgeFilm | null, fallbackId: number) =>
+    film ? `${film.title}${film.year ? ` (${film.year})` : ''}` : `Film #${fallbackId} non trovato`;
 
 const FilmSearchBox = ({ 
     title, placeholder, query, setQuery, results, film, setFilm 
@@ -11,7 +16,7 @@ const FilmSearchBox = ({
     results: any[]; film: any; setFilm: (f: any) => void;
 }) => (
     <div className="space-y-3 relative">
-        <h3 className="text-sm font-medium uppercase tracking-widest text-black/50 font-['Fragment_Mono']">
+        <h3 className="text-sm font-medium uppercase tracking-widest text-black/50 font-fragment">
             {title}
         </h3>
         
@@ -72,6 +77,32 @@ const FilmSearchBox = ({
     </div>
 );
 
+/** Pulsante elimina con conferma esplicita (secondo clic) */
+export function DeleteEdgeButton({ armed, onClick, onCancel }: { armed: boolean; onClick: () => void; onCancel: () => void }) {
+    if (armed) {
+        return (
+            <div className="flex items-center gap-2">
+                <button type="button" onClick={onClick} className="text-[10px] font-fragment uppercase tracking-widest text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-full">
+                    Conferma eliminazione
+                </button>
+                <button type="button" onClick={onCancel} className="text-[10px] font-fragment uppercase tracking-widest opacity-50 hover:opacity-100 px-2 py-1.5">
+                    Annulla
+                </button>
+            </div>
+        );
+    }
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label="Elimina collegamento"
+            className="text-red-500 hover:bg-red-50 p-2 rounded-full opacity-60 group-hover:opacity-100 focus:opacity-100 transition-all"
+        >
+            <Trash2 size={14} />
+        </button>
+    );
+}
+
 export default function EdgeEditorForm() {
     const [sourceQuery, setSourceQuery] = useState('');
     const [targetQuery, setTargetQuery] = useState('');
@@ -89,7 +120,9 @@ export default function EdgeEditorForm() {
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
 
-    const [existingEdges, setExistingEdges] = useState<any>({ outgoing: [], incoming: [] });
+    const [existingEdges, setExistingEdges] = useState<{ outgoing: EdgeWithFilm[]; incoming: EdgeWithFilm[] }>({ outgoing: [], incoming: [] });
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    const labelCheck = validateEdgeLabel(edgeLabel);
 
     // Throttle search queries
     useEffect(() => {
@@ -125,7 +158,7 @@ export default function EdgeEditorForm() {
         }
     }, [sourceFilm]);
 
-    const fetchEdges = async (id: string) => {
+    const fetchEdges = async (id: number) => {
         const res = await getEdgesForFilm(id);
         if (res.data) setExistingEdges(res.data);
     };
@@ -133,6 +166,10 @@ export default function EdgeEditorForm() {
     const handleCreateEdge = async () => {
         if (!sourceFilm || !targetFilm) {
             setError('Seleziona entrambi i film');
+            return;
+        }
+        if (!labelCheck.ok) {
+            setError(labelCheck.error);
             return;
         }
 
@@ -144,7 +181,7 @@ export default function EdgeEditorForm() {
             from_film_id: sourceFilm.id,
             to_film_id: targetFilm.id,
             type: edgeType,
-            label: edgeLabel || undefined
+            label: labelCheck.value
         });
 
         setLoading(false);
@@ -162,8 +199,12 @@ export default function EdgeEditorForm() {
     };
 
     const handleDeleteEdge = async (id: string) => {
-        if (!confirm('Sicuro di voler eliminare questo collegamento?')) return;
-        
+        // Conferma in due passaggi: primo clic arma, secondo clic elimina
+        if (confirmDeleteId !== id) {
+            setConfirmDeleteId(id);
+            return;
+        }
+        setConfirmDeleteId(null);
         const res = await deleteEditorialEdge(id);
         if (res.success) {
             setSuccess('Collegamento rimosso');
@@ -217,8 +258,9 @@ export default function EdgeEditorForm() {
                     
                     <div className="flex flex-col md:flex-row gap-4 w-full max-w-2xl">
                         <div className="flex-1 space-y-2">
-                            <label className="text-xs font-['Fragment_Mono'] uppercase tracking-widest opacity-50">Tipo Relazione</label>
+                            <label htmlFor="edge-type" className="text-xs font-fragment uppercase tracking-widest opacity-50">Tipo Relazione</label>
                             <select 
+                                id="edge-type"
                                 value={edgeType}
                                 onChange={(e) => setEdgeType(e.target.value as any)}
                                 className="w-full px-4 py-3 rounded-xl border-none ring-1 ring-black/10 bg-black/5 focus:ring-[var(--gold)] focus:outline-none"
@@ -230,20 +272,27 @@ export default function EdgeEditorForm() {
                         </div>
                         
                         <div className="flex-[2] space-y-2">
-                            <label className="text-xs font-['Fragment_Mono'] uppercase tracking-widest opacity-50">Motivazione (Opzionale)</label>
+                            <label htmlFor="edge-label" className="text-xs font-fragment uppercase tracking-widest opacity-50">Motivazione</label>
                             <input 
+                                id="edge-label"
                                 type="text"
                                 value={edgeLabel}
                                 onChange={(e) => setEdgeLabel(e.target.value)}
+                                maxLength={EDGE_LABEL_MAX + 20}
+                                required
+                                aria-describedby="edge-label-help"
                                 placeholder="Breve motivazione del collegamento..."
                                 className="w-full px-4 py-3 rounded-xl border-none ring-1 ring-black/10 bg-white/50 focus:ring-[var(--gold)] focus:outline-none"
                             />
+                            <p id="edge-label-help" className={`text-[10px] font-fragment ${edgeLabel && !labelCheck.ok ? 'text-red-600' : 'opacity-40'}`}>
+                                {edgeLabel && !labelCheck.ok ? labelCheck.error : `Obbligatoria · max ${EDGE_LABEL_MAX} caratteri (${edgeLabel.trim().length}/${EDGE_LABEL_MAX})`}
+                            </p>
                         </div>
                     </div>
 
                     <button 
                         onClick={handleCreateEdge}
-                        disabled={loading}
+                        disabled={loading || !labelCheck.ok}
                         className="w-full max-w-sm py-4 rounded-xl bg-black text-white font-medium hover:bg-black/80 transition-colors flex items-center justify-center gap-2 group disabled:opacity-50"
                     >
                         {loading ? <Loader2 className="animate-spin" size={18} /> : <Link size={18} className="group-hover:scale-110 transition-transform" />}
@@ -259,38 +308,28 @@ export default function EdgeEditorForm() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Outgoing Edges */}
                         <div className="space-y-3">
-                            <h4 className="text-xs font-['Fragment_Mono'] uppercase tracking-widest opacity-50">Punta Verso ({existingEdges.outgoing.length})</h4>
-                            {existingEdges.outgoing.map((edge: any) => (
+                            <h4 className="text-xs font-fragment uppercase tracking-widest opacity-50">Punta Verso ({existingEdges.outgoing.length})</h4>
+                            {existingEdges.outgoing.map((edge) => (
                                 <div key={edge.id} className="p-4 rounded-xl border border-black/10 bg-white flex justify-between items-center group">
                                     <div>
-                                        <p className="font-medium text-sm">{edge.target_film?.length ? edge.target_film[0]?.title : 'Film ignorato'}</p>
+                                        <p className="font-medium text-sm">{filmLabel(edge.film, edge.to_film_id)}</p>
                                         <p className="text-xs opacity-50 capitalize">{edge.type} • {edge.label || 'Nessuna label'}</p>
                                     </div>
-                                    <button 
-                                        onClick={() => handleDeleteEdge(edge.id)}
-                                        className="text-red-500 hover:bg-red-50 p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all"
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
+                                    <DeleteEdgeButton armed={confirmDeleteId === edge.id} onClick={() => handleDeleteEdge(edge.id)} onCancel={() => setConfirmDeleteId(null)} />
                                 </div>
                             ))}
                         </div>
 
                         {/* Incoming Edges */}
                         <div className="space-y-3">
-                            <h4 className="text-xs font-['Fragment_Mono'] uppercase tracking-widest opacity-50">Ereditato Da ({existingEdges.incoming.length})</h4>
-                            {existingEdges.incoming.map((edge: any) => (
+                            <h4 className="text-xs font-fragment uppercase tracking-widest opacity-50">Ereditato Da ({existingEdges.incoming.length})</h4>
+                            {existingEdges.incoming.map((edge) => (
                                 <div key={edge.id} className="p-4 rounded-xl border border-black/10 bg-black/5 flex justify-between items-center group">
                                     <div>
-                                        <p className="font-medium text-sm">{edge.source_film?.length ? edge.source_film[0]?.title : 'Film ignorato'}</p>
+                                        <p className="font-medium text-sm">{filmLabel(edge.film, edge.from_film_id)}</p>
                                         <p className="text-xs opacity-50 capitalize">{edge.type} • {edge.label || 'Nessuna label'}</p>
                                     </div>
-                                    <button 
-                                        onClick={() => handleDeleteEdge(edge.id)}
-                                        className="text-red-500 hover:bg-red-50 p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all"
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
+                                    <DeleteEdgeButton armed={confirmDeleteId === edge.id} onClick={() => handleDeleteEdge(edge.id)} onCancel={() => setConfirmDeleteId(null)} />
                                 </div>
                             ))}
                         </div>

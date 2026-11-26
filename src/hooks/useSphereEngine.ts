@@ -83,7 +83,12 @@ export function useSphereEngine({
         let isDown = false; 
         let isDragging = false; 
         let lastXY = { x: 0, y: 0 }; 
+        let downXY = { x: 0, y: 0 }; // punto di pressione: serve per distinguere click e drag
         let vel = { x: 0, y: 0 }; 
+        // Oltre questa distanza (px) dal punto di pressione il gesto diventa un trascinamento
+        const DRAG_THRESHOLD_PX = 5;
+        const exceedsDragThreshold = (x: number, y: number) =>
+            Math.hypot(x - downXY.x, y - downXY.y) > DRAG_THRESHOLD_PX;
         
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
@@ -186,6 +191,26 @@ export function useSphereEngine({
         const group = new THREE.Group();
         scene.add(group);
 
+        // Disposizione dedicata per gusci con pochi nodi (≤ 3): con la spirale di Fibonacci
+        // 2 nodi finirebbero ai poli opposti e l'arco li unirebbe passando per il centro
+        // (la "linea verticale" dell'audit). Qui i nodi stanno vicini, sulla stessa calotta.
+        const SMALL_SHELL_MAX = 3;
+        function smallShellPos(idx: number, total: number, R: number, shell: number) {
+            const spread = 0.55; // ~31° di apertura attorno alla direzione centrale
+            // Direzione centrale diversa per guscio, così i gusci non si sovrappongono
+            const centerLon = shell * 2.1 + 0.4;
+            const centerLat = 0.25 - shell * 0.2;
+            const angle = total === 1 ? 0 : (idx / total) * Math.PI * 2 + Math.PI / 6;
+            const r = total === 1 ? 0 : spread;
+            const lat = centerLat + Math.sin(angle) * r * 0.8;
+            const lon = centerLon + Math.cos(angle) * r;
+            return new THREE.Vector3(
+                Math.cos(lat) * Math.sin(lon) * R,
+                Math.sin(lat) * R,
+                Math.cos(lat) * Math.cos(lon) * R
+            );
+        }
+
         function fibPos(idx: number, total: number, R: number) {
             const phi = Math.PI * (3 - Math.sqrt(5));
             const y = 1 - (idx / Math.max(total - 1, 1)) * 2;
@@ -201,7 +226,9 @@ export function useSphereEngine({
         const positions: THREE.Vector3[] = new Array(FILMS.length);
         byShell.forEach((films, s) => films.forEach((f: any, i) => {
             if (f._index !== undefined) {
-                positions[f._index] = fibPos(i, films.length, RADII[s]);
+                positions[f._index] = films.length <= SMALL_SHELL_MAX
+                    ? smallShellPos(i, films.length, RADII[s], s)
+                    : fibPos(i, films.length, RADII[s]);
             }
         }));
 
@@ -229,11 +256,36 @@ export function useSphereEngine({
         });
 
         const edgeLines: ExtendedLine[] = [];
+        /**
+         * Arco tra due nodi che segue la superficie (interpolazione sferica della direzione
+         * e lineare del raggio) con un leggero rigonfiamento verso l'esterno: non attraversa
+         * mai il centro della sfera, anche per nodi quasi opposti.
+         */
+        function arcPoints(a: THREE.Vector3, b: THREE.Vector3, segments = 50) {
+            const ra = a.length(), rb = b.length();
+            const da = a.clone().normalize(), db = b.clone().normalize();
+            const angle = da.angleTo(db);
+            let axis = new THREE.Vector3().crossVectors(da, db);
+            if (axis.lengthSq() < 1e-8) {
+                // Punti coincidenti o opposti: scegli un asse perpendicolare qualsiasi
+                axis = new THREE.Vector3().crossVectors(da, Math.abs(da.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0));
+            }
+            axis.normalize();
+            const bulge = Math.min(0.35, 0.12 + angle * 0.08);
+            const pts: THREE.Vector3[] = [];
+            const q = new THREE.Quaternion();
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                q.setFromAxisAngle(axis, angle * t);
+                const dir = da.clone().applyQuaternion(q);
+                const radius = (ra + (rb - ra) * t) * (1 + Math.sin(Math.PI * t) * bulge);
+                pts.push(dir.multiplyScalar(radius));
+            }
+            return pts;
+        }
+
         function buildEdge(a: THREE.Vector3, b: THREE.Vector3, cfg: { from: number; to: number; base: number }) {
-            const mid = a.clone().add(b).multiplyScalar(.5);
-            mid.add(mid.clone().normalize().multiplyScalar(a.distanceTo(b) * .3));
-            const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-            const pts = curve.getPoints(50);
+            const pts = arcPoints(a, b);
             
             const pos3: number[] = [], cols: number[] = [];
             const cA = new THREE.Color(cfg.from), cB = new THREE.Color(cfg.to), tmp = new THREE.Color();
@@ -254,6 +306,8 @@ export function useSphereEngine({
             l.userData.edgeIdx = i; group.add(l); edgeLines.push(l);
         });
 
+        const edgeTmp = new THREE.Vector3();
+        const camUp = new THREE.Vector3();
         function updateLabels(hov: number | null, sel: number | null) {
             const tmp = new THREE.Vector3();
             const currentShell = activeShellRef.current;
@@ -287,12 +341,25 @@ export function useSphereEngine({
                     return;
                 }
 
-                el.style.left = screenX + 'px';
-                el.style.top = screenY + 'px';
-
+                // Raggio a schermo del nodo (alone compreso): l'etichetta va sopra il cerchio,
+                // non sovrapposta. Si proietta un punto spostato lungo l'asse "su" della camera.
                 const currentScale = nodeMeshes[index].scale.y;
-                const offset = (NCFG[f.shell].size * currentScale * 100) + 8;
-                el.style.transform = `translate(-50%,calc(-50% - ${offset}px))`;
+                const worldRadius = NCFG[f.shell].size * 3.5 * currentScale;
+                edgeTmp.copy(p).addScaledVector(camUp.setFromMatrixColumn(camera.matrixWorld, 1), worldRadius).project(camera);
+                const radiusPx = Math.abs((-.5 * edgeTmp.y + .5) * H() - screenY);
+                const offset = Math.min(radiusPx, 80) + 10;
+
+                // Mantieni l'etichetta dentro il viewport (soprattutto su mobile)
+                const halfW = (el.offsetWidth || 0) / 2;
+                const margin = 8;
+                const clampedX = Math.min(Math.max(screenX, halfW + margin), W() - halfW - margin);
+                const labelH = el.offsetHeight || 0;
+                const minTop = offset + labelH + margin;
+                const clampedY = Math.max(screenY, minTop);
+
+                el.style.left = clampedX + 'px';
+                el.style.top = clampedY + 'px';
+                el.style.transform = `translate(-50%, calc(-100% - ${offset}px))`;
 
                 let op = 0;
                 if (sel !== null) {
@@ -305,7 +372,7 @@ export function useSphereEngine({
                 } else if (hov !== null) {
                     op = (f.id === hov) ? 1 : (connectedTo(hov, EDGES).has(f.id) ? 0.7 : 0.05);
                 } else {
-                    op = .22;
+                    op = .6;
                 }
                 
                 el.style.opacity = op.toString();
@@ -524,8 +591,10 @@ export function useSphereEngine({
 
         const handleMouseDown = (e: MouseEvent) => {
             if ((e.target as HTMLElement).tagName !== 'CANVAS') return;
+            // La pressione ferma inerzia e autorotazione (vel = 0, isDown blocca la rotazione
+            // automatica nel loop), così il nodo resta fermo tra pressione e rilascio.
             isDown = true; isDragging = false;
-            lastXY = { x: e.clientX, y: e.clientY }; vel = { x: 0, y: 0 };
+            lastXY = { x: e.clientX, y: e.clientY }; downXY = { x: e.clientX, y: e.clientY }; vel = { x: 0, y: 0 };
             document.body.classList.add('dragging');
         };
 
@@ -568,7 +637,10 @@ export function useSphereEngine({
         const handleMouseMove = (e: MouseEvent) => {
             hoveredId = getHit(e.clientX, e.clientY);
             if (isDown) {
-                isDragging = true;
+                if (!isDragging) {
+                    if (!exceedsDragThreshold(e.clientX, e.clientY)) return;
+                    isDragging = true;
+                }
                 const dx = e.clientX - lastXY.x;
                 const dy = e.clientY - lastXY.y;
                 group.rotation.y += dx * 0.005;
@@ -591,7 +663,7 @@ export function useSphereEngine({
                 if (e.touches.length === 1) {
                     const t = e.touches[0];
                     isDown = true; isDragging = false;
-                    lastXY = { x: t.clientX, y: t.clientY }; vel = { x: 0, y: 0 };
+                    lastXY = { x: t.clientX, y: t.clientY }; downXY = { x: t.clientX, y: t.clientY }; vel = { x: 0, y: 0 };
                 }
             }
             if (e.touches.length === 2) {
@@ -665,9 +737,12 @@ export function useSphereEngine({
                 }
             } else if (isDown && e.touches.length === 1) {
                 const t = e.touches[0];
+                if (!isDragging) {
+                    if (!exceedsDragThreshold(t.clientX, t.clientY)) return;
+                    isDragging = true;
+                }
                 const dx = t.clientX - lastXY.x;
                 const dy = t.clientY - lastXY.y;
-                if (Math.abs(dx) > 2 || Math.abs(dy) > 2) isDragging = true;
                 group.rotation.y += dx * 0.006;
                 group.rotation.x += dy * 0.006;
                 vel = { x: dy * 0.002, y: dx * 0.002 };
@@ -704,8 +779,9 @@ export function useSphereEngine({
         window.addEventListener('keydown', handleKeyDown);
 
         let t = 0;
+        let rafId = 0;
         function animate() {
-            requestAnimationFrame(animate);
+            rafId = requestAnimationFrame(animate);
             t += .01;
 
             if (navContext && navContext.current !== null) {
@@ -784,6 +860,7 @@ export function useSphereEngine({
         window.addEventListener('resize', handleResize);
 
         return () => {
+            cancelAnimationFrame(rafId);
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('mousedown', handleMouseDown);
             window.removeEventListener('mouseup', handleMouseUp);

@@ -1,3 +1,17 @@
+/**
+ * Host di Supabase Storage ricavato da NEXT_PUBLIC_SUPABASE_URL.
+ * Tenere allineato con src/lib/image-hosts.ts (usato dai form admin per validare gli URL).
+ */
+const supabaseStorageHost = (() => {
+    try {
+        return process.env.NEXT_PUBLIC_SUPABASE_URL
+            ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+            : null;
+    } catch {
+        return null;
+    }
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     allowedDevOrigins: ['192.168.1.23', '192.168.1.38', 'localhost', '127.0.0.1'],
@@ -11,6 +25,20 @@ const nextConfig = {
                 protocol: 'https',
                 hostname: 'a.ltrbxd.com',
             },
+            {
+                // Poster dei film (TMDB)
+                protocol: 'https',
+                hostname: 'image.tmdb.org',
+                pathname: '/t/p/**',
+            },
+            ...(supabaseStorageHost
+                ? [{
+                    // Immagini caricate su Supabase Storage (bucket pubblici)
+                    protocol: 'https',
+                    hostname: supabaseStorageHost,
+                    pathname: '/storage/v1/object/public/**',
+                }]
+                : []),
         ],
     },
     async headers() {

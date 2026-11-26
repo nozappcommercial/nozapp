@@ -1,25 +1,30 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, User, Mail, Globe, Sparkles } from 'lucide-react';
+import type { Metadata } from 'next';
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
 
-const teamMembers = [
-    { name: 'Nome Cognome', role: 'Direttore Creativo & Tech Lead', bio: 'Visionario digitale, appassionato di linguaggi visuali e architetture semantiche. Guida lo sviluppo tecnologico di NoZapp con un occhio alla bellezza pura.' },
-    { name: 'Nome Cognome', role: 'Caporedattrice Editoriale', bio: 'Critica cinematografica con oltre dieci anni di esperienza. Cura la selezione dei contenuti e la profondità dell\'analisi critica.' },
-    { name: 'Nome Cognome', role: 'Curatore della Sfera', bio: 'Esperto di catalogazione cinematografica. Si occupa delle connessioni tematiche e dei metadati che rendono viva la nostra sfera.' },
-    { name: 'Nome Cognome', role: 'Design & Visual Experience', bio: 'Cura l\'estetica del progetto, assicurandosi che ogni pixel trasmetta l\'eleganza e il silenzio visivo che ci contraddistingue.' },
-];
+// TODO (D3): riattivare la griglia del team quando ci saranno nomi, ruoli e foto reali.
+// Struttura prevista per ogni membro: { name, role, bio, email?, url? }.
+// Finché la lista è vuota la sezione non viene mostrata (niente placeholder "Nome Cognome").
+const teamMembers: { name: string; role: string; bio: string }[] = [];
+
+export const metadata: Metadata = {
+    title: 'Redazione',
+    description: 'La redazione di NoZapp: critici e curatori che costruiscono il grafo editoriale dei film.',
+    alternates: { canonical: '/redazione' },
+};
 
 export default function RedazionePage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-['Cormorant_Garamond'] selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Minimal Header */}
             <header className="pt-12 pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
                 <Link 
                     href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-['Fragment_Mono'] uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                     Torna alla Sfera
@@ -30,7 +35,7 @@ export default function RedazionePage() {
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 space-y-12">
                 <div className="space-y-6">
                     <ScrollReveal delay={0.1}>
-                        <h4 className="font-['Fragment_Mono'] text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
+                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
                             Dietro lo <span className="opacity-50 italic">Schermo</span>
                         </h4>
                     </ScrollReveal>
@@ -42,45 +47,25 @@ export default function RedazionePage() {
                 </div>
                 <ScrollReveal delay={0.4} y={40}>
                     <p className="text-2xl md:text-4xl font-light leading-relaxed text-[#1a1a1a]/60 max-w-4xl">
-                        Un collettivo di sognatori, critici e designer uniti da un'unica missione: restituire al cinema la sua dignità visiva.
+                        Un collettivo di sognatori, critici e designer uniti da un&apos;unica missione: restituire al cinema la sua dignità visiva.
                     </p>
                 </ScrollReveal>
             </section>
 
-            {/* Team Grid */}
-            <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-24">
-                {teamMembers.map((member, i) => (
-                    <ScrollReveal key={i} delay={0.2 + (i * 0.1)} y={60}>
-                    <div className="group space-y-8">
-                        <div className="relative aspect-[4/5] bg-black/5 rounded-sm overflow-hidden ring-1 ring-black/5 group-hover:ring-black/10 transition-all duration-700">
-                            {/* Dummy Profile Overlay */}
-                            <div className="absolute inset-0 flex items-center justify-center text-black/5 group-hover:scale-110 transition-transform duration-1000">
-                                <User size={200} strokeWidth={0.5} />
+            {/* Team Grid (nascosta finché teamMembers è vuoto, vedi TODO sopra) */}
+            {teamMembers.length > 0 && (
+                <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-24">
+                    {teamMembers.map((member, i) => (
+                        <ScrollReveal key={member.name} delay={0.2 + (i * 0.1)} y={60}>
+                            <div className="space-y-4">
+                                <h3 className="text-3xl md:text-5xl font-light">{member.name}</h3>
+                                <p className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-40">{member.role}</p>
+                                <p className="text-xl leading-relaxed text-[#1a1a1a]/70 max-w-md">{member.bio}</p>
                             </div>
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                        </div>
-                        
-                        <div className="space-y-4">
-                            <div className="space-y-1">
-                                <h3 className="text-3xl md:text-5xl font-light group-hover:text-[var(--gold)] transition-colors duration-500">{member.name}</h3>
-                                <p className="font-['Fragment_Mono'] text-[10px] uppercase tracking-[0.3em] opacity-40">{member.role}</p>
-                            </div>
-                            <p className="text-xl leading-relaxed text-[#1a1a1a]/70 max-w-md">
-                                {member.bio}
-                            </p>
-                            <div className="flex gap-4 pt-4">
-                                <Link href="#" className="w-10 h-10 rounded-full border border-black/5 flex items-center justify-center hover:bg-black hover:text-white transition-all duration-300">
-                                    <Mail size={16} strokeWidth={1.5} />
-                                </Link>
-                                <Link href="#" className="w-10 h-10 rounded-full border border-black/5 flex items-center justify-center hover:bg-black hover:text-white transition-all duration-300">
-                                    <Globe size={16} strokeWidth={1.5} />
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                    </ScrollReveal>
-                ))}
-            </section>
+                        </ScrollReveal>
+                    ))}
+                </section>
+            )}
 
             {/* Call to action */}
             <ScrollReveal className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 mb-20 text-center space-y-12">
@@ -91,7 +76,7 @@ export default function RedazionePage() {
                 <div className="flex justify-center">
                     <Link 
                         href="/contatti" 
-                        className="px-12 py-4 bg-black text-white text-[10px] font-['Fragment_Mono'] uppercase tracking-[0.4em] rounded-full hover:bg-[var(--gold)] transition-all duration-500"
+                        className="px-12 py-4 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.4em] rounded-full hover:bg-[var(--gold)] transition-all duration-500"
                     >
                         Invia la tua candidatura
                     </Link>

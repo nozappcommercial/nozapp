@@ -2,7 +2,7 @@
 titolo: "Tematizzazione e Branding"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: interfaccia-utente
 ---
@@ -15,7 +15,7 @@ Il brand nozapp evoca un'estetica editoriale moderna, combinando un'anima "analo
 ## Analisi tecnica
 
 ### Identità Visiva (Logo)
-**Percorso:** `src/components/auth/login/page.tsx` (Componente `Logo`)
+**Percorso:** `src/app/(auth)/login/page.tsx` (componente interno `Logo`)
 **Ruolo:** Rappresentanza iconografica del brand.
 
 **Descrizione:**
@@ -27,10 +27,14 @@ Il logo è un componente SVG che rappresenta una rete sferica di nodi, rifletten
 Man mano che l'utente scrolla, l'header cambia dinamicamente i valori di `--dynamic-blur` e `--dynamic-bg` tramite variabili CSS iniettate a runtime. Questo garantisce leggibilità costante sui contenuti sottostanti indipendentemente dalla loro densità.
 
 ### Typography
-- **Geist Sans/Mono**: Forniscono l'anima tecnica e moderna, usati per interfacce, pulsanti e dati.
-- **Playfair Display / Serif**: Usati per titoli ed elementi editoriali per enfatizzare la qualità del contenuto.
+- **Geist Sans/Mono** (locali, `next/font/local`): interfacce, pulsanti e dati.
+- **Cormorant Garamond** (`next/font/google`, `--font-cormorant`, classe `font-cormorant`): testo editoriale, titoli, pagine Archivio/Manifesto/Contatti/Redazione e pannello admin.
+- **Fragment Mono** (`next/font/google`, `--font-fragment-mono`, classe `font-fragment`): etichette e micro-tipografia in maiuscolo.
+- **Playfair Display** (`next/font/google`, `--font-playfair`): titoli della schermata di accesso.
 
 ## Punti di attenzione
+- **CSP e font**: risolto il 26-11-2026. I font sono serviti da `/_next/static/media` tramite `next/font`, quindi la CSP (`style-src 'self'`, `font-src 'self' data:`) non va allargata. Non reintrodurre `@import` da Google Fonts nei CSS.
+- **Brand**: il nome pubblico è "NoZapp" (footer "© NoZapp", onboarding "NoZapp · Onboarding"); "Sfera Semantica" resta solo come nome della funzione.
 - **HSL Colors**: Tutte le definizioni in `globals.css` devono rimanere in formato HSL separato da spazi (es. `0 0% 9%`) per permettere a Tailwind di applicare l'opacità con la sintassi `bg-primary/50`.
 
 ## Vedi anche

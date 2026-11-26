@@ -22,17 +22,21 @@ export default function Header() {
     const [hoveredSection, setHoveredSection] = useState<string | null>(null);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isHiddenByModal, setIsHiddenByModal] = useState(false);
+    const [isOverFooter, setIsOverFooter] = useState(false);
     const [bubbleStyle, setBubbleStyle] = useState<{ left?: number, width?: number, top?: number, height?: number, opacity: number }>({ left: 0, width: 0, top: 0, height: 0, opacity: 0 });
     const isMobile = useIsMobile(768);
 
     useEffect(() => {
         const hide = () => setIsHiddenByModal(true);
         const show = () => setIsHiddenByModal(false);
+        const onFooter = (e: Event) => setIsOverFooter(Boolean((e as CustomEvent<boolean>).detail));
         window.addEventListener('hide-header', hide);
         window.addEventListener('show-header', show);
+        window.addEventListener('footer-visibility', onFooter);
         return () => {
             window.removeEventListener('hide-header', hide);
             window.removeEventListener('show-header', show);
+            window.removeEventListener('footer-visibility', onFooter);
         };
     }, []);
 
@@ -66,6 +70,8 @@ export default function Header() {
         pathname === '/manifesto' || 
         pathname === '/archivio' || 
         pathname === '/contatti' || 
+        pathname === '/privacy' || 
+        pathname === '/cookie' || 
         pathname === '/redazione';
 
     const shouldHideHeader = isLoginOrOnboarding || isAdminRoute || isEditorialRoute;
@@ -309,7 +315,7 @@ export default function Header() {
 
     return (
         <header 
-            className={`${styles.headerWrapper} ${isVerticalLayout ? styles.headerVertical : styles.headerHorizontal} ${isCollapsed && !isVerticalLayout ? styles.headerCollapsed : ''} ${isHiddenByModal ? styles.headerHidden : ''}`} 
+            className={`${styles.headerWrapper} ${isVerticalLayout ? styles.headerVertical : styles.headerHorizontal} ${isCollapsed && !isVerticalLayout ? styles.headerCollapsed : ''}  ${isHiddenByModal || isOverFooter ? styles.headerHidden : ''}`} 
             ref={headerRef}
         >
             {renderContent(isVerticalLayout)}

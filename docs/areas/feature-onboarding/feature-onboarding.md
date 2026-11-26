@@ -2,7 +2,7 @@
 titolo: "Index — Feature Onboarding"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-onboarding
 ---
@@ -27,4 +27,4 @@ Il flusso di onboarding accompagna i nuovi utenti nella configurazione del loro 
 - [[areas/infrastruttura/infrastruttura]] — Salvataggio dei dati su Supabase Profiles
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — Fasi reali della wizard e salvataggio via `/api/onboarding/complete`.

@@ -6,9 +6,9 @@ import { logSecurityEvent } from '@/lib/logger';
 
 // CSS injected securely
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&display=swap');
-
 :root {
+  /* Playfair Display caricato con next/font/google nel layout radice */
+  --font-serif: var(--font-playfair), Georgia, serif;
   --bg: rgb(248, 248, 238);
   --bg2: rgb(240, 240, 228);
   --paper: rgb(252, 252, 246);
@@ -208,6 +208,9 @@ const styles = `
 .tab {
   flex: 1;
   text-align: center;
+  background: transparent;
+  border: none;
+  font-family: inherit;
   padding: 10px 0;
   font-size: 14px;
   font-weight: 500;
@@ -220,6 +223,12 @@ const styles = `
 
 .tab.active {
   color: var(--r3);
+}
+
+.tab:focus-visible,
+.password-toggle:focus-visible {
+  outline: 2px solid var(--r3);
+  outline-offset: 2px;
 }
 
 .tab-pill {
@@ -322,6 +331,12 @@ const styles = `
 
 .forgot-link {
   display: block;
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
   text-align: right;
   font-size: 13px;
   color: var(--ink2);
@@ -760,12 +775,12 @@ export default function AuthPage() {
                 <button type="button" className="back-btn" onClick={() => setView('login')}>
                   <ArrowLeftIcon /> Torna al login
                 </button>
-                <h1 className="reset-title">Reset Password</h1>
+                <h1 className="reset-title">Reimposta password</h1>
                 <p className="reset-desc">Inserisci la tua email e ti invieremo le istruzioni per reimpostare la password.</p>
                 <form onSubmit={handleSubmit}>
                   <div className="input-group" style={{ animationDelay: '0ms' }}>
-                    <label className="input-label">Email</label>
-                    <input autoFocus type="email" className={`input-field ${errors.email ? 'has-error' : ''}`} value={email} onChange={e => setEmail(e.target.value)} disabled={loading} placeholder="nome@esempio.com" />
+                    <label className="input-label" htmlFor="reset-email">Email</label>
+                    <input id="reset-email" autoComplete="email" autoFocus type="email" className={`input-field ${errors.email ? 'has-error' : ''}`} value={email} onChange={e => setEmail(e.target.value)} disabled={loading} placeholder="nome@esempio.com" />
                     {errors.email && <span className="field-error">{errors.email}</span>}
                   </div>
                   {/* Honeypot field - Hidden from users */}
@@ -774,7 +789,7 @@ export default function AuthPage() {
                   </div>
                   <button type="submit" className={`btn-submit ${loading ? 'rolling' : ''}`} disabled={loading}>
                     <div className="film-strip" />
-                    <span className="btn-text">Invia link di reset</span>
+                    <span className="btn-text">Invia link per reimpostare</span>
                   </button>
                 </form>
               </div>
@@ -784,20 +799,20 @@ export default function AuthPage() {
                 <p className="reset-desc">Scegli una nuova password sicura per il tuo account.</p>
                 <form onSubmit={handleSubmit}>
                   <div className="input-group" style={{ animationDelay: '0ms' }}>
-                    <label className="input-label">Nuova Password</label>
+                    <label className="input-label" htmlFor="update-password">Nuova Password</label>
                     <div className="password-wrapper">
-                      <input type={showPassword ? 'text' : 'password'} className={`input-field ${errors.password ? 'has-error' : ''}`} value={password} onChange={e => setPassword(e.target.value)} disabled={loading} placeholder="••••••••" />
-                      <button type="button" tabIndex={-1} className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
+                      <input id="update-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} className={`input-field ${errors.password ? 'has-error' : ''}`} value={password} onChange={e => setPassword(e.target.value)} disabled={loading} placeholder="••••••••" />
+                      <button type="button" className="password-toggle" aria-label={showPassword ? 'Nascondi password' : 'Mostra password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                         <EyeIcon off={showPassword} />
                       </button>
                     </div>
                     {errors.password && <span className="field-error">{errors.password}</span>}
                   </div>
                   <div className="input-group" style={{ animationDelay: '100ms' }}>
-                    <label className="input-label">Conferma Password</label>
+                    <label className="input-label" htmlFor="update-confirm-password">Conferma Password</label>
                     <div className="password-wrapper">
-                      <input type={showConfirmPassword ? 'text' : 'password'} className={`input-field ${errors.confirmPassword ? 'has-error' : ''}`} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} disabled={loading} placeholder="••••••••" />
-                      <button type="button" tabIndex={-1} className="password-toggle" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                      <input id="update-confirm-password" autoComplete="new-password" type={showConfirmPassword ? 'text' : 'password'} className={`input-field ${errors.confirmPassword ? 'has-error' : ''}`} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} disabled={loading} placeholder="••••••••" />
+                      <button type="button" className="password-toggle" aria-label={showConfirmPassword ? 'Nascondi conferma password' : 'Mostra conferma password'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                         <EyeIcon off={showConfirmPassword} />
                       </button>
                     </div>
@@ -811,10 +826,30 @@ export default function AuthPage() {
               </div>
             ) : (
               <div className="view-anim" key="main-auth">
-                <div className="tabs">
-                  <div className={`tab-pill ${view === 'register' ? 'right' : ''}`} />
-                  <div className={`tab ${view === 'login' ? 'active' : ''}`} onClick={() => setView('login')}>Login</div>
-                  <div className={`tab ${view === 'register' ? 'active' : ''}`} onClick={() => setView('register')}>Registrazione</div>
+                <div className="tabs" role="tablist" aria-label="Accesso o registrazione">
+                  <div className={`tab-pill ${view === 'register' ? 'right' : ''}`} aria-hidden="true" />
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-login"
+                    aria-selected={view === 'login'}
+                    aria-controls="auth-panel"
+                    tabIndex={view === 'login' ? 0 : -1}
+                    className={`tab ${view === 'login' ? 'active' : ''}`}
+                    onClick={() => setView('login')}
+                    onKeyDown={(e) => { if (e.key === 'ArrowRight') { setView('register'); document.getElementById('tab-register')?.focus(); } }}
+                  >Login</button>
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-register"
+                    aria-selected={view === 'register'}
+                    aria-controls="auth-panel"
+                    tabIndex={view === 'register' ? 0 : -1}
+                    className={`tab ${view === 'register' ? 'active' : ''}`}
+                    onClick={() => setView('register')}
+                    onKeyDown={(e) => { if (e.key === 'ArrowLeft') { setView('login'); document.getElementById('tab-login')?.focus(); } }}
+                  >Registrazione</button>
                 </div>
 
                 <div className="view-container" style={{ gridTemplateRows: view === 'register' ? '1fr' : '0fr' }}>
@@ -827,41 +862,39 @@ export default function AuthPage() {
                         pointerEvents: view === 'register' ? 'auto' : 'none'
                     }}>
                       <div className="input-group" style={{ marginBottom: view === 'register' ? '20px' : '0' }}>
-                        <label className="input-label">Nome Utente</label>
-                        <input type="text" className={`input-field ${errors.username ? 'has-error' : ''}`} value={username} onChange={e => setUsername(e.target.value)} disabled={loading} placeholder="Il tuo nome" tabIndex={view === 'register' ? 0 : -1} />
+                        <label className="input-label" htmlFor="register-username">Nome Utente</label>
+                        <input id="register-username" autoComplete="nickname" type="text" className={`input-field ${errors.username ? 'has-error' : ''}`} value={username} onChange={e => setUsername(e.target.value)} disabled={loading} placeholder="Il tuo nome" tabIndex={view === 'register' ? 0 : -1} />
                         {errors.username && <span className="field-error">{errors.username}</span>}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} id="auth-panel" role="tabpanel" aria-labelledby={view === 'register' ? 'tab-register' : 'tab-login'}>
                   <div className="input-group initial-anim" style={{ animationDelay: '0ms' }}>
-                    <label className="input-label">Email</label>
-                    <input autoFocus={view === 'login'} type="email" className={`input-field ${errors.email ? 'has-error' : ''}`} value={email} onChange={e => setEmail(e.target.value)} disabled={loading} placeholder="nome@esempio.com" />
+                    <label className="input-label" htmlFor="auth-email">Email</label>
+                    <input id="auth-email" autoComplete="email" autoFocus={view === 'login'} type="email" className={`input-field ${errors.email ? 'has-error' : ''}`} value={email} onChange={e => setEmail(e.target.value)} disabled={loading} placeholder="nome@esempio.com" />
                     {errors.email && <span className="field-error">{errors.email}</span>}
                   </div>
 
                   <div className="input-group initial-anim" style={{ animationDelay: '100ms' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <label className="input-label">Password {view === 'register' && '(Min. 8 caratteri)'}</label>
+                      <label className="input-label" htmlFor="auth-password">Password {view === 'register' && '(Min. 8 caratteri)'}</label>
                     </div>
                     <div className="password-wrapper">
-                      <input type={showPassword ? 'text' : 'password'} className={`input-field ${errors.password ? 'has-error' : ''}`} value={password} onChange={e => setPassword(e.target.value)} disabled={loading} placeholder="••••••••" style={{ paddingRight: 40 }} />
-                      <button type="button" tabIndex={-1} className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
+                      <input id="auth-password" autoComplete={view === 'register' ? 'new-password' : 'current-password'} type={showPassword ? 'text' : 'password'} className={`input-field ${errors.password ? 'has-error' : ''}`} value={password} onChange={e => setPassword(e.target.value)} disabled={loading} placeholder="••••••••" style={{ paddingRight: 40 }} />
+                      <button type="button" className="password-toggle" aria-label={showPassword ? 'Nascondi password' : 'Mostra password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                         <EyeIcon off={showPassword} />
                       </button>
                     </div>
                     {errors.password && <span className="field-error">{errors.password}</span>}
                     
-                    <div style={{ 
-                        opacity: view === 'login' ? 1 : 0, 
-                        height: view === 'login' ? 'auto' : 0, 
-                        overflow: 'hidden', 
-                        transition: 'opacity 0.3s ease' 
-                    }}>
-                      <a href="#" className="forgot-link" onClick={(e) => { e.preventDefault(); setView('reset'); }}>Password dimenticata?</a>
-                    </div>
+                    {/* Nel DOM solo nella vista Login: in Registrazione non deve essere focalizzabile */}
+                    {view === 'login' && (
+                      <div>
+                        <button type="button" className="forgot-link" onClick={() => setView('reset')}>Password dimenticata?</button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="view-container" style={{ gridTemplateRows: view === 'register' ? '1fr' : '0fr' }}>
@@ -874,10 +907,10 @@ export default function AuthPage() {
                           pointerEvents: view === 'register' ? 'auto' : 'none'
                       }}>
                         <div className="input-group" style={{ marginBottom: 0 }}>
-                          <label className="input-label">Conferma Password</label>
+                          <label className="input-label" htmlFor="auth-confirm-password">Conferma Password</label>
                           <div className="password-wrapper">
-                            <input type={showConfirmPassword ? 'text' : 'password'} className={`input-field ${errors.confirmPassword ? 'has-error' : ''}`} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} disabled={loading} placeholder="••••••••" style={{ paddingRight: 40 }} tabIndex={view === 'register' ? 0 : -1} />
-                            <button type="button" tabIndex={-1} className="password-toggle" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                            <input id="auth-confirm-password" autoComplete="new-password" type={showConfirmPassword ? 'text' : 'password'} className={`input-field ${errors.confirmPassword ? 'has-error' : ''}`} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} disabled={loading} placeholder="••••••••" style={{ paddingRight: 40 }} tabIndex={view === 'register' ? 0 : -1} />
+                            <button type="button" tabIndex={view === 'register' ? 0 : -1} className="password-toggle" aria-label={showConfirmPassword ? 'Nascondi conferma password' : 'Mostra conferma password'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                               <EyeIcon off={showConfirmPassword} />
                             </button>
                           </div>

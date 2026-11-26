@@ -2,9 +2,9 @@
 titolo: "Project Index — nozapp"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: scanner
-versione: 1
+versione: 2
 ---
 
 # Project Index — nozapp
@@ -20,6 +20,7 @@ versione: 1
 - `src/app/globals.css` — Stili globali Tailwind
 - `src/lib/config.ts` — Configurazioni centralizzate
 - `src/types/` — Definizioni TypeScript globali
+- `src/app/manifesto/`, `src/app/contatti/`, `src/app/privacy/`, `src/app/cookie/` — Pagine istituzionali (pubbliche)
 
 **Documentazione:** [[areas/architettura-core/architettura-core]]
 
@@ -41,6 +42,9 @@ versione: 1
 - `src/components/SemanticSphere.tsx` — Componente principale della sfera
 - `src/hooks/useSphereEngine.ts` — Logica di rendering e interazione 3D
 - `src/app/sphere/` — Pagina dedicata alla visualizzazione sferica
+- `src/components/sphere/` — Pannello film, navigatore gusci, overlay HUD
+- `src/components/profile/` — Modale profilo utente
+- `src/app/actions/graph.ts`, `src/app/actions/movies.ts` — Grafo personalizzato e interazioni
 
 **Documentazione:** [[areas/feature-sphere/feature-sphere]]
 
@@ -50,6 +54,9 @@ versione: 1
 **File:**
 - `src/app/redazione/` — Pagina principale e gestione slug articoli
 - `src/lib/graph/` — Utility per la gestione del grafo dei contenuti
+- `src/app/archivio/` — Archivio articoli
+- `src/components/home/` — Sezione editoriale e carosello cinema della home
+- `src/app/actions/editorial.ts`, `editorial_edges.ts`, `cinema.ts` — Server Actions
 
 **Documentazione:** [[areas/feature-redazione/feature-redazione]]
 
@@ -89,17 +96,21 @@ versione: 1
 - `src/app/api/` — Route API dell'applicazione
 - `src/lib/supabase/` — Client e helper per l'integrazione backend
 - `src/lib/rate-limit.ts` — Gestione rate limiting (Upstash)
+- `src/proxy.ts` — Proxy globale (filtro bot, rate limit, sessione)
+- `src/lib/logger.ts` — Log di sicurezza
+- `src/lib/admin-session.ts` — Token firmato del cookie `admin_session`
 
 **Documentazione:** [[areas/infrastruttura/infrastruttura]]
 
 ### Strumenti di Sviluppo
-> Dataset, script di manutenzione e ambiente sandbox per test.
+> Script di manutenzione, prototipi sandbox e istruzioni per gli agenti di documentazione.
 
 **File:**
-- `dataset/` — Dati grezzi o estratti per il sistema
-- `scripts/` — Utility locali per task di gestione dati
-- `sandbox/` — Area per esperimenti e test isolati
-- `utility/` — Script di basso livello cross-project
+- `sandbox/` — Prototipi e specifiche (onboarding, data visualization)
+- `utility/` — Patch Python una tantum su `SemanticSphere.tsx`
+- `scripts/` — Script di correzione dati da lanciare a mano (`fix-directors.mjs`, `editorial-edges-labels.sql`)
+- `supabase_reset_users.sql` — Reset completo degli utenti (distruttivo)
+- `.agents/workflows/` — Istruzioni agenti Relatore e Aggiornatore
 
 **Documentazione:** [[areas/sviluppo-strumenti/sviluppo-strumenti]]
 
@@ -108,3 +119,4 @@ versione: 1
 ## Indice file totali
 Scan iniziale completato con 9 macroaree identificate.
 Ultimo scan: 03-04-2026
+Ultimo allineamento con il codice: 26-11-2026 (correzioni dell'audit: reintrodotta `scripts/`, nuove pagine Privacy/Cookie, helper in `src/lib/`).

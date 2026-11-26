@@ -21,7 +21,7 @@ export default async function EditCinemaMoviePage({ params }: { params: Promise<
     return (
         <div className="space-y-12 animate-in fade-in duration-700">
             <header className="space-y-1 pb-6 border-b border-black/5">
-                <div className="flex items-center gap-2 text-[var(--gold)] font-['Fragment_Mono'] text-[10px] uppercase tracking-[0.3em]">
+                <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-[10px] uppercase tracking-[0.3em]">
                     <Clapperboard size={12} /> Modifica Programmazione
                 </div>
                 <h2 className="text-4xl md:text-5xl font-light tracking-tight">Modifica <span className="italic font-serif">Film</span></h2>

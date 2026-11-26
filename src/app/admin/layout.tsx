@@ -13,7 +13,7 @@ export default function AdminLayout({
     const isVerifyPage = pathname === '/admin/verify';
 
     return (
-        <div className="min-h-screen bg-[#faf7f2] text-[#1a1a1a] flex flex-col font-['Cormorant_Garamond']">
+        <div className="min-h-screen bg-[#faf7f2] text-[#1a1a1a] flex flex-col font-cormorant">
             {/* Dynamic Admin Header */}
             <AdminHeader />
 

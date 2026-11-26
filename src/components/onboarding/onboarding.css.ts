@@ -13,8 +13,8 @@ export const ONBOARDING_CSS = `
   --ob-gold:       #B8895A;
   --ob-gold-light: #D4A870;
   --ob-gold-faint: rgba(184,137,90,0.15);
-  --ob-serif:      'Cormorant Garamond', Georgia, serif;
-  --ob-mono:       'Fragment Mono', monospace;
+  --ob-serif:      var(--font-cormorant), Georgia, serif;
+  --ob-mono:       var(--font-fragment-mono), monospace;
   --ob-r:          3px;
 }
 
@@ -666,16 +666,16 @@ export const ONBOARDING_CSS = `
   .ob-streaming-grid { grid-template-columns: repeat(2, 1fr); }
 }
 .ob-streaming-btn {
-  display: flex; align-items: center; justify-content: center; position: relative;
-  height: clamp(54px, 7vh, 80px);
-  padding: 12px;
+  display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; position: relative;
+  height: clamp(70px, 9vh, 96px);
+  padding: 10px 12px;
   border-radius: var(--ob-r);
   border: 1px solid var(--ob-cream-dark);
   background: transparent; cursor: pointer;
   transition: all 0.2s ease;
 }
 .ob-streaming-logo {
-  height: 100%; width: auto; max-width: 100%;
+  height: calc(100% - 18px); min-height: 0; width: auto; max-width: 100%;
   object-fit: contain;
   opacity: 0.85;
 }
@@ -699,4 +699,37 @@ export const ONBOARDING_CSS = `
   color: var(--ob-cream);
 }
 .ob-streaming-btn:active { transform: scale(0.96); }
+
+/* ─── Pilastri: nota e riserve ─── */
+.ob-pyr-note {
+  max-width: 560px; margin: 0 auto 28px; text-align: center;
+  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.06em; line-height: 1.7;
+  color: var(--ob-ink-light);
+}
+.ob-reserves { margin: 48px auto 0; max-width: 760px; text-align: center; }
+.ob-reserves-title {
+  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--ob-ink-light); margin-bottom: 12px;
+}
+.ob-reserves-title span { opacity: 0.6; }
+.ob-reserves-hint {
+  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ob-gold);
+  margin-bottom: 14px;
+}
+.ob-reserves-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.ob-reserve-card {
+  width: 92px; background: transparent; border: 1px solid transparent; border-radius: 10px;
+  padding: 6px; cursor: pointer; font: inherit; color: inherit; transition: border-color .2s, transform .15s;
+}
+.ob-reserve-card:hover { border-color: var(--ob-cream-dark); }
+.ob-reserve-card.selected { border-color: var(--ob-gold); transform: translateY(-2px); }
+.ob-reserve-poster {
+  width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;
+  display: flex; align-items: flex-end; padding: 6px;
+  font-family: var(--ob-serif); font-size: 11px; color: #fff; text-align: left;
+}
+.ob-reserve-name {
+  margin-top: 6px; font-family: var(--ob-mono); font-size: 8.5px; letter-spacing: 0.04em;
+  line-height: 1.3; color: var(--ob-ink-light); text-align: center;
+}
 `;

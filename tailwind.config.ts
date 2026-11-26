@@ -9,6 +9,11 @@ const config: Config = {
 	],
 	theme: {
 		extend: {
+			fontFamily: {
+				cormorant: ['var(--font-cormorant)', 'Georgia', 'serif'],
+				fragment: ['var(--font-fragment-mono)', 'monospace'],
+				playfair: ['var(--font-playfair)', 'Georgia', 'serif'],
+			},
 			colors: {
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',

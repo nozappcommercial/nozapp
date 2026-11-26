@@ -4,15 +4,22 @@ import { ArrowLeft } from 'lucide-react';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+    title: 'Manifesto',
+    description: 'Il manifesto di NoZapp: visione curata e silenzio digitale, un modo diverso di scegliere cosa guardare.',
+    alternates: { canonical: '/manifesto' },
+};
 
 export default function ManifestoPage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-['Cormorant_Garamond'] selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Full viewport Hero section */}
             <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 py-12 md:py-16 max-w-7xl mx-auto">
                 <Link 
                     href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-['Fragment_Mono'] uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                     Torna alla Sfera
@@ -20,7 +27,7 @@ export default function ManifestoPage() {
 
                 <div className="space-y-6">
                     <ScrollReveal delay={0.1}>
-                        <h4 className="font-['Fragment_Mono'] text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
+                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
                             Il nostro <span className="opacity-50 italic">Manifesto</span>
                         </h4>
                     </ScrollReveal>
@@ -32,7 +39,7 @@ export default function ManifestoPage() {
                 </div>
 
                 <div className="flex justify-start animate-bounce opacity-20">
-                    <span className="font-['Fragment_Mono'] text-[8px] uppercase tracking-[0.4em]">Il perché della Sfera ⇢</span>
+                    <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Il perché della Sfera ⇢</span>
                 </div>
             </section>
             {/* Content Section */}
@@ -48,13 +55,13 @@ export default function ManifestoPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16 pt-12">
                         <div className="space-y-6">
-                            <h3 className="text-2xl font-['Fragment_Mono'] uppercase tracking-widest text-[var(--gold)]">Visione Curata</h3>
+                            <h3 className="text-2xl font-fragment uppercase tracking-widest text-[var(--gold)]">Visione Curata</h3>
                             <p className="text-xl leading-relaxed text-[#1a1a1a]/60">
                                 Non siamo un catalogo, siamo una selezione. Ogni film, ogni articolo, ogni nodo della nostra sfera è scelto per il suo valore estetico, storico e concettuale. Crediamo che la qualità della visione definisca la qualità del pensiero.
                             </p>
                         </div>
                         <div className="space-y-6">
-                            <h3 className="text-2xl font-['Fragment_Mono'] uppercase tracking-widest text-[var(--gold)]">Silenzio Digitale</h3>
+                            <h3 className="text-2xl font-fragment uppercase tracking-widest text-[var(--gold)]">Silenzio Digitale</h3>
                             <p className="text-xl leading-relaxed text-[#1a1a1a]/60">
                                 NoZapp è uno spazio privo di rumore. Niente algoritmi di raccomandazione invasivi, niente pubblicità, niente notifiche. Solo tu, la sfera e la bellezza del cinema. Un ecosistema progettato per la contemplazione.
                             </p>

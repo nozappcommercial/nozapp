@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { Newspaper, Users, Globe, TrendingUp, Activity, RefreshCw } from 'lucide-react';
 import { getDashboardAnalytics, type DashboardStats } from '@/app/actions/admin_analytics';
 
+/** "1 utente", "3 utenti" */
+const formatUsers = (n: number) => `${n} ${n === 1 ? 'utente' : 'utenti'}`;
+
 export default function AdminAnalysisPage() {
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
@@ -87,7 +90,7 @@ export default function AdminAnalysisPage() {
                                 <div key={stat.label} className="space-y-2">
                                     <div className="flex justify-between text-[10px] font-mono uppercase tracking-widest text-black/40">
                                         <span>{stat.label}</span>
-                                        <span>{stat.count} utenti</span>
+                                        <span>{formatUsers(stat.count)}</span>
                                     </div>
                                     <div className="h-1.5 w-full bg-black/5 rounded-full overflow-hidden">
                                         <div 
@@ -113,7 +116,7 @@ export default function AdminAnalysisPage() {
                                 <div key={stat.label} className="space-y-2">
                                     <div className="flex justify-between text-[10px] font-mono uppercase tracking-widest text-black/40">
                                         <span>{stat.label}</span>
-                                        <span>{stat.count} utenti</span>
+                                        <span>{formatUsers(stat.count)}</span>
                                     </div>
                                     <div className="h-1.5 w-full bg-black/5 rounded-full overflow-hidden">
                                         <div 

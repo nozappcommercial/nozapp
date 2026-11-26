@@ -2,7 +2,7 @@
 titolo: "Configurazioni Globali"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -42,6 +42,14 @@ export const config: {
 
 **Descrizione:**
 Esporta la funzione `cn` (class name merge), uno standard moderno per combinare classi Tailwind utilizzando `clsx` e `tailwind-merge`, risolvendo automaticamente i conflitti tra utility classes.
+
+### Variabili non validate da `config.ts`
+Lette direttamente da `process.env` in altri file:
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — `src/lib/rate-limit.ts` (rate limiting, disattivato se assenti)
+- `MASTER_ADMIN_OTP` — `src/app/actions/admin_auth.ts` (bypass MFA, solo dev/emergenza)
+- `ENABLE_DB_LOGGING` — `src/lib/logger.ts`: se `true` scrive i log su `security_logs` anche in sviluppo (in produzione la scrittura è sempre attiva)
+
+Tutte sono elencate in `.env.example`.
 
 ## Punti di attenzione
 - **`server-only`**: Il file `config.ts` importa `server-only` per assicurarsi che le variabili sensibili (come il Service Role Key) non finiscano mai nel bundle del client.

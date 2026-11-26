@@ -2,7 +2,7 @@
 titolo: "Index — Architettura Core"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -26,10 +26,11 @@ Questa macroarea definisce la struttura portante dell'applicazione Next.js, incl
 - [[struttura-nextjs]] — Dettagli sul routing e l'app router
 - [[configurazioni-globali]] — Gestione delle variabili d'ambiente e setup
 - [[design-tokens]] — Variabili CSS e token di design principali
+- [[pagine-istituzionali]] — Manifesto, Archivio, Contatti, conferma email
 
 ## Dipendenze da altre macroaree
 - [[areas/interfaccia-utente/interfaccia-utente]] — Utilizza componenti di layout globali (Navbar/Footer)
 - [[areas/autenticazione/autenticazione]] — Gestisce la sessione utente a livello di root layout
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — Aggiunta sezione [[pagine-istituzionali]]; aggiornati proxy, variabili d'ambiente e tipografia.

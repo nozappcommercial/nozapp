@@ -50,7 +50,7 @@ export default function AdminHeader() {
                     <>
                         <Link 
                             href="/admin" 
-                            className="flex items-center gap-2 text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-black/40 hover:text-black transition-colors group"
+                            className="flex items-center gap-2 text-[10px] font-fragment uppercase tracking-widest text-black/40 hover:text-black transition-colors group"
                             title="Torna alla Dashboard"
                         >
                             <div className="w-10 h-10 md:w-auto md:h-auto rounded-full bg-black/5 flex items-center justify-center md:bg-transparent transition-all">
@@ -76,7 +76,7 @@ export default function AdminHeader() {
                 </h1>
             </div>
 
-            <nav className="w-1/4 md:w-1/3 flex items-center justify-end gap-2 md:gap-3 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest">
+            <nav className="w-1/4 md:w-1/3 flex items-center justify-end gap-2 md:gap-3 font-fragment text-[10px] uppercase tracking-widest">
                 <Link 
                     href="/sphere"
                     className="w-10 h-10 md:w-auto md:h-auto md:px-4 md:py-2 border border-black/5 rounded-full hover:bg-black/5 transition-all flex items-center justify-center md:gap-2 text-black/60 hover:text-black"

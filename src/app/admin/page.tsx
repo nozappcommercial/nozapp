@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Newspaper, Users, Settings, BarChart3, ArrowRight, ShieldCheck, Clapperboard, Layout } from 'lucide-react';
+import { Newspaper, Users, BarChart3, ArrowRight, ShieldCheck, Clapperboard, Layout } from 'lucide-react';
 import PlatformStatus from '@/components/admin/PlatformStatus';
 
 import { getAdminProfile } from '@/app/actions/admin_auth';
@@ -42,14 +42,8 @@ export default async function AdminDashboard() {
             color: 'bg-green-50 text-green-600',
             roles: ['admin', 'analista'],
         },
-        {
-            title: 'Impostazioni',
-            description: 'Configura i parametri globali della Sfera Semantica.',
-            icon: Settings,
-            href: '/admin/impostazioni',
-            color: 'bg-orange-50 text-orange-600',
-            roles: ['admin'],
-        },
+        // TODO: riattivare la card "Impostazioni" (href '/admin/impostazioni', ruolo admin)
+        // quando la pagina gestirà impostazioni reali. Oggi mostra solo valori in sola lettura.
         {
             title: 'Collegamenti',
             description: 'Gestisci le correlazioni editoriali tra i film per la Sfera.',
@@ -66,7 +60,7 @@ export default async function AdminDashboard() {
         <div className="space-y-12 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-black/5">
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-[var(--gold)] font-['Fragment_Mono'] text-[10px] uppercase tracking-[0.3em]">
+                    <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-[10px] uppercase tracking-[0.3em]">
                         <ShieldCheck size={12} /> ACCESSO COME {role.toUpperCase()}
                     </div>
                     <h2 className="text-4xl md:text-5xl font-light tracking-tight">Dashboard <span className="italic font-serif">Gestionale</span></h2>
@@ -92,7 +86,7 @@ export default async function AdminDashboard() {
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-xl font-medium">{module.title}</h3>
                                     {(module as any).status && (
-                                        <span className="text-[7px] font-['Fragment_Mono'] uppercase tracking-widest bg-black/5 px-2 py-0.5 rounded-full text-black/40">
+                                        <span className="text-[7px] font-fragment uppercase tracking-widest bg-black/5 px-2 py-0.5 rounded-full text-black/40">
                                             {(module as any).status}
                                         </span>
                                     )}

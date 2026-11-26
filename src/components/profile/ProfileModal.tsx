@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { getProfileData, type ProfileData, type PillarFilm } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
 import ProfilePillars from './ProfilePillars';
@@ -30,16 +30,39 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
     const controls = useAnimation();
     const dragControls = useDragControls();
 
-    // Fetch profile data when modal opens
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
+    // true quando la pagina sta per essere lasciata (redirect, logout, rifai onboarding):
+    // in quel caso un fallimento della Server Action è atteso e non va segnalato.
+    const navigatingAway = useRef(false);
+
     useEffect(() => {
-        if (isOpen && !data) {
-            setLoading(true);
-            getProfileData()
-                .then(setData)
-                .catch(err => console.error('[Profile] Failed to load:', err))
-                .finally(() => setLoading(false));
-        }
-    }, [isOpen, data]);
+        const markLeaving = () => { navigatingAway.current = true; };
+        window.addEventListener('pagehide', markLeaving);
+        window.addEventListener('beforeunload', markLeaving);
+        return () => {
+            window.removeEventListener('pagehide', markLeaving);
+            window.removeEventListener('beforeunload', markLeaving);
+        };
+    }, []);
+
+    // I dati del profilo si caricano solo quando il modale è aperto (mai da chiuso)
+    useEffect(() => {
+        if (!isOpen || data) return;
+        let cancelled = false;
+        setLoading(true);
+        setLoadError(null);
+        getProfileData()
+            .then(res => { if (!cancelled) setData(res); })
+            .catch(err => {
+                if (cancelled || navigatingAway.current) return;
+                // Sessione scaduta o redirect del middleware: niente errore in console, messaggio in UI
+                console.warn('[Profile] Profilo non disponibile:', err instanceof Error ? err.message : err);
+                setLoadError('Non è stato possibile caricare il profilo. Controlla la connessione o accedi di nuovo.');
+            })
+            .finally(() => { if (!cancelled) setLoading(false); });
+        return () => { cancelled = true; };
+    }, [isOpen, data, reloadKey]);
 
     // Reset state on open
     useEffect(() => {
@@ -89,10 +112,12 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
         setIsLoggingOut(true);
         try {
             const supabase = createClient();
+            navigatingAway.current = true;
             await supabase.auth.signOut();
             window.location.href = '/login';
         } catch (err) {
             console.error('[Profile] Logout failed:', err);
+            navigatingAway.current = false;
             setIsLoggingOut(false);
         }
     };
@@ -101,7 +126,10 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
         setShowConfirm('logout');
     };
 
-    const handleRedoOnboarding = () => { window.location.href = '/onboarding'; };
+    const handleRedoOnboarding = () => {
+        navigatingAway.current = true;
+        window.location.href = '/onboarding';
+    };
 
     const handlePillarReorder = useCallback((newPillars: PillarFilm[]) => {
         setData(prev => prev ? { ...prev, pillars: newPillars } : prev);
@@ -157,7 +185,7 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                 <div className={`prf-confirm-overlay ${showConfirm === 'logout' ? 'visible' : ''}`}>
                     <div className="prf-confirm-title">Vuoi uscire?</div>
                     <div className="prf-confirm-sub">
-                        Dovrai effettuare nuovamente l&apos;accesso per entrare nella Sfera Semantica.
+                        Dovrai effettuare nuovamente l&apos;accesso per entrare in NoZapp.
                     </div>
                     <div className="prf-confirm-row">
                         <button className="prf-confirm-cancel" onClick={() => setShowConfirm(null)}>Annulla</button>
@@ -167,7 +195,19 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                     </div>
                 </div>
 
-                {loading || !data ? (
+                {loadError && !data ? (
+                    <div className="prf-loading" role="alert">
+                        <div className="prf-loading-text">{loadError}</div>
+                        <button
+                            type="button"
+                            className="prf-confirm-cancel"
+                            style={{ marginTop: 16 }}
+                            onClick={() => setReloadKey(k => k + 1)}
+                        >
+                            Riprova
+                        </button>
+                    </div>
+                ) : loading || !data ? (
                     <div className="prf-loading">
                         <div className="prf-loading-text">Caricamento profilo…</div>
                     </div>
@@ -236,8 +276,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                     display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' 
                                 }}>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Data di Nascita</label>
+                                        <label htmlFor="prf-birth-date" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Data di Nascita</label>
                                         <input 
+                                            id="prf-birth-date"
                                             type="date" 
                                             value={data.birthDate || ''} 
                                             onChange={async (e) => {
@@ -253,8 +294,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                         />
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Genere</label>
+                                        <label htmlFor="prf-gender" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Genere</label>
                                         <select 
+                                            id="prf-gender"
                                             value={data.gender || 'Non specificato'} 
                                             onChange={async (e) => {
                                                 const val = e.target.value;
@@ -274,9 +316,10 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                         </select>
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Stato</label>
+                                        <label htmlFor="prf-country" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Stato</label>
                                         <select 
-                                            value={data.country || 'Italia'} 
+                                            id="prf-country"
+                                            value={data.country || ''} 
                                             onChange={async (e) => {
                                                 const val = e.target.value;
                                                 setData(prev => prev ? { ...prev, country: val } : prev);
@@ -289,6 +332,7 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                                 appearance: 'none', width: '100%' 
                                             }}
                                         >
+                                            <option value="">Non specificato</option>
                                             {["Italia", "Stati Uniti", "Regno Unito", "Francia", "Germania", "Spagna", "Giappone", "Canada", "Australia", "Altro"].map(c => (
                                                 <option key={c} value={c}>{c}</option>
                                             ))}

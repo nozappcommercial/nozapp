@@ -7,6 +7,7 @@ import SphereWithProfile from "@/components/profile/SphereWithProfile";
 import EditorialSection from "@/components/home/EditorialSection";
 import NowShowingCarousel from "@/components/home/NowShowingCarousel";
 import Footer from "@/components/layout/Footer";
+import { safeImageSrc } from "@/lib/image-hosts";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -49,12 +50,13 @@ export default async function Home() {
 
   // 3. CAROUSEL MOVIES (Fetch from manual admin management)
   const carouselMovies = (cinemaMoviesData || []).map((m: CinemaMovie) => ({
-    id: Number(m.id.split('-')[0]), // Dummy numeric ID if needed by Carousel, but uuid is safer. Carousel uses it for key.
+    id: m.id, // uuid: usato come key dal carosello (prima Number(uuid) dava NaN)
     title: m.title,
     director: m.director,
     year: m.year,
     themes: m.themes.slice(0, 3), 
-    poster: m.poster_url || undefined
+    // Solo URL su host consentiti da next.config.mjs, altrimenti /_next/image risponde 400
+    poster: safeImageSrc(m.poster_url, 'cinema') || undefined
   }));
 
   return (
@@ -62,8 +64,11 @@ export default async function Home() {
       <section id="sfera" className="relative w-full h-[100vh] overflow-hidden">
         <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} />
       </section>
-      <EditorialSection articles={articles as any} />
-      <NowShowingCarousel movies={carouselMovies} />
+      {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
+      <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
+        <EditorialSection articles={articles as any} />
+        <NowShowingCarousel movies={carouselMovies} />
+      </div>
       <Footer />
     </main>
   );

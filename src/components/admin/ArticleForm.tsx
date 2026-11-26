@@ -1,9 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, X, Loader2, Calendar, Link as LinkIcon, Type, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Save, X, Loader2, Link as LinkIcon, Type, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { upsertArticle, deleteArticle } from '@/app/actions/editorial';
+import { slugify } from '@/lib/slug';
+import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
+
+type EditorView = 'write' | 'preview' | 'split';
+
+const noopSubscribe = () => () => {};
 
 interface ArticleFormProps {
     initialData?: any;
@@ -28,23 +36,48 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
         expires_at: initialData?.expires_at ? new Date(initialData.expires_at).toISOString().slice(0, 16) : '',
     });
 
+    // Lo slug segue il titolo finché l'utente non lo modifica a mano.
+    // In modifica non viene mai rigenerato: gli slug già pubblicati restano invariati (D5).
+    const [slugTouched, setSlugTouched] = useState<boolean>(isEditing || !!initialData?.slug);
+    const [editorView, setEditorView] = useState<EditorView>('write');
+    const [coverLoadError, setCoverLoadError] = useState(false);
+    // Prefisso URL reale: NEXT_PUBLIC_SITE_URL se impostata, altrimenti il dominio corrente
+    const siteOrigin = useSyncExternalStore(
+        noopSubscribe,
+        () => process.env.NEXT_PUBLIC_SITE_URL || window.location.origin,
+        () => process.env.NEXT_PUBLIC_SITE_URL || ''
+    );
+
+    const coverCheck = checkImageUrl(formData.cover_image, 'article');
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
 
-        if (name === 'title' && !isEditing && !formData.slug) {
-            const suggestedSlug = value
-                .toLowerCase()
-                .replace(/[^\w\s-]/g, '')
-                .replace(/\s+/g, '-');
-            setFormData(prev => ({ ...prev, slug: suggestedSlug }));
+        if (name === 'slug') {
+            setSlugTouched(true);
+            setFormData(prev => ({ ...prev, slug: value }));
+            return;
         }
+
+        if (name === 'cover_image') setCoverLoadError(false);
+
+        setFormData(prev => {
+            const next = { ...prev, [name]: value };
+            if (name === 'title' && !slugTouched) next.slug = slugify(value);
+            return next;
+        });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsLoading(true);
         setError(null);
+
+        if (!coverCheck.ok) {
+            setError(`Immagine di copertina: ${coverCheck.error}`);
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             await upsertArticle({
@@ -91,7 +124,7 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
             `}</style>
             <form onSubmit={handleSubmit} className="space-y-12 animate-in fade-in duration-700 pb-20">
             {error && (
-                <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-['Fragment_Mono']">
+                <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-fragment">
                     {error}
                 </div>
             )}
@@ -101,10 +134,11 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                 <div className="lg:col-span-2 space-y-8 min-w-0">
                     {/* Title */}
                     <div className="space-y-2">
-                        <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                        <label htmlFor="article-title" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                             <Type size={12} /> Titolo dell'Articolo
                         </label>
                         <input
+                            id="article-title"
                             type="text"
                             name="title"
                             value={formData.title}
@@ -117,12 +151,13 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
 
                     {/* Slug */}
                     <div className="space-y-2">
-                        <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                        <label htmlFor="article-slug" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                             <LinkIcon size={12} /> Slug (URL)
                         </label>
-                        <div className="flex items-center gap-2 text-[var(--gold)] font-['Fragment_Mono'] text-sm overflow-hidden">
-                            <span className="shrink-0">nozapp.it/redazione/</span>
+                        <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-sm overflow-hidden">
+                            <span className="shrink-0">{siteOrigin.replace(/^https?:\/\//, '')}/redazione/</span>
                             <input
+                                id="article-slug"
                                 type="text"
                                 name="slug"
                                 value={formData.slug}
@@ -136,33 +171,66 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
 
                     {/* Excerpt */}
                     <div className="space-y-2">
-                        <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                        <label htmlFor="article-excerpt" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                             <FileText size={12} /> Sommario (Estratto)
                         </label>
                         <textarea
+                            id="article-excerpt"
                             name="excerpt"
                             value={formData.excerpt}
                             onChange={handleChange}
                             rows={3}
                             placeholder="Breve introduzione che apparirà nella card della home..."
-                            className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-['Fragment_Mono'] leading-relaxed focus:bg-white/80 transition-all outline-none"
+                            className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-fragment leading-relaxed focus:bg-white/80 transition-all outline-none"
                         />
                     </div>
 
                     {/* Content */}
                     <div className="space-y-2">
-                        <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
-                            <FileText size={12} /> Contenuto (Markdown supportato)
-                        </label>
-                        <textarea
-                            name="content"
-                            value={formData.content}
-                            onChange={handleChange}
-                            required
-                            rows={20}
-                            placeholder="Scrivi qui il tuo articolo..."
-                            className="w-full bg-white/40 border border-black/5 rounded-xl p-6 text-lg leading-relaxed focus:bg-white/80 transition-all outline-none font-serif min-h-[500px]"
-                        />
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <label htmlFor="article-content" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
+                                <FileText size={12} /> Contenuto (Markdown supportato)
+                            </label>
+                            <div role="tablist" aria-label="Vista editor" className="flex gap-1 rounded-full bg-black/5 p-1 font-fragment text-[10px] uppercase tracking-widest">
+                                {([
+                                    { id: 'write', label: 'Scrivi' },
+                                    { id: 'preview', label: 'Anteprima' },
+                                    { id: 'split', label: 'Affiancata' },
+                                ] as { id: EditorView; label: string }[]).map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={editorView === tab.id}
+                                        onClick={() => setEditorView(tab.id)}
+                                        className={`rounded-full px-3 py-1 transition-colors ${editorView === tab.id ? 'bg-white text-black shadow-sm' : 'text-black/50 hover:text-black'} ${tab.id === 'split' ? 'hidden lg:inline-block' : ''}`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className={editorView === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : ''}>
+                            <textarea
+                                id="article-content"
+                                name="content"
+                                value={formData.content}
+                                onChange={handleChange}
+                                required
+                                rows={20}
+                                placeholder="Scrivi qui il tuo articolo..."
+                                className={`w-full bg-white/40 border border-black/5 rounded-xl p-6 text-lg leading-relaxed focus:bg-white/80 transition-all outline-none font-serif min-h-[500px] ${editorView === 'preview' ? 'hidden' : ''}`}
+                            />
+                            {editorView !== 'write' && (
+                                <div className="min-h-[500px] overflow-auto rounded-xl border border-black/5 bg-white/70 p-6 prose prose-stone max-w-none font-serif">
+                                    {formData.content.trim() ? (
+                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{formData.content}</ReactMarkdown>
+                                    ) : (
+                                        <p className="font-fragment text-xs uppercase tracking-widest opacity-40">Nessun contenuto da mostrare.</p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -171,7 +239,7 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                     <div className="bg-white/60 p-6 rounded-2xl ring-1 ring-black/5 space-y-6 sticky top-24">
                         {/* Status */}
                         <div className="space-y-2">
-                            <label className="font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40 block">Stato Pubblicazione</label>
+                            <label className="font-fragment text-[10px] uppercase tracking-widest opacity-40 block">Stato Pubblicazione</label>
                             <select
                                 name="status"
                                 value={formData.status}
@@ -185,25 +253,25 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
 
                         {/* Programmazione */}
                         <div className="space-y-2">
-                            <label className="font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40 block">Programmazione</label>
+                            <label className="font-fragment text-[10px] uppercase tracking-widest opacity-40 block">Programmazione</label>
                             <input
                                 type="datetime-local"
                                 name="published_at"
                                 value={formData.published_at}
                                 onChange={handleChange}
-                                className="w-full max-w-full min-w-0 bg-white border border-black/5 rounded-lg px-2 py-2 text-[13px] outline-none font-['Fragment_Mono']"
+                                className="w-full max-w-full min-w-0 bg-white border border-black/5 rounded-lg px-2 py-2 text-[13px] outline-none font-fragment"
                             />
                         </div>
 
                         {/* Scadenza */}
                         <div className="space-y-2">
-                            <label className="font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40 block">Scadenza (Opzionale)</label>
+                            <label className="font-fragment text-[10px] uppercase tracking-widest opacity-40 block">Scadenza (Opzionale)</label>
                             <input
                                 type="datetime-local"
                                 name="expires_at"
                                 value={formData.expires_at}
                                 onChange={handleChange}
-                                className="w-full max-w-full min-w-0 bg-white border border-black/5 rounded-lg px-2 py-2 text-[13px] outline-none font-['Fragment_Mono']"
+                                className="w-full max-w-full min-w-0 bg-white border border-black/5 rounded-lg px-2 py-2 text-[13px] outline-none font-fragment"
                             />
                         </div>
 
@@ -211,20 +279,40 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
 
                         {/* Cover Image */}
                         <div className="space-y-2">
-                            <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                            <label htmlFor="article-cover" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                 <ImageIcon size={12} /> URL Immagine Copertina
                             </label>
                             <input
-                                type="text"
+                                id="article-cover"
+                                type="url"
                                 name="cover_image"
                                 value={formData.cover_image}
                                 onChange={handleChange}
-                                placeholder="https://unsplash.com/..."
-                                className="w-full bg-white border border-black/5 rounded-lg px-4 py-2 text-[11px] font-['Fragment_Mono'] outline-none"
+                                placeholder={IMAGE_URL_EXAMPLES.article}
+                                aria-invalid={!coverCheck.ok}
+                                aria-describedby="article-cover-help"
+                                className={`w-full bg-white border rounded-lg px-4 py-2 text-[11px] font-fragment outline-none ${coverCheck.ok ? 'border-black/5' : 'border-red-300'}`}
                             />
-                            {formData.cover_image && (
-                                <div className="mt-2 aspect-video rounded-lg overflow-hidden ring-1 ring-black/5">
-                                    <img src={formData.cover_image} alt="Preview" className="w-full h-full object-cover" />
+                            <p id="article-cover-help" className={`text-[10px] font-fragment leading-relaxed ${coverCheck.ok ? 'opacity-40' : 'text-red-600'}`}>
+                                {coverCheck.ok
+                                    ? 'URL diretto di un\'immagine su images.unsplash.com o Supabase Storage.'
+                                    : coverCheck.error}
+                            </p>
+                            {formData.cover_image && coverCheck.ok && (
+                                <div className="mt-2 aspect-video rounded-lg overflow-hidden ring-1 ring-black/5 bg-black/5 flex items-center justify-center">
+                                    {coverLoadError ? (
+                                        <p className="px-4 text-center text-[10px] font-fragment uppercase tracking-widest text-red-600">
+                                            Impossibile caricare l&apos;immagine: controlla che l&apos;URL punti a un file immagine.
+                                        </p>
+                                    ) : (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={formData.cover_image}
+                                            alt="Anteprima copertina"
+                                            className="w-full h-full object-cover"
+                                            onError={() => setCoverLoadError(true)}
+                                        />
+                                    )}
                                 </div>
                             )}
                         </div>

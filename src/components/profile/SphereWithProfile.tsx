@@ -60,7 +60,7 @@ export default function SphereWithProfile({ nodes, edges, subscriptions }: Spher
 
     return (
         <>
-            <SemanticSphere files={nodes} edges={edges} userSubscriptions={subscriptions} />
+            <SemanticSphere files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} />
 
             {/* Profile modal overlay */}
             <ProfileModal

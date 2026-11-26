@@ -10,39 +10,67 @@ export interface Database {
     public: {
         Tables: {
             films: {
+                // Schema da 20260304000001_dataset_schema.sql + onboarding + 20261126000100
                 Row: {
-                    id: string
+                    id: number
                     title: string
                     year: number | null
+                    tagline: string | null
+                    description: string | null
+                    minute: number | null
+                    rating: number | null
                     director: string | null
-                    synopsis: string | null
                     poster_url: string | null
+                    streaming_providers: Json | null
+                    is_onboarding_probe: boolean | null
+                    onboarding_group: number | null
+                    color_primary: string | null
+                    color_accent: string | null
+                    mood: string | null
                     created_at: string
                 }
                 Insert: {
-                    id?: string
+                    id: number
                     title: string
                     year?: number | null
+                    tagline?: string | null
+                    description?: string | null
+                    minute?: number | null
+                    rating?: number | null
                     director?: string | null
-                    synopsis?: string | null
                     poster_url?: string | null
+                    streaming_providers?: Json | null
+                    is_onboarding_probe?: boolean | null
+                    onboarding_group?: number | null
+                    color_primary?: string | null
+                    color_accent?: string | null
+                    mood?: string | null
                     created_at?: string
                 }
                 Update: {
-                    id?: string
+                    id?: number
                     title?: string
                     year?: number | null
+                    tagline?: string | null
+                    description?: string | null
+                    minute?: number | null
+                    rating?: number | null
                     director?: string | null
-                    synopsis?: string | null
                     poster_url?: string | null
+                    streaming_providers?: Json | null
+                    is_onboarding_probe?: boolean | null
+                    onboarding_group?: number | null
+                    color_primary?: string | null
+                    color_accent?: string | null
+                    mood?: string | null
                     created_at?: string
                 }
             }
             editorial_edges: {
                 Row: {
                     id: string
-                    from_film_id: string
-                    to_film_id: string
+                    from_film_id: number
+                    to_film_id: number
                     type: 'thematic' | 'stylistic' | 'contrast'
                     label: string | null
                     weight: number
@@ -50,8 +78,8 @@ export interface Database {
                 }
                 Insert: {
                     id?: string
-                    from_film_id: string
-                    to_film_id: string
+                    from_film_id: number
+                    to_film_id: number
                     type: 'thematic' | 'stylistic' | 'contrast'
                     label?: string | null
                     weight?: number
@@ -59,8 +87,8 @@ export interface Database {
                 }
                 Update: {
                     id?: string
-                    from_film_id?: string
-                    to_film_id?: string
+                    from_film_id?: number
+                    to_film_id?: number
                     type?: 'thematic' | 'stylistic' | 'contrast'
                     label?: string | null
                     weight?: number
@@ -119,6 +147,10 @@ export interface Database {
                     admin_verified_at: string | null
                     created_at: string
                     role: 'base' | 'redattore' | 'analista' | 'admin'
+                    streaming_subscriptions: string[] | null
+                    birth_date: string | null
+                    country: string | null
+                    gender: string | null
                 }
                 Insert: {
                     id: string
@@ -127,6 +159,10 @@ export interface Database {
                     admin_verified_at?: string | null
                     created_at?: string
                     role?: 'base' | 'redattore' | 'analista' | 'admin'
+                    streaming_subscriptions?: string[] | null
+                    birth_date?: string | null
+                    country?: string | null
+                    gender?: string | null
                 }
                 Update: {
                     id?: string
@@ -135,6 +171,10 @@ export interface Database {
                     admin_verified_at?: string | null
                     created_at?: string
                     role?: 'base' | 'redattore' | 'analista' | 'admin'
+                    streaming_subscriptions?: string[] | null
+                    birth_date?: string | null
+                    country?: string | null
+                    gender?: string | null
                 }
             }
             security_logs: {
@@ -227,6 +267,55 @@ export interface Database {
                     user_id?: string
                     film_id?: number
                     rank?: number
+                    created_at?: string
+                }
+            }
+            user_film_interactions: {
+                Row: {
+                    id: string
+                    user_id: string
+                    film_id: number
+                    interaction_type: 'seen' | 'liked' | 'ignored'
+                    created_at: string
+                    updated_at: string
+                }
+                Insert: {
+                    id?: string
+                    user_id: string
+                    film_id: number
+                    interaction_type: 'seen' | 'liked' | 'ignored'
+                    created_at?: string
+                    updated_at?: string
+                }
+                Update: {
+                    id?: string
+                    user_id?: string
+                    film_id?: number
+                    interaction_type?: 'seen' | 'liked' | 'ignored'
+                    created_at?: string
+                    updated_at?: string
+                }
+            }
+            article_analytics: {
+                Row: {
+                    id: string
+                    article_id: string
+                    user_id: string | null
+                    viewed_on: string
+                    created_at: string
+                }
+                Insert: {
+                    id?: string
+                    article_id: string
+                    user_id?: string | null
+                    viewed_on?: string
+                    created_at?: string
+                }
+                Update: {
+                    id?: string
+                    article_id?: string
+                    user_id?: string | null
+                    viewed_on?: string
                     created_at?: string
                 }
             }

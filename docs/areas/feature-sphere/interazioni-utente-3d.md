@@ -2,7 +2,7 @@
 titolo: "Interazioni Utente 3D"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -21,6 +21,8 @@ La Sfera Semantica non è solo statica; supporta un'ampia gamma di interazioni p
 **Descrizione:**
 Utilizza la classe `THREE.Raycaster` per proiettare un raggio dalla camera attraverso la posizione del mouse. Identifica il primo nodo visibile (con opacità > 0) colpito dal raggio. 
 
+**Click vs trascinamento (26-11-2026):** `handleMouseMove` / `handleTouchMove` considerano il gesto un drag solo oltre **5 px** dal punto di pressione (`DRAG_THRESHOLD_PX`, misurato da `downXY`). Sotto soglia il rilascio è un click e apre il nodo, anche con trackpad o micro-movimenti. Alla pressione l'inerzia viene azzerata e l'autorotazione è sospesa (`isDown`), quindi il nodo non si sposta tra pressione e rilascio.
+
 ### Navigazione Context-Aware
 **Percorso:** `src/lib/graph/traversal.ts` (Funzione `buildNavContext`)
 **Ruolo:** Logica di spostamento tra nodi correlati.
@@ -34,6 +36,18 @@ Quando un nodo viene selezionato:
 ### HUD e Etichette 2D
 **Descrizione:**
 Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma sono elementi HTML sovrapposti al canvas. L'engine proietta la posizione 3D nello spazio 2D dello schermo (`project`) e aggiorna le coordinate DOM ad ogni frame.
+- L'etichetta è posizionata **sopra il cerchio del nodo** (raggio a schermo calcolato proiettando il bordo dell'alone lungo l'asse "su" della camera) e viene **mantenuta dentro il viewport** (clamp orizzontale e verticale, utile su mobile).
+- Testo 11 px (12 px se attiva), fondo quasi opaco e bordo più marcato; opacità di riposo 0.6.
+- Con il modale profilo aperto le etichette sono nascoste (`hideLabels` → classe `labels-hidden`).
+
+### Componenti overlay
+**Percorso:** `src/components/sphere/`
+- **`MovieDetailPanel.tsx`** — pannello del film selezionato: poster con velo (`.panel-poster-overlay`) per la leggibilità, titolo che va a capo, timbro "NoZapp Première" nel flusso (non copre titolo e pulsanti), piattaforme streaming (evidenziate con `isSubscribedProvider` da `src/lib/streaming-services.ts`) e pulsanti `seen` / `liked` / `ignored`. L'interazione è **ottimistica**: lo stato cambia subito, `upsertMovieInteraction` salva in background e in caso di errore c'è rollback con messaggio. Nessun `revalidatePath`, quindi la sfera non si ricarica e il rate limit `graph` non viene consumato; i pulsanti non fanno scorrere la pagina.
+- **`ShellNavigator.tsx`** — selettore del guscio attivo (`ShellLevel = 0 | 1 | 2`), pulsanti con `aria-label` (Pilastri, Affinità, Scoperta) e `aria-pressed`; durante la transizione la navigazione è bloccata per circa 1 s.
+- **Guscio vuoto** — `SemanticSphere` mostra un messaggio in sovrimpressione (`.shell-empty-overlay`) quando il guscio attivo non ha nodi, es. "Nessun film in Scoperta: esplora Affinità o segna altri film che ti piacciono".
+- **`SphereUIOverlays.tsx`** — elementi HUD fissi, inclusa la versione mobile del navigatore.
+
+Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (10/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. La pagina `/sphere` limita gli edge a 150.
 
 ## Punti di attenzione
 - **Pinch Zoom**: Supportato su dispositivi touch per cambiare shell (livello di navigazione).

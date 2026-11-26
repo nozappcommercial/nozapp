@@ -6,7 +6,7 @@ export default function NewArticlePage() {
         <div className="space-y-12">
             <header>
                 <h2 className="text-4xl font-light mb-2">Nuovo <em className="text-[var(--gold)] italic">Articolo</em></h2>
-                <p className="font-['Fragment_Mono'] text-[11px] uppercase tracking-widest opacity-60">
+                <p className="font-fragment text-[11px] uppercase tracking-widest opacity-60">
                     Stai creando un nuovo approfondimento editoriale.
                 </p>
             </header>

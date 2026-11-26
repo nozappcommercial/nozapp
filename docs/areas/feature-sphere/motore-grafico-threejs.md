@@ -2,7 +2,7 @@
 titolo: "Motore Grafico Three.js"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -31,6 +31,7 @@ Invece di librerie esterne, l'engine implementa un sistema interno di `TWEEN_TAS
 ## Punti di attenzione
 - **Performance WebGL**: Il numero di segmenti delle sfere (` SphereGeometry`) è tenuto basso per permettere il rendering di molti nodi senza cali di frame rate.
 - **Z-Fighting**: Gestito tramite offset minimi e profondità di rendering controllata.
+- **Ciclo di animazione**: il cleanup dell'hook chiama `cancelAnimationFrame` (prima il loop restava attivo dopo una re-inizializzazione).
 
 ## Vedi anche
 - [[feature-sphere]] — torna alla panoramica dell'area

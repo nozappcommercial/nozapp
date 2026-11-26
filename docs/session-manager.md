@@ -2,7 +2,7 @@
 titolo: "Session Manager"
 tipo: manager
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 ---
 
 # Session Manager
@@ -12,11 +12,12 @@ data-aggiornamento: 03-04-2026
 | # | Data | Obiettivo | Macroaree toccate | File modificati | Link |
 |---|------|-----------|-------------------|-----------------|------|
 | 01 | 03-04-2026 | Inizializzazione e analisi tecnica completa del progetto | global, core, auth, UI, sphere, redazione, onboarding, infra, admin, strumenti | 23 | [[sessions/session01-03-04-2026]] |
+| 02 | 03-04-2026 | Rinomina degli indici delle macroaree con il nome della cartella e aggiornamento dei link | global | 35 | [[sessions/session02-03-04-2026]] |
 
 ---
 
 ## Statistiche
-- Totale sessioni: 1
+- Totale sessioni: 2
 - Ultima sessione: 03-04-2026
 - Macroarea più modificata: global
 

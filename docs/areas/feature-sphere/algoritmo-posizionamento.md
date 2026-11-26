@@ -2,7 +2,7 @@
 titolo: "Algoritmo di Posizionamento"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -21,6 +21,8 @@ Per evitare sovrapposizioni e garantire una distribuzione equa dei contenuti sul
 **Descrizione:**
 L'algoritmo distribuisce `N` punti su una sfera di raggio `R`. Utilizza il "rapporto aureo" per determinare l'angolo di rotazione tra i punti successivi, garantendo una densità uniforme indipendentemente dal numero di elementi.
 
+**Gusci con pochi nodi (≤ 3, `SMALL_SHELL_MAX`):** si usa `smallShellPos`, che dispone i nodi vicini su una calotta (apertura ~30°) attorno a una direzione diversa per ogni guscio. Con Fibonacci 2 nodi finivano ai poli opposti e l'arco tra loro creava la "linea verticale" al centro (audit 26-11-2026).
+
 ### Struttura a Gusci (Shells)
 I contenuti sono suddivisi su tre livelli di profondità semantica:
 1.  **Pilastri (Shell 0)**: I contenuti core dell'utente, posizionati sul raggio interno.
@@ -28,7 +30,7 @@ I contenuti sono suddivisi su tre livelli di profondità semantica:
 3.  **Scoperta (Shell 2)**: Contenuti nuovi o meno affini, posizionati sul guscio esterno.
 
 ### Connessioni (Edges)
-Le relazioni tra i nodi sono renderizzate come curve di Bezier quadratiche che viaggiano tra i punti. La "curvatura" viene calcolata in base alla distanza tra i nodi per evitare che le linee attraversino il centro della sfera.
+Le relazioni tra i nodi sono archi calcolati da `arcPoints(a, b)`: la direzione è interpolata sfericamente (rotazione attorno all'asse `a × b`), il raggio linearmente tra i due gusci, con un leggero rigonfiamento verso l'esterno. L'arco segue la superficie e **non attraversa mai il centro**, anche per nodi quasi opposti (in quel caso si sceglie un asse perpendicolare qualsiasi). Prima erano curve di Bezier con punto di controllo sul punto medio, che per nodi opposti coincideva con il centro.
 
 ## Punti di attenzione
 - **Ordinamento Semantico**: L'ordine dei nodi nell'array determina la loro posizione sulla spirale; contenuti simili dovrebbero essere vicini nell'array per apparire vicini nella sfera.

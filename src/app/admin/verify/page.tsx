@@ -106,19 +106,19 @@ export default function VerifyAdminPage() {
                         <ShieldCheck className="text-[var(--gold)]" size={32} />
                     </div>
                     <h1 className="text-3xl font-medium tracking-tight whitespace-nowrap">Accesso Protetto</h1>
-                    <p className="text-sm font-['Fragment_Mono'] uppercase tracking-widest text-black/50">
+                    <p className="text-sm font-fragment uppercase tracking-widest text-black/50">
                         Verifica Amministratore
                     </p>
                 </div>
 
                 {error && (
-                    <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-xs font-['Fragment_Mono'] text-center">
+                    <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-xs font-fragment text-center">
                         {error}
                     </div>
                 )}
 
                 {resendSuccess && (
-                    <div className="p-4 bg-green-50 border border-green-100 text-green-600 rounded-2xl text-xs font-['Fragment_Mono'] text-center">
+                    <div className="p-4 bg-green-50 border border-green-100 text-green-600 rounded-2xl text-xs font-fragment text-center">
                         Nuovo codice inviato alla tua email!
                     </div>
                 )}
@@ -131,7 +131,7 @@ export default function VerifyAdminPage() {
                         <button
                             onClick={handleSendOTP}
                             disabled={isSending}
-                            className="w-full flex items-center justify-center gap-3 py-4 bg-[#1a1a1a] text-white rounded-full hover:bg-black transition-all disabled:opacity-50 font-['Fragment_Mono'] text-xs uppercase tracking-widest"
+                            className="w-full flex items-center justify-center gap-3 py-4 bg-[#1a1a1a] text-white rounded-full hover:bg-black transition-all disabled:opacity-50 font-fragment text-xs uppercase tracking-widest"
                         >
                             {isSending ? <Loader2 className="animate-spin" size={18} /> : <Mail size={18} />}
                             Invia Codice via Email
@@ -139,7 +139,7 @@ export default function VerifyAdminPage() {
                         <button
                             onClick={() => setStep('verify')}
                             type="button"
-                            className="w-full text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-black/30 hover:text-black/60 transition-colors text-center"
+                            className="w-full text-[10px] font-fragment uppercase tracking-widest text-black/30 hover:text-black/60 transition-colors text-center"
                         >
                             Ho già un codice
                         </button>
@@ -169,7 +169,7 @@ export default function VerifyAdminPage() {
 
                         <div className="text-center space-y-4">
                             {isLoading ? (
-                                <div className="flex items-center justify-center gap-2 text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-[var(--gold)]">
+                                <div className="flex items-center justify-center gap-2 text-[10px] font-fragment uppercase tracking-widest text-[var(--gold)]">
                                     <Loader2 size={12} className="animate-spin" />
                                     Verifica in corso...
                                 </div>
@@ -183,7 +183,7 @@ export default function VerifyAdminPage() {
                                     onClick={handleSendOTP}
                                     type="button"
                                     disabled={isSending || isLoading}
-                                    className="text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-[var(--gold)] hover:underline disabled:opacity-30"
+                                    className="text-[10px] font-fragment uppercase tracking-widest text-[var(--gold)] hover:underline disabled:opacity-30"
                                 >
                                     Non hai ricevuto nulla? Reinvia
                                 </button>
@@ -191,7 +191,7 @@ export default function VerifyAdminPage() {
                                     onClick={() => setStep('request')}
                                     type="button"
                                     disabled={isLoading}
-                                    className="text-[10px] font-['Fragment_Mono'] uppercase tracking-widest text-black/30 flex items-center justify-center gap-1 hover:text-black/60 transition-colors disabled:opacity-30"
+                                    className="text-[10px] font-fragment uppercase tracking-widest text-black/30 flex items-center justify-center gap-1 hover:text-black/60 transition-colors disabled:opacity-30"
                                 >
                                     <ArrowLeft size={10} /> Indietro
                                 </button>

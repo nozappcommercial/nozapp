@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { STREAMING_SERVICES, canonicalSubscriptions } from "@/lib/streaming-services";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
@@ -11,7 +12,7 @@ const OnboardingSchema = z.object({
         rank: z.number().int().min(1)
     })).min(1),
     reactions: z.record(z.string(), z.any()).optional(),
-    streaming_subscriptions: z.array(z.string()).optional(),
+    streaming_subscriptions: z.array(z.string().max(40)).max(STREAMING_SERVICES.length).optional(),
     birth_date: z.string().optional(),
     country: z.string().optional(),
     gender: z.string().optional(),
@@ -142,9 +143,9 @@ export async function POST(request: Request) {
             .upsert({ 
                 id: user.id, 
                 onboarding_complete: true,
-                streaming_subscriptions: streaming_subscriptions || [],
+                streaming_subscriptions: canonicalSubscriptions(streaming_subscriptions || []),
                 birth_date: birth_date || null,
-                country: country || null,
+                country: country && country !== 'Non specificato' ? country : null,
                 gender: gender || null
             }, { onConflict: "id" })
             .select());

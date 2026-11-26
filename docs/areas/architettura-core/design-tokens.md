@@ -2,7 +2,7 @@
 titolo: "Design Tokens"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -27,9 +27,16 @@ Definisce i design tokens tramite variabili CSS all'interno del layer `@layer ba
 - **Accent/Primary**: Toni scuri (`hsl(0 0% 9%)`) per contrasto elevato su testi e pulsanti primari.
 
 ### Tipografia
-Le pile di font sono configurate per puntare ai font locali caricati nel layout:
-- `--font-serif`: Mappa Geist Sans (usato come font principale).
-- `--font-mono`: Mappa Geist Mono (usato per dati tecnici e interfacce specifiche).
+Tutti i font sono caricati in `src/app/layout.tsx` e self-hosted da Next (nessuna richiesta a `fonts.googleapis.com`, quindi compatibili con la CSP):
+- **`next/font/local`**: Geist Sans e Geist Mono → `--font-geist-sans`, `--font-geist-mono`.
+- **`next/font/google`**: Cormorant Garamond → `--font-cormorant`, Fragment Mono → `--font-fragment-mono`, Playfair Display → `--font-playfair`.
+
+Variabili e classi:
+- `globals.css`: `--font-serif` = Cormorant Garamond, `--font-mono` = Geist Mono, `--font-editorial-mono` = Fragment Mono. La pagina di login ridefinisce `--font-serif` su Playfair Display.
+- `tailwind.config.ts` → `fontFamily`: classi `font-cormorant`, `font-fragment`, `font-playfair` (sostituiscono le vecchie classi arbitrarie `font-['Cormorant_Garamond']` / `font-['Fragment_Mono']`).
+- CSS dei componenti (`sphere.css`, `Header.module.css`, `AppLoader`, `onboarding.css.ts`) e stili inline usano `var(--font-cormorant)` / `var(--font-fragment-mono)`.
+
+Vedi [[areas/interfaccia-utente/tematizzazione-branding]] per i dettagli e i rischi legati alla CSP.
 
 ## Punti di attenzione
 - **Radius**: Il raggio degli angoli è standardizzato a `0.5rem` (`--radius`).

@@ -2,7 +2,7 @@
 titolo: "Index — Feature Sphere"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -16,7 +16,10 @@ Rappresenta il cuore tecnologico di nozapp: una visualizzazione 3D semantica che
 - `src/components/SemanticSphere.tsx` — Entry point React per la visualizzazione 3D
 - `src/hooks/useSphereEngine.ts` — Motore di calcolo per posizioni, collisioni e animazioni della sfera
 - `src/app/sphere/` — Pagina di visualizzazione a pieno schermo
-- `src/components/sphere/` — Componenti di dettaglio (nodi, etichette, tooltip 3D)
+- `src/components/sphere/` — `MovieDetailPanel`, `ShellNavigator`, `SphereUIOverlays`
+- `src/components/profile/` — Modale profilo sovrapposto alla sfera
+- `src/app/actions/graph.ts` — `getPersonalizedGraph()`: costruzione del grafo a gusci
+- `src/app/actions/movies.ts`, `src/lib/actions/profile_actions.ts` — interazioni e dati profilo
 
 ## Sezioni di approfondimento
 > Questi file verranno generati dall'Agente Relatore
@@ -24,10 +27,11 @@ Rappresenta il cuore tecnologico di nozapp: una visualizzazione 3D semantica che
 - [[motore-grafico-threejs]] — Configurazione scene, camera e renderer
 - [[algoritmo-posizionamento]] — Distribuzione Fibonacci e gusci semantici
 - [[interazioni-utente-3d]] — Raycasting, navigazione e HUD 2D
+- [[profilo-utente]] — Modale profilo, pilastri, streaming e interazioni con i film
 
 ## Dipendenze da altre macroaree
 - [[areas/infrastruttura/infrastruttura]] — Recupero dati per il riempimento della sfera tramite Supabase
 - [[areas/interfaccia-utente/interfaccia-utente]] — Utilizzo di componenti UI per filtri e controlli sovrapposti
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — Aggiunta sezione [[profilo-utente]] e componenti overlay in [[interazioni-utente-3d]].

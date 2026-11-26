@@ -69,10 +69,38 @@ export async function getDashboardUsers(): Promise<DashboardUser[]> {
 
 import { verifyAdminOTP } from './admin_auth';
 
+type Role = 'base' | 'redattore' | 'analista' | 'admin';
+
+/**
+ * Impedisce di lasciare la piattaforma senza amministratori:
+ * errore se `targetUserId` è admin ed è l'unico rimasto.
+ */
+async function assertNotLastAdmin(adminSupabase: ReturnType<typeof createAdminClient>, targetUserId: string, action: string) {
+    const { data: target, error: targetError } = await adminSupabase
+        .from('users')
+        .select('role')
+        .eq('id', targetUserId)
+        .single();
+    if (targetError) throw new Error("Utente non trovato");
+    if (target?.role !== 'admin') return;
+
+    const { count, error } = await adminSupabase
+        .from('users')
+        .select('*', { count: 'exact', head: true })
+        .eq('role', 'admin');
+    if (error) throw new Error("Impossibile verificare il numero di amministratori");
+    if ((count || 0) <= 1) {
+        throw new Error(`Impossibile ${action} l'ultimo amministratore: assegna prima il ruolo a un altro utente.`);
+    }
+}
+
 /**
  * Update user role (with OTP validation)
  */
-export async function updateUserRole(userId: string, newRole: 'base' | 'redattore' | 'analista' | 'admin', otpCode: string): Promise<void> {
+export async function updateUserRole(userId: string, newRole: Role, otpCode: string): Promise<void> {
+    const ROLES: Role[] = ['base', 'redattore', 'analista', 'admin'];
+    if (!ROLES.includes(newRole)) throw new Error("Ruolo non valido");
+
     const supabase = await createClient();
     const { data: { user: adminUser } } = await supabase.auth.getUser();
 
@@ -91,6 +119,12 @@ export async function updateUserRole(userId: string, newRole: 'base' | 'redattor
     }
 
     const adminSupabase = createAdminClient();
+
+    // Declassamento di un admin: mai l'ultimo
+    if (newRole !== 'admin') {
+        await assertNotLastAdmin(adminSupabase, userId, 'declassare');
+    }
+
     const { error } = await adminSupabase
         .from('users')
         .update({ role: newRole })
@@ -101,9 +135,9 @@ export async function updateUserRole(userId: string, newRole: 'base' | 'redattor
 
 
 /**
- * Delete a user from both auth and public schema
+ * Delete a user from both auth and public schema (with OTP validation, like role changes)
  */
-export async function deleteUser(userId: string): Promise<void> {
+export async function deleteUser(userId: string, otpCode: string): Promise<void> {
     const supabase = await createClient();
     const { data: { user: adminUser } } = await supabase.auth.getUser();
     
@@ -115,7 +149,21 @@ export async function deleteUser(userId: string): Promise<void> {
         .single();
     if (adminCheck?.role !== 'admin') throw new Error("Unauthorized");
 
+    // Niente auto-eliminazione dal pannello
+    if (adminUser && userId === adminUser.id) {
+        throw new Error("Non puoi eliminare il tuo stesso account dal pannello.");
+    }
+
+    // Verifica OTP, come per il cambio ruolo
+    const verification = await verifyAdminOTP(otpCode);
+    if (!verification.success) {
+        throw new Error(verification.error || "Codice amministratore non valido");
+    }
+
     const adminSupabase = createAdminClient();
+
+    // Mai eliminare l'ultimo amministratore
+    await assertNotLastAdmin(adminSupabase, userId, 'eliminare');
     
     // 1. Delete from auth.users
     const { error: authError } = await adminSupabase.auth.admin.deleteUser(userId);

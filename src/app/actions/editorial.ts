@@ -3,7 +3,33 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { Database } from '@/types/supabase';
+import { checkImageUrl } from '@/lib/image-hosts';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+type WithAuthor = { author_id?: string | null; author?: { display_name: string | null } | null };
+
+/**
+ * Le policy RLS di `users` permettono a un utente di leggere solo la propria riga:
+ * sul sito la join `author:users(display_name)` arriva vuota e la firma ricadeva su
+ * "Redazione", mentre nell'admin compariva il nome reale. Qui il nome pubblico
+ * dell'autore (solo display_name) viene letto con la service role, così sito e admin
+ * mostrano la stessa firma (vedi getAuthorName in src/lib/author.ts).
+ */
+async function attachAuthorNames<T extends WithAuthor>(articles: T[]): Promise<T[]> {
+    const ids = Array.from(new Set(articles.map(a => a.author_id).filter((id): id is string => !!id)));
+    if (ids.length === 0) return articles;
+    try {
+        const admin = createAdminClient();
+        const { data } = await admin.from('users').select('id, display_name').in('id', ids);
+        const names = new Map((data || []).map(u => [u.id as string, u.display_name as string | null]));
+        return articles.map(a => ({
+            ...a,
+            author: { display_name: (a.author_id && names.get(a.author_id)) || a.author?.display_name || null },
+        }));
+    } catch {
+        return articles;
+    }
+}
 
 // Helper to check if user is admin
 async function checkAdmin() {
@@ -27,7 +53,12 @@ const ArticleSchema = z.object({
     slug: z.string().min(1, 'Lo slug è obbligatorio').regex(/^[a-z0-9-]+$/, 'Slug non valido'),
     content: z.string().min(1, 'Il contenuto è obbligatorio'),
     excerpt: z.string().optional(),
-    cover_image: z.string().url('URL non valido').or(z.literal('')).optional(),
+    cover_image: z.string()
+        .superRefine((v, ctx) => {
+            const res = checkImageUrl(v, 'article');
+            if (!res.ok) ctx.addIssue({ code: 'custom', message: res.error || 'URL immagine non valido' });
+        })
+        .optional(),
     status: z.enum(['draft', 'published']),
     published_at: z.string().optional(),
     expires_at: z.string().optional().nullable(),
@@ -37,7 +68,11 @@ export async function upsertArticle(formData: z.infer<typeof ArticleSchema>) {
     const isAdmin = await checkAdmin();
     if (!isAdmin) throw new Error('Non autorizzato');
 
-    const validatedData = ArticleSchema.parse(formData);
+    const parsed = ArticleSchema.safeParse(formData);
+    if (!parsed.success) {
+        throw new Error(parsed.error.issues.map(i => i.message).join(' · '));
+    }
+    const validatedData = parsed.data;
     const supabase = await createClient();
     
     const { data: { user } } = await supabase.auth.getUser();
@@ -111,6 +146,7 @@ export async function getArticlesAdmin() {
             *,
             author:users(display_name)
         `)
+        .order('published_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false });
 
     if (error) {
@@ -147,7 +183,7 @@ export async function getPublishedArticles() {
     const { data, error } = await supabase
         .from('articles')
         .select(`
-            id, title, slug, excerpt, cover_image, published_at,
+            id, title, slug, excerpt, cover_image, published_at, author_id,
             author:users(display_name)
         `)
         .eq('status', 'published')
@@ -160,7 +196,7 @@ export async function getPublishedArticles() {
         return [];
     }
 
-    return data as any;
+    return attachAuthorNames((data || []) as unknown as WithAuthor[]) as any;
 }
 
 export async function getArticleBySlug(slug: string) {
@@ -204,7 +240,8 @@ export async function getArticleBySlug(slug: string) {
         return null;
     }
 
-    return data as any;
+    const [withAuthor] = await attachAuthorNames([data as unknown as WithAuthor]);
+    return withAuthor as any;
 }
 
 /**
@@ -217,7 +254,7 @@ export async function getArchivedArticles() {
     const { data, error } = await supabase
         .from('articles')
         .select(`
-            id, title, slug, excerpt, cover_image, published_at, expires_at,
+            id, title, slug, excerpt, cover_image, published_at, expires_at, author_id,
             author:users(display_name)
         `)
         .eq('status', 'published')
@@ -229,5 +266,5 @@ export async function getArchivedArticles() {
         return [];
     }
 
-    return data as any;
+    return attachAuthorNames((data || []) as unknown as WithAuthor[]) as any;
 }

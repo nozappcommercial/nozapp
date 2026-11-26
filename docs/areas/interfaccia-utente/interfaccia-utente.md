@@ -2,7 +2,7 @@
 titolo: "Index — Interfaccia Utente"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: interfaccia-utente
 ---
@@ -28,4 +28,4 @@ Questa area contiene tutti i componenti UI riutilizzabili, il design system e la
 - [[areas/architettura-core/architettura-core]] — Utilizza token e stili definiti nei CSS globali
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — Corretti percorso del logo e font (Google Fonts via `@import`, rischio CSP).

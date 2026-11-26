@@ -13,9 +13,9 @@ interface ShellNavigatorProps {
 }
 
 const SHELLS = [
-    { level: 0 as ShellLevel, label: 'PILASTRI', color: '#78272e', colorRgb: '120,39,46' },
-    { level: 1 as ShellLevel, label: 'AFFINITÀ', color: '#b58c2a', colorRgb: '181,140,42' },
-    { level: 2 as ShellLevel, label: 'SCOPERTA', color: '#3b8b9e', colorRgb: '59,139,158' },
+    { level: 0 as ShellLevel, label: 'PILASTRI', ariaLabel: 'Pilastri', color: '#78272e', colorRgb: '120,39,46' },
+    { level: 1 as ShellLevel, label: 'AFFINITÀ', ariaLabel: 'Affinità', color: '#b58c2a', colorRgb: '181,140,42' },
+    { level: 2 as ShellLevel, label: 'SCOPERTA', ariaLabel: 'Scoperta', color: '#3b8b9e', colorRgb: '59,139,158' },
 ];
 
 export default function ShellNavigator({ 
@@ -47,7 +47,7 @@ export default function ShellNavigator({
                 })
             }}
         >
-            {SHELLS.map(({ level, label, color, colorRgb }) => {
+            {SHELLS.map(({ level, label, ariaLabel, color, colorRgb }) => {
                 const isActive = activeShell === level;
                 const isHovered = hoveredLevel === level;
                 const isShown = !isCompact && (isActive || isHovered);
@@ -55,6 +55,9 @@ export default function ShellNavigator({
                 return (
                     <button
                         key={level}
+                        type="button"
+                        aria-label={ariaLabel}
+                        aria-pressed={isActive}
                         onClick={() => { if (!isAnimating) onShellChange?.(level); }}
                         onMouseEnter={() => setHoveredLevel(level)}
                         onMouseLeave={() => setHoveredLevel(null)}
@@ -98,7 +101,7 @@ export default function ShellNavigator({
                         {!isCompact && (
                             <span
                                 style={{
-                                    fontFamily: "'Fragment Mono', 'Courier Prime', monospace",
+                                    fontFamily: "var(--font-fragment-mono), monospace",
                                     fontSize: '10px',
                                     letterSpacing: '1.5px',
                                     color: color,

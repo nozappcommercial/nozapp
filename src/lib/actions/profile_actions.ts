@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { STREAMING_SERVICES, canonicalSubscriptions } from "@/lib/streaming-services";
 
 /* ─── TYPES ───────────────────────────────────────────────────── */
 export interface PillarFilm {
@@ -105,7 +106,8 @@ export async function getProfileData(): Promise<ProfileData> {
         }));
 
     // Streaming subscriptions
-    const streamingServices: string[] = userRes.data?.streaming_subscriptions || [];
+    // Normalizza eventuali ID salvati in passato (es. "Sky", "MUBI") negli ID condivisi
+    const streamingServices: string[] = canonicalSubscriptions(userRes.data?.streaming_subscriptions || []);
 
     // Sphere stats: count shell 1 and shell 2 nodes
     // Shell 1 = films connected to pillars via editorial_edges
@@ -197,18 +199,9 @@ export async function saveProfileMetadata(birthDate: string | null, country: str
 import { z } from "zod";
 
 const ReorderSchema = z.array(z.number().int().positive());
-const StreamingSchema = z.array(
-    z.enum([
-        'Netflix',
-        'Prime Video',
-        'Disney+',
-        'Apple TV+',
-        'MUBI',
-        'HBO Max',
-        'Sky',
-        'RaiPlay'
-    ])
-);
+// ID ammessi: gli stessi dell'onboarding (lista condivisa in src/lib/streaming-services.ts)
+const STREAMING_IDS = STREAMING_SERVICES.map(s => s.id) as [string, ...string[]];
+const StreamingSchema = z.array(z.enum(STREAMING_IDS));
 
 export async function reorderPillars(ids: number[]): Promise<void> {
     const parsed = ReorderSchema.safeParse(ids);

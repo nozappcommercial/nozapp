@@ -141,7 +141,7 @@
     cursor: pointer;
     text-decoration: none;
     color: #160a0c;
-    font-family: 'Fragment Mono', monospace;
+    font-family: var(--font-fragment-mono), monospace;
     font-size: 8.5px;
     font-weight: 400;
     text-transform: uppercase;

@@ -20,6 +20,12 @@ const envSchema = z.object({
   
   // Security
   CRON_SECRET: z.string().min(1).optional(),
+  // Firma HMAC-SHA256 del cookie admin_session (vedi src/lib/admin-session.ts).
+  // Opzionale per non bloccare la build, ma senza di essa nessuno può accedere a /admin.
+  ADMIN_SESSION_SECRET: z.string().min(32, 'ADMIN_SESSION_SECRET deve avere almeno 32 caratteri').optional(),
+
+  // Sito pubblico (prefisso URL nell'editor articoli, metadataBase per Open Graph)
+  NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
 });
 
 // Validate environment variables

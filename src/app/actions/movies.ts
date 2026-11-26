@@ -1,7 +1,6 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 
 export type InteractionType = 'seen' | 'liked' | 'ignored';
 
@@ -45,10 +44,10 @@ export async function upsertMovieInteraction(filmId: number, type: InteractionTy
     if (error) throw error;
   }
 
-  // 4. CACHE INVALIDATION
-  // Revalidate the sphere page to ensure the nodes update their colors on next load.
-  revalidatePath('/sphere');
-  
+  // 4. NO CACHE INVALIDATION
+  // Niente revalidatePath('/sphere'): rigenererebbe l'intera sfera (e consumerebbe il
+  // rate limit 'graph'). Il client aggiorna lo stato in modo ottimistico; al prossimo
+  // caricamento reale della pagina getPersonalizedGraph() legge le interazioni dal DB.
   return { success: true };
 }
 

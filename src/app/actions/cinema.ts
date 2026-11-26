@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { checkImageUrl } from '@/lib/image-hosts';
 
 // Helper to check if user is admin
 async function checkAdmin() {
@@ -25,7 +26,12 @@ const CinemaMovieSchema = z.object({
     title: z.string().min(1, 'Il titolo è obbligatorio'),
     director: z.string().min(1, 'Il regista è obbligatorio'),
     year: z.number().int().min(1800).max(2100),
-    poster_url: z.string().url('URL non valido').or(z.literal('')).optional().nullable(),
+    poster_url: z.string()
+        .superRefine((v, ctx) => {
+            const res = checkImageUrl(v, 'cinema');
+            if (!res.ok) ctx.addIssue({ code: 'custom', message: res.error || 'URL immagine non valido' });
+        })
+        .optional().nullable(),
     themes: z.array(z.string()).default([]),
     expires_at: z.string().min(1, 'La data di scadenza è obbligatoria'),
 });
@@ -36,7 +42,11 @@ export async function upsertCinemaMovie(formData: CinemaMovieFormData) {
     const isAdmin = await checkAdmin();
     if (!isAdmin) throw new Error('Non autorizzato');
 
-    const validatedData = CinemaMovieSchema.parse(formData);
+    const parsed = CinemaMovieSchema.safeParse(formData);
+    if (!parsed.success) {
+        throw new Error(parsed.error.issues.map(i => i.message).join(' · '));
+    }
+    const validatedData = parsed.data;
     const supabase = await createClient();
 
     const movieData = {

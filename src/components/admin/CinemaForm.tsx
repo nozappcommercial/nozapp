@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, X, Loader2, Calendar, Link as LinkIcon, Type, Clapperboard, Image as ImageIcon, Trash2, Tag } from 'lucide-react';
 import { upsertCinemaMovie, deleteCinemaMovie, CinemaMovieFormData } from '@/app/actions/cinema';
+import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
 
 interface CinemaFormProps {
     initialData?: any;
@@ -26,8 +27,12 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
         expires_at: initialData?.expires_at ? new Date(initialData.expires_at).toISOString().slice(0, 16) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // Default 30 days
     });
 
+    const [posterLoadError, setPosterLoadError] = useState(false);
+    const posterCheck = checkImageUrl(formData.poster_url, 'cinema');
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
+        if (name === 'poster_url') setPosterLoadError(false);
         setFormData(prev => ({ 
             ...prev, 
             [name]: name === 'year' ? parseInt(value) || 0 : value 
@@ -36,8 +41,14 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsLoading(true);
         setError(null);
+
+        if (!posterCheck.ok) {
+            setError(`Poster: ${posterCheck.error}`);
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             const themesArray = formData.themes.split(',').map((t: string) => t.trim()).filter((t: string) => t !== '');
@@ -87,7 +98,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
             `}</style>
             <form onSubmit={handleSubmit} className="space-y-12 animate-in fade-in duration-700 pb-20">
                 {error && (
-                    <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-['Fragment_Mono']">
+                    <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-fragment">
                         {error}
                     </div>
                 )}
@@ -95,7 +106,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     <div className="lg:col-span-2 space-y-8">
                         <div className="space-y-2">
-                            <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                            <label className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                 <Clapperboard size={12} /> Titolo del Film
                             </label>
                             <input
@@ -111,7 +122,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-2">
-                                <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                                <label className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                     <Type size={12} /> Regista
                                 </label>
                                 <input
@@ -121,12 +132,12 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                                     onChange={handleChange}
                                     required
                                     placeholder="Hayao Miyazaki"
-                                    className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-['Fragment_Mono'] focus:bg-white/80 transition-all outline-none"
+                                    className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-fragment focus:bg-white/80 transition-all outline-none"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                                <label className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                     <Calendar size={12} /> Anno di Produzione
                                 </label>
                                 <input
@@ -137,13 +148,13 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                                     required
                                     min="1880"
                                     max="2100"
-                                    className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-['Fragment_Mono'] focus:bg-white/80 transition-all outline-none"
+                                    className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-fragment focus:bg-white/80 transition-all outline-none"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                            <label className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                 <Tag size={12} /> Temi / Tag (separati da virgola)
                             </label>
                             <input
@@ -152,7 +163,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                                 value={formData.themes}
                                 onChange={handleChange}
                                 placeholder="Animazione, Avventura, Onirico"
-                                className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-['Fragment_Mono'] focus:bg-white/80 transition-all outline-none"
+                                className="w-full bg-white/40 border border-black/5 rounded-xl p-4 text-sm font-fragment focus:bg-white/80 transition-all outline-none"
                             />
                         </div>
 
@@ -170,7 +181,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                                 value={formData.expires_at}
                                 onChange={handleChange}
                                 required
-                                className="w-full max-w-full bg-white border border-black/5 rounded-lg px-2 md:px-4 py-2 text-[13px] md:text-sm outline-none font-['Fragment_Mono'] min-w-0"
+                                className="w-full max-w-full bg-white border border-black/5 rounded-lg px-2 md:px-4 py-2 text-[13px] md:text-sm outline-none font-fragment min-w-0"
                             />
                         </div>
                     </div>
@@ -178,20 +189,39 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                     <div className="space-y-8">
                         <div className="bg-white/60 p-6 rounded-2xl ring-1 ring-black/5 space-y-6 sticky top-24">
                             <div className="space-y-4">
-                                <label className="flex items-center gap-2 font-['Fragment_Mono'] text-[10px] uppercase tracking-widest opacity-40">
+                                <label htmlFor="cinema-poster" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                     <ImageIcon size={12} /> URL Poster (Verticale)
                                 </label>
                                 <input
-                                    type="text"
+                                    id="cinema-poster"
+                                    type="url"
                                     name="poster_url"
                                     value={formData.poster_url}
                                     onChange={handleChange}
-                                    placeholder="https://image.tmdb.org/..."
-                                    className="w-full bg-white border border-black/5 rounded-lg px-4 py-2 text-[11px] font-['Fragment_Mono'] outline-none"
+                                    placeholder={IMAGE_URL_EXAMPLES.cinema}
+                                    aria-invalid={!posterCheck.ok}
+                                    aria-describedby="cinema-poster-help"
+                                    className={`w-full bg-white border rounded-lg px-4 py-2 text-[11px] font-fragment outline-none ${posterCheck.ok ? 'border-black/5' : 'border-red-300'}`}
                                 />
-                                {formData.poster_url ? (
-                                    <div className="aspect-[2/3] rounded-lg overflow-hidden ring-1 ring-black/5 bg-black/5">
-                                        <img src={formData.poster_url} alt="Preview" className="w-full h-full object-cover" />
+                                <p id="cinema-poster-help" className={`text-[10px] font-fragment leading-relaxed ${posterCheck.ok ? 'opacity-40' : 'text-red-600'}`}>
+                                    {posterCheck.ok
+                                        ? 'URL diretto del poster, es. image.tmdb.org/t/p/w500/… o Supabase Storage.'
+                                        : posterCheck.error}
+                                </p>
+                                {formData.poster_url && posterCheck.ok ? (
+                                    <div className="aspect-[2/3] rounded-lg overflow-hidden ring-1 ring-black/5 bg-black/5 flex items-center justify-center">
+                                        {posterLoadError ? (
+                                            <p className="px-4 text-center text-[10px] font-fragment uppercase tracking-widest text-red-600">
+                                                Impossibile caricare l&apos;immagine: controlla che l&apos;URL punti a un file immagine.
+                                            </p>
+                                        ) : (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={formData.poster_url} alt="Anteprima poster" className="w-full h-full object-cover" onError={() => setPosterLoadError(true)} />
+                                        )}
+                                    </div>
+                                ) : formData.poster_url ? (
+                                    <div className="aspect-[2/3] rounded-lg border-2 border-dashed border-red-200 flex items-center justify-center px-4 text-center text-[10px] font-fragment uppercase tracking-widest text-red-600">
+                                        URL non valido: anteprima non disponibile
                                     </div>
                                 ) : (
                                     <div className="aspect-[2/3] rounded-lg border-2 border-dashed border-black/5 flex items-center justify-center text-black/10">

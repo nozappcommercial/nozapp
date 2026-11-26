@@ -2,7 +2,7 @@
 titolo: "Index — Amministrazione"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: amministrazione
 ---
@@ -27,4 +27,4 @@ Pannello di controllo riservato agli utenti con ruolo `admin` per la gestione di
 - [[areas/infrastruttura/infrastruttura]] — Accesso diretto ai dati grezzi e API di gestione Supabase
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — [[gestione-permessi]] riscritta: matrice ruoli/rotte, cookie `admin_session`, RLS.

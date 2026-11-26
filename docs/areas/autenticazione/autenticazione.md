@@ -2,7 +2,7 @@
 titolo: "Index — Autenticazione"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: autenticazione
 ---
@@ -10,7 +10,7 @@ macroarea: autenticazione
 # Autenticazione
 
 ## Scopo e responsabilità
-Gestisce tutto il ciclo di vita dell'utente: registrazione, login, recupero password e gestione dei profili. Si appoggia a Supabase Auth per la sicurezza e alla tabella `profiles` per i dati estesi.
+Gestisce tutto il ciclo di vita dell'utente: registrazione, login, recupero password e gestione dei profili. Si appoggia a Supabase Auth per la sicurezza e alla tabella `public.users` per i dati estesi.
 
 ## File che compongono questa area
 - `src/app/(auth)/` — Gruppo di route per l'interfaccia di login e registrazione
@@ -27,7 +27,7 @@ Gestisce tutto il ciclo di vita dell'utente: registrazione, login, recupero pass
 
 ## Dipendenze da altre macroaree
 - [[areas/infrastruttura/infrastruttura]] — Dipende dal client Supabase SSR
-- [[areas/onboarding/onboarding]] — Avvia il flusso di onboarding dopo il primo accesso
+- [[areas/feature-onboarding/feature-onboarding]] — Avvia il flusso di onboarding dopo il primo accesso
 
 ## Cronologia modifiche
-(Inizialmente vuoto)
+- 26-11-2026 — Corretto riferimento alla tabella `users` (non `profiles`) e link all'area onboarding.

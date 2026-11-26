@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useScrollReveal } from "./useScrollReveal";
-import type { OnboardingFilm, Phase } from "./types";
+import { MAX_PILLARS, type OnboardingFilm, type Phase } from "./types";
 
 /* ─── ConfirmPhase Props ─────────────────────────────────────────── */
 interface ConfirmPhaseProps {
@@ -31,6 +31,9 @@ export default function ConfirmPhase({
   filmGradient, pageTransition, setPhase,
 }: ConfirmPhaseProps) {
   const pyramidReveal = useScrollReveal(0.15);
+  // Riserva selezionata: il prossimo clic su un pilastro lo sostituisce con questa
+  const [selectedReserve, setSelectedReserve] = useState<OnboardingFilm | null>(null);
+  const hasReserves = lovedFilms.length > MAX_PILLARS;
 
   const rows = [
     pillars.slice(0, 1),
@@ -39,6 +42,11 @@ export default function ConfirmPhase({
   ].filter(r => r.length > 0);
 
   function handlePillarClick(idx: number) {
+    if (selectedReserve) {
+      handleReplace(idx, selectedReserve);
+      setSelectedReserve(null);
+      return;
+    }
     setReplacingPillar(idx);
   }
 
@@ -70,6 +78,14 @@ export default function ConfirmPhase({
             <div className="ob-pyr-sub">Trascina per riordinare · click per sostituire</div>
           </div>
         </div>
+
+        {hasReserves && (
+          <p className="ob-pyr-note" role="note">
+            Hai amato {lovedFilms.length} film: la Sfera si costruisce su {MAX_PILLARS} pilastri.
+            Abbiamo tenuto i primi {MAX_PILLARS}; gli altri sono qui sotto come riserve.
+            Scegli una riserva e poi il pilastro da sostituire (oppure trascinala sul pilastro).
+          </p>
+        )}
 
         {pillars.length === 0 ? (
           <div className="ob-pyr-empty" style={{ textAlign: 'center', padding: '60px 20px' }}>
@@ -104,7 +120,8 @@ export default function ConfirmPhase({
                       </div>
                       <div className="ob-pyr-poster">
                         <div className="ob-pyr-poster-inner" style={filmGradient(film)}>
-                          <span className="ob-pyr-poster-title">{film.title}</span>
+                          {/* Il poster ha già il titolo grafico: il titolo testuale serve solo senza poster */}
+                          {!film.poster_url && <span className="ob-pyr-poster-title">{film.title}</span>}
                         </div>
                       </div>
                       <div className="ob-pyr-name">{film.title}</div>
@@ -114,6 +131,45 @@ export default function ConfirmPhase({
                 })}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* ─── Riserve (film amati oltre i 6 pilastri) ─── */}
+        {hasReserves && replacementCandidates.length > 0 && (
+          <div className="ob-reserves">
+            <div className="ob-reserves-title">
+              Riserve <span>({replacementCandidates.length})</span>
+            </div>
+            {selectedReserve && (
+              <div className="ob-reserves-hint" role="status">
+                Ora clicca il pilastro da sostituire con «{selectedReserve.title}»
+              </div>
+            )}
+            <div className="ob-reserves-grid">
+              {replacementCandidates.map(film => {
+                const isSelected = selectedReserve?.id === film.id;
+                return (
+                  <button
+                    key={film.id}
+                    type="button"
+                    className={`ob-reserve-card ${isSelected ? "selected" : ""}`}
+                    aria-pressed={isSelected}
+                    draggable
+                    onDragStart={() => {
+                      (window as unknown as { _draggedSidebarFilm?: OnboardingFilm })._draggedSidebarFilm = film;
+                      onDragStart(-1);
+                    }}
+                    onDragEnd={onDragEnd}
+                    onClick={() => setSelectedReserve(isSelected ? null : film)}
+                  >
+                    <div className="ob-reserve-poster" style={filmGradient(film)}>
+                      {!film.poster_url && <span>{film.title}</span>}
+                    </div>
+                    <div className="ob-reserve-name">{film.title}</div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -132,8 +188,9 @@ export default function ConfirmPhase({
                 : replacementCandidates.map(film => (
                   <div key={film.id} className="ob-rep-modal-card" onClick={() => handleReplace(replacingPillar, film)}>
                     <div className="ob-rep-modal-poster" style={filmGradient(film)}>
-                      <span>{film.title}</span>
+                      {!film.poster_url && <span>{film.title}</span>}
                     </div>
+                    {film.poster_url && <div className="ob-reserve-name">{film.title}</div>}
                   </div>
                 ))
               }

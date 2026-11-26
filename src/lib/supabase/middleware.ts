@@ -1,6 +1,26 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/supabase';
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+
+/**
+ * Pagine istituzionali accessibili senza login (decisione D1, audit 26-11-2026).
+ * Sfera, archivio, articoli e redazione restano riservati agli utenti autenticati.
+ */
+const PUBLIC_PATHS = ['/manifesto', '/contatti', '/privacy', '/cookie'];
+
+export function isPublicPath(path: string): boolean {
+    return PUBLIC_PATHS.some(p => path === p || path.startsWith(`${p}/`));
+}
+
+type Role = 'base' | 'redattore' | 'analista' | 'admin';
+
+/**
+ * Log del middleware: solo errori, mai email, ID utente o altri dati personali.
+ */
+function logMiddlewareError(stage: string, error: { code?: string; message?: string } | null | undefined) {
+    console.error(`[Middleware] ${stage}`, error ? { code: error.code, message: error.message } : '');
+}
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
@@ -62,104 +82,111 @@ export async function updateSession(request: NextRequest) {
     const path = request.nextUrl.pathname;
     const isAuthRoute = path.startsWith('/login');
     const isApiRoute = path.startsWith('/api');
+    const isPublic = isPublicPath(path);
 
-    if (!user && !isAuthRoute && !isApiRoute) {
-        // Redirect unauthenticated users to login, except root.
+    const redirectTo = (pathname: string) => {
         const url = request.nextUrl.clone();
-        url.pathname = '/login';
+        url.pathname = pathname;
+        url.search = '';
         return NextResponse.redirect(url);
+    };
+
+    if (!user) {
+        // Utenti non autenticati: solo login, API e pagine pubbliche
+        if (isAuthRoute || isApiRoute || isPublic) return supabaseResponse;
+        return redirectTo('/login');
     }
 
-    if (user) {
-        let { data: profile, error: profileError } = await supabase
-            .from('users')
-            .select('onboarding_complete, role')
-            .eq('id', user.id)
-            .single();
+    // ── PROFILO E RUOLO ────────────────────────────────────────────────
+    const { data: profileData, error: profileError } = await supabase
+        .from('users')
+        .select('onboarding_complete, role')
+        .eq('id', user.id)
+        .single();
+    const profile = profileData as { onboarding_complete: boolean | null; role: string | null } | null;
 
-        if (profileError) {
-            console.error(`[Middleware] Error fetching profile for ${user.id}:`, profileError);
-            // Fallback: Se la query fallisce (es. colonna role non ancora aggiunta al DB), 
-            // tentiamo di recuperare almeno l'onboarding_complete per non bloccare l'utente.
-            console.log(`[Middleware] Attempting fallback for onboarding_complete...`);
-            const { data: fallback, error: fallbackError } = await supabase
+    let onboardingComplete = profile?.onboarding_complete ?? false;
+    // null = ruolo non determinabile: NON viene trattato in silenzio come 'base'
+    let role: Role | null = (profile?.role as Role | undefined) ?? null;
+
+    if (profileError) {
+        // PGRST116 = nessuna riga (utente appena registrato): ruolo base, onboarding da fare
+        if (profileError.code === 'PGRST116') {
+            role = 'base';
+        } else {
+            logMiddlewareError('Role lookup failed: role is unknown for this request', profileError);
+            // Recupero almeno onboarding_complete per non bloccare la navigazione dell'utente
+            const { data: fallbackData, error: fallbackError } = await supabase
                 .from('users')
                 .select('onboarding_complete')
                 .eq('id', user.id)
                 .maybeSingle();
-
+            const fallback = fallbackData as { onboarding_complete: boolean | null } | null;
             if (fallbackError) {
-                console.error(`[Middleware] Fallback failed:`, fallbackError);
+                logMiddlewareError('Onboarding status lookup failed', fallbackError);
             } else if (fallback) {
-                profile = fallback as any;
-            } else {
-                console.warn(`[Middleware] No profile found for user ${user.id}, might be a new registration.`);
+                onboardingComplete = fallback.onboarding_complete ?? false;
             }
         }
+    }
 
-        const onboardingComplete = (profile as any)?.onboarding_complete ?? false;
-        const role = (profile as any)?.role ?? 'base';
-        const hasAdminAccess = role === 'admin' || role === 'redattore' || role === 'analista';
-        
-        console.log(`[Middleware] User: ${user.email} (${user.id}), role: ${role}, path: ${path}`);
+    const hasAdminAccess = role === 'admin' || role === 'redattore' || role === 'analista';
 
-        // If it's an API route, don't redirect, just let the request through
-        if (isApiRoute) {
-            return supabaseResponse;
-        }
+    // API: nessun redirect
+    if (isApiRoute) {
+        return supabaseResponse;
+    }
 
-        // ADMIN ROUTES PROTECTION (Role + MFA)
-        if (path.startsWith('/admin')) {
-            if (!hasAdminAccess) {
-                console.log(`[Middleware] Unauthorized admin access attempt by ${user.email}`);
-                const url = request.nextUrl.clone();
-                url.pathname = '/sphere';
-                return NextResponse.redirect(url);
+    // ── ADMIN ROUTES PROTECTION (Role + MFA) ───────────────────────────
+    if (path.startsWith('/admin')) {
+        if (!hasAdminAccess) {
+            if (role === null) {
+                logMiddlewareError('Admin access denied because the role could not be determined', null);
             }
+            return redirectTo('/sphere');
+        }
 
-            // Role-based restrictions within /admin
-            if (role === 'redattore' && (path.startsWith('/admin/utenti') || path.startsWith('/admin/analisi'))) {
-                const url = request.nextUrl.clone();
-                url.pathname = '/admin';
-                return NextResponse.redirect(url);
+        // Role-based restrictions within /admin
+        if (role === 'redattore' && (path.startsWith('/admin/utenti') || path.startsWith('/admin/analisi'))) {
+            return redirectTo('/admin');
+        }
+
+        if (role === 'analista' && (path.startsWith('/admin/utenti') || path.startsWith('/admin/collegamenti') || path.startsWith('/admin/redazione') || path.startsWith('/admin/template'))) {
+            return redirectTo('/admin');
+        }
+
+        if (path !== '/admin/verify') {
+            // Cookie firmato HMAC: verifica firma, scadenza e appartenenza all'utente in sessione
+            const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+            const check = await verifyAdminSessionToken(token, user.id);
+            if (!check.valid) {
+                if (check.reason === 'no_secret') {
+                    logMiddlewareError('ADMIN_SESSION_SECRET is missing or too short: admin sessions cannot be verified', null);
+                }
+                const response = redirectTo('/admin/verify');
+                // Rimuove cookie non validi (es. il vecchio valore fisso "verified")
+                if (token) response.cookies.delete(ADMIN_SESSION_COOKIE);
+                return response;
             }
-
-            if (role === 'analista' && (path.startsWith('/admin/utenti') || path.startsWith('/admin/collegamenti') || path.startsWith('/admin/redazione') || path.startsWith('/admin/template'))) {
-                const url = request.nextUrl.clone();
-                url.pathname = '/admin';
-                return NextResponse.redirect(url);
-            }
-
-            const adminSession = request.cookies.get('admin_session')?.value;
-            if (!adminSession && path !== '/admin/verify') {
-                console.log(`[Middleware] Admin MFA check failed for ${user.email} -> redirecting to /admin/verify`);
-                const url = request.nextUrl.clone();
-                url.pathname = '/admin/verify';
-                return NextResponse.redirect(url);
-            }
         }
+    }
 
-        // Ensure we don't end in an infinite redirect loop if going to /onboarding
-        if (!onboardingComplete && path !== '/onboarding' && !isAuthRoute && !path.startsWith('/admin')) {
-            console.log(`[Middleware] Case 1: Not complete & not on /onboarding -> Redirecting to /onboarding`);
-            const url = request.nextUrl.clone();
-            url.pathname = '/onboarding';
-            return NextResponse.redirect(url);
-        }
+    // Pagine pubbliche: accessibili anche durante l'onboarding (es. link all'informativa privacy)
+    if (isPublic) {
+        return supabaseResponse;
+    }
 
-        if (onboardingComplete && (path === '/onboarding' || isAuthRoute || path === '/')) {
-            console.log(`[Middleware] Case 2: Complete & (on /onboarding, /login, or root) -> Redirecting to /sphere`);
-            const url = request.nextUrl.clone();
-            url.pathname = '/sphere';
-            return NextResponse.redirect(url);
-        }
+    // Ensure we don't end in an infinite redirect loop if going to /onboarding
+    if (!onboardingComplete && path !== '/onboarding' && !isAuthRoute && !path.startsWith('/admin')) {
+        return redirectTo('/onboarding');
+    }
 
-        if ((isAuthRoute || path === '/') && !path.startsWith('/admin')) {
-            console.log(`[Middleware] Case 3: (Auth route or root) -> Redirecting to /sphere`);
-            const url = request.nextUrl.clone();
-            url.pathname = '/sphere';
-            return NextResponse.redirect(url);
-        }
+    if (onboardingComplete && (path === '/onboarding' || isAuthRoute || path === '/')) {
+        return redirectTo('/sphere');
+    }
+
+    if ((isAuthRoute || path === '/') && !path.startsWith('/admin')) {
+        return redirectTo('/sphere');
     }
 
     return supabaseResponse;

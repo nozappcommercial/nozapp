@@ -2,7 +2,7 @@
 titolo: "Struttura Next.js"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -43,7 +43,9 @@ Contiene le interfacce TypeScript che mappano esattamente lo schema del database
 
 ## Punti di attenzione
 - **`suppressHydrationWarning`**: Abilitato sull'elemento `html` per evitare errori dovuti a discrepanze tra server e client (comune con temi o estensioni browser).
-- **Rotte protette**: Il controllo dell'accesso principale avviene in `page.tsx`, ma è integrato da un middleware (se presente) o da controlli granulari nelle singole route.
+- **Rotte protette**: il controllo principale avviene in `src/proxy.ts` (equivalente Next.js 16 del middleware), che delega a `src/lib/supabase/middleware.ts` per sessione, onboarding e ruoli. `page.tsx` fa da ulteriore dispatcher.
+- **Lingua**: l'elemento `html` ha `lang="en"` anche se l'interfaccia è in italiano.
+- **Altre pagine**: `/manifesto`, `/archivio`, `/contatti`, `/auth/confirmed` sono documentate in [[pagine-istituzionali]].
 
 ## Vedi anche
 - [[architettura-core]] — torna alla panoramica dell'area

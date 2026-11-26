@@ -48,7 +48,7 @@ export default async function OnboardingPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontFamily: "'Cormorant Garamond', serif",
+                fontFamily: "var(--font-cormorant), Georgia, serif",
                 background: "#F2EDE3",
                 color: "#1A1614",
             }}>

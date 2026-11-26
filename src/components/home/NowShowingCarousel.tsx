@@ -3,7 +3,7 @@ import { useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 
 interface CarouselMovie {
-    id: number;
+    id: string | number;
     title: string;
     director: string;
     year: number;
@@ -141,12 +141,12 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
     }, [movies]);
 
     return (
-        <section id="cinema" className="bg-[var(--bg)] text-[var(--text)] w-full py-20 px-8 md:px-16" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+        <section id="cinema" className="bg-[var(--bg)] text-[var(--text)] w-full py-20 px-8 md:px-16" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
             <div className="max-w-6xl mx-auto">
                 <header className="mb-12 flex items-end justify-between border-b border-black/5 pb-6">
                     <div>
                         <h2 className="text-3xl md:text-4xl font-light mb-2">Ora al <em className="text-[var(--gold)] italic">Cinema</em></h2>
-                        <p className="font-['Fragment_Mono'] text-[9px] tracking-widest uppercase opacity-60">
+                        <p className="font-fragment text-[9px] tracking-widest uppercase opacity-60">
                             Proiezioni in sala · Uscite recenti
                         </p>
                     </div>
@@ -159,7 +159,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                             Programmazione in aggiornamento. <br />
                             Torna presto per scoprire le nuove proiezioni selezionate.
                         </p>
-                        <div className="font-['Fragment_Mono'] text-[8px] uppercase tracking-[0.3em] opacity-20 mt-8">
+                        <div className="font-fragment text-[8px] uppercase tracking-[0.3em] opacity-20 mt-8">
                             Curated Selection
                         </div>
                     </div>
@@ -208,14 +208,14 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                                         <h3 className="text-base leading-tight mb-1.5 group-hover:text-[var(--gold)] transition-colors duration-300">
                                             {movie.title}
                                         </h3>
-                                        <div className="font-['Fragment_Mono'] text-[9px] tracking-wider text-[var(--ember)] opacity-80 mb-2">
+                                        <div className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mb-2">
                                             {movie.director} <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>
                                         </div>
 
                                         {/* Themes tags */}
                                         <div className="flex flex-wrap gap-1.5">
                                             {movie.themes.slice(0, 2).map((theme, i) => (
-                                                <span key={i} className="font-['Fragment_Mono'] text-[7px] uppercase tracking-widest px-1.5 py-0.5 border border-[var(--cold-dim)] text-[var(--cold)] bg-[#3b8b9e08]">
+                                                <span key={i} className="font-fragment text-[7px] uppercase tracking-widest px-1.5 py-0.5 border border-[var(--cold-dim)] text-[var(--cold)] bg-[#3b8b9e08]">
                                                     {theme}
                                                 </span>
                                             ))}

@@ -2,6 +2,7 @@
 import React, { useRef } from 'react';
 import { FilmNode } from '../SemanticSphere';
 import { InteractionType } from '@/app/actions/movies';
+import { findStreamingService, isSubscribedProvider } from '@/lib/streaming-services';
 
 interface MovieDetailPanelProps {
     selectedFilm: FilmNode | null;
@@ -13,6 +14,7 @@ interface MovieDetailPanelProps {
     setPanelMinimized: React.Dispatch<React.SetStateAction<boolean>>;
     setSelectedFilm: React.Dispatch<React.SetStateAction<FilmNode | null>>;
     handleInteraction: (filmId: number, type: InteractionType) => Promise<void>;
+    interactionError?: string | null;
 }
 
 export default function MovieDetailPanel({
@@ -24,7 +26,8 @@ export default function MovieDetailPanel({
     selectedEdges,
     setPanelMinimized,
     setSelectedFilm,
-    handleInteraction
+    handleInteraction,
+    interactionError = null
 }: MovieDetailPanelProps) {
     const panelRef = useRef<HTMLDivElement>(null);
     const panelTouchStartX = useRef(0);
@@ -88,15 +91,26 @@ export default function MovieDetailPanel({
                 alt=""
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
             />
+            {/* Velo sul poster per la leggibilità del testo */}
+            <div className="panel-poster-overlay" aria-hidden="true" />
             
             {/* Frosted Glass Content Overlay */}
             <div className="panel-glass-content">
                 <div className="ticket-serial">№ {lastFilm.id.toString().slice(-6).toUpperCase()}</div>
-                <div className="ticket-stamp">Nozapp Première</div>
                 <div className="panel-top-row">
-                    <div className="poster-film-title" id="poster-title">{lastFilm.title}</div>
-                    <button id="panel-minimize" onClick={() => setPanelMinimized(prev => !prev)}>{panelMinimized ? '↑' : '↓'}</button>
-                    <button id="panel-close" onClick={() => { setPanelMinimized(false); setSelectedFilm(null); window.dispatchEvent(new Event('closeSpherePanel')); }}>×</button>
+                    <h2 className="poster-film-title" id="poster-title">{lastFilm.title}</h2>
+                    <button
+                        type="button"
+                        id="panel-minimize"
+                        aria-label={panelMinimized ? 'Espandi scheda film' : 'Riduci scheda film'}
+                        onClick={() => setPanelMinimized(prev => !prev)}
+                    >{panelMinimized ? '↑' : '↓'}</button>
+                    <button
+                        type="button"
+                        id="panel-close"
+                        aria-label="Chiudi scheda film"
+                        onClick={() => { setPanelMinimized(false); setSelectedFilm(null); window.dispatchEvent(new Event('closeSpherePanel')); }}
+                    >×</button>
                 </div>
                 
                 <div className="poster-film-meta" id="poster-meta">
@@ -104,9 +118,9 @@ export default function MovieDetailPanel({
                     <span className="p-meta-divider">|</span>
                     <span className="p-meta-year">{lastFilm.year}</span>
                 </div>
-                
-                <div className="pg-header">
-                </div>
+
+                {/* Timbro decorativo nel flusso: non copre titolo né pulsanti */}
+                <div className="ticket-stamp" aria-hidden="true">NoZapp Première</div>
 
                 <div className="pg-body">
                     <div className="p-section">Temi editoriali</div>
@@ -119,7 +133,8 @@ export default function MovieDetailPanel({
                             <div className="p-section">Guarda ora su</div>
                             <div className="p-streaming-list">
                                 {lastFilm.streaming_providers.map((p: any) => {
-                                    const isSubbed = userSubscriptions.includes(p.name);
+                                    const isSubbed = isSubscribedProvider(p.name, userSubscriptions);
+                                    const label = findStreamingService(p.name)?.name || p.name;
                                     return (
                                         <a 
                                             key={`${p.name}-${p.type}`} 
@@ -128,7 +143,7 @@ export default function MovieDetailPanel({
                                             rel="noreferrer" 
                                             className={`p-streaming-badge ${isSubbed ? 'subscribed' : ''}`}
                                         >
-                                            <span className="p-streaming-name">{p.name}</span>
+                                            <span className="p-streaming-name">{label}</span>
                                             {p.type !== 'subscription' && (
                                                 <span className="p-streaming-price">{p.price ? ` (${p.price})` : ` (${p.type === 'buy' ? 'Acquisto' : 'Noleggio'})`}</span>
                                             )}
@@ -169,15 +184,25 @@ export default function MovieDetailPanel({
                             return (
                                 <button 
                                     key={btn.type}
+                                    type="button"
                                     className={`feedback-btn ${isActive ? 'active' : ''}`}
                                     title={btn.title} 
-                                    onClick={() => lastFilm && handleInteraction(lastFilm.id, btn.type)}
+                                    aria-pressed={!!isActive}
+                                    // Evita che il focus del pulsante faccia scorrere la pagina
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        if (lastFilm) handleInteraction(lastFilm.id, btn.type);
+                                    }}
                                 >
                                     {btn.label}
                                 </button>
                             );
                         })}
                     </div>
+                    {interactionError && (
+                        <div className="p-feedback-error" role="alert">{interactionError}</div>
+                    )}
                 </div>
             </div>
         </div>

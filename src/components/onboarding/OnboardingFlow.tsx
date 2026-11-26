@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import ConfirmPhase from "./ConfirmPhase";
 import { ONBOARDING_CSS } from "./onboarding.css";
+import Link from "next/link";
 import {
   type OnboardingFilm,
   type Reaction,
@@ -14,6 +15,11 @@ import {
 
 interface OnboardingFlowProps {
   films: OnboardingFilm[];
+}
+
+/** "1 amato", "3 amati" */
+function plural(n: number, singular: string, pluralForm: string) {
+  return `${n} ${n === 1 ? singular : pluralForm}`;
 }
 
 export default function OnboardingFlow({ films }: OnboardingFlowProps) {
@@ -33,7 +39,8 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
   const [pillars, setPillars] = useState<OnboardingFilm[]>([]);
   const [subscriptions, setSubscriptions] = useState<string[]>([]);
   const [birthDate, setBirthDate] = useState("");
-  const [country, setCountry] = useState("Italia");
+  // "" = Non specificato: non viene salvato alcun paese se l'utente non lo sceglie
+  const [country, setCountry] = useState("");
   const [gender, setGender] = useState("Non specificato");
   const [cardAnim, setCardAnim] = useState("idle");
   const [stepDone, setStepDone] = useState(false);
@@ -174,7 +181,7 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
         reactions,
         streaming_subscriptions: subscriptions,
         birth_date: birthDate,
-        country: country,
+        country: country || undefined,
         gender: gender,
         timestamp: new Date().toISOString(),
       };
@@ -262,7 +269,7 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
         {/* ═══ WELCOME ═══ */}
         {phase === "welcome" && (
           <div className="ob-welcome">
-            <div className="ob-eyebrow">Semantic Sphere · Onboarding</div>
+            <div className="ob-eyebrow">NoZapp · Onboarding</div>
             <h1 className="ob-w-title">I tuoi<br /><em>pilastri</em><br />del gusto</h1>
             <div className="ob-divider" />
             <p className="ob-w-sub">Ogni film che ami è una porta.<br />Mostraci le tue porte.</p>
@@ -282,7 +289,7 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
           <div className="ob-step-shell">
             {/* topbar */}
             <div className="ob-topbar">
-              <div className="ob-brand">La <em>Sfera</em> Semantica</div>
+              <div className="ob-brand">No<em>Zapp</em></div>
               <div className="ob-step-meta">
                 <div className="ob-step-dots">
                   {STEPS.map((_, i) => (
@@ -311,7 +318,7 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                 </h2>
                 <p>
                   {stepDone
-                    ? `${stepFilms.filter(f => reactions[f.id] === "loved").length} amati · clicca un punto per tornare`
+                    ? `${plural(stepFilms.filter(f => reactions[f.id] === "loved").length, "amato", "amati")} · clicca un punto per tornare`
                     : `${filmIndex + 1} di ${stepFilms.length} · gruppo ${currentStep + 1}`
                   }
                 </p>
@@ -328,11 +335,12 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                       </div>
                     </div>
                     <div className="ob-done-card-summary">
-                      {stepFilms.filter(f => reactions[f.id] === 'loved').length} amati
-                      &nbsp;·&nbsp;
-                      {stepFilms.filter(f => reactions[f.id] === 'disliked').length} scartati
-                      &nbsp;·&nbsp;
-                      {stepFilms.filter(f => reactions[f.id] === 'unseen' || reactions[f.id] === 'seen').length} altri
+                      {/* Un'unica stringa: in un contenitore flex i nodi di testo separati perdono gli spazi */}
+                      {[
+                        plural(stepFilms.filter(f => reactions[f.id] === 'loved').length, 'amato', 'amati'),
+                        plural(stepFilms.filter(f => reactions[f.id] === 'disliked').length, 'scartato', 'scartati'),
+                        plural(stepFilms.filter(f => reactions[f.id] === 'unseen' || reactions[f.id] === 'seen').length, 'altro', 'altri'),
+                      ].join('\u00a0·\u00a0')}
                     </div>
                   </div>
                 ) : currentFilm ? (
@@ -480,7 +488,7 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
         {phase === "streaming" && (
           <div className="ob-streaming-shell">
             <div className="ob-welcome">
-              <div className="ob-eyebrow">Ultimo passo</div>
+              <div className="ob-eyebrow">Quasi finito</div>
               <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Quali <em>abbonamenti</em><br />hai attivi?</h2>
               <p className="ob-w-sub">Così potremo illuminare i film già disponibili<br />sulle tue piattaforme.</p>
               
@@ -490,6 +498,10 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                   return (
                     <button
                       key={platform.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-label={platform.name}
+                      title={platform.name}
                       className={`ob-streaming-btn ${isSelected ? 'active' : ''}`}
                       onClick={() => {
                         if (isSelected) {
@@ -499,11 +511,11 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                         }
                       }}
                     >
-                      {'logo' in platform && platform.logo ? (
-                        <img src={platform.logo} alt={platform.name} className="ob-streaming-logo" />
-                      ) : (
-                        <span className="ob-streaming-name">{platform.name}</span>
-                      )}
+                      {platform.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={platform.logo} alt="" className="ob-streaming-logo" />
+                      ) : null}
+                      <span className="ob-streaming-name">{platform.name}</span>
                     </button>
                   );
                 })}
@@ -525,14 +537,15 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
         {phase === "demographics" && (
           <div className="ob-streaming-shell">
             <div className="ob-welcome">
-              <div className="ob-eyebrow">Quasi finito</div>
+              <div className="ob-eyebrow">Ultimo passo</div>
               <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Un tocco di <em>realtà</em></h2>
               <p className="ob-w-sub">Per offrirti analisi più precise,<br />abbiamo bisogno di conoscerti un po&apos; meglio.</p>
               
               <div className="ob-demo-form" style={{ marginTop: "40px", display: "flex", flexDirection: "column", gap: "24px", width: "100%", maxWidth: "400px" }}>
                 <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Data di Nascita</label>
+                  <label htmlFor="ob-birth-date" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Data di Nascita</label>
                   <input 
+                    id="ob-birth-date"
                     type="date" 
                     value={birthDate} 
                     onChange={(e) => setBirthDate(e.target.value)}
@@ -546,8 +559,9 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                 </div>
 
                 <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Genere</label>
+                  <label htmlFor="ob-gender" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Genere</label>
                   <select 
+                    id="ob-gender"
                     value={gender} 
                     onChange={(e) => setGender(e.target.value)}
                     className="ob-form-input"
@@ -566,8 +580,9 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                 </div>
 
                 <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Stato di Residenza</label>
+                  <label htmlFor="ob-country" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Stato di Residenza</label>
                   <select 
+                    id="ob-country"
                     value={country} 
                     onChange={(e) => setCountry(e.target.value)}
                     className="ob-form-input"
@@ -578,11 +593,18 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
                       backgroundRepeat: "no-repeat", backgroundPosition: "right 16px center", backgroundSize: "16px"
                     }}
                   >
+                    <option value="">Non specificato</option>
                     {["Italia", "Stati Uniti", "Regno Unito", "Francia", "Germania", "Spagna", "Giappone", "Canada", "Australia", "Altro"].map(c => (
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
                 </div>
+
+                <p className="ob-privacy-note" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.04em", lineHeight: 1.6, opacity: 0.7, textAlign: "left", margin: 0 }}>
+                  Tutti i campi sono facoltativi. Li usiamo solo in forma aggregata per statistiche
+                  sul pubblico, mai per profilarti verso terzi.{" "}
+                  <Link href="/privacy" target="_blank" style={{ textDecoration: "underline" }}>Informativa privacy</Link>
+                </p>
               </div>
 
               <div className="ob-streaming-foot" style={{ marginTop: "48px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>

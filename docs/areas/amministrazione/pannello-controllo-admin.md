@@ -2,7 +2,7 @@
 titolo: "Pannello Controllo Admin"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: amministrazione
 ---
@@ -17,11 +17,13 @@ La dashboard amministrativa di nozapp è lo strumento centralizzato per la gesti
 ### Struttura della Dashboard
 **Percorso:** `src/app/admin/`
 **Sezioni principali:**
-- **Analisi**: Monitoraggio dell'attività utente e delle performance della Sfera.
-- **Redazione**: Pannello di scrittura e revisione per gli articoli editoriali.
-- **Cinema**: Gestione dei film attualmente in programmazione.
-- **Collegamenti**: Strumenti per mappare nuove relazioni nel grafo semantico.
-- **Utenti**: Gestione dei ruoli e assistenza tecnica.
+- **Stato piattaforma** (`PlatformStatus.tsx`): solo dati reali da `getPlatformStatus()` (utenti, articoli pubblicati, archi del grafo, film in sala); un caricamento all'apertura e pulsante "Aggiorna", niente polling.
+- **Analisi**: utenti per fascia d'età (inclusa "Under 18", età calcolata con `src/lib/age.ts`), genere e paese; letture degli articoli da `article_analytics`, ora alimentata da `/redazione/[slug]` (una riga per utente/articolo/giorno, lato server con `after()`, `src/lib/article-analytics.ts`). Singolare/plurale corretti ("1 utente").
+- **Redazione**: articoli ordinati per data di pubblicazione decrescente; firma autore unificata con il sito (`getAuthorName`, nomi letti con service role perché la RLS di `users` li nasconde ai lettori). Editor con prefisso URL reale (`NEXT_PUBLIC_SITE_URL` o `window.location.origin`), slug normalizzato (`src/lib/slug.ts`, NFD senza diacritici; gli slug esistenti non vengono rinominati), anteprima Markdown (Scrivi / Anteprima / Affiancata), validazione della cover (`src/lib/image-hosts.ts`) con messaggio chiaro in anteprima.
+- **Cinema**: gestione dei film in programmazione; il poster deve essere su `image.tmdb.org` (o altro host consentito), validato nel form e nella Server Action.
+- **Collegamenti**: panoramica del grafo (`GraphOverview.tsx`: archi totali, film-sonda e pilastri senza archi, ricerca per label, eliminazione con conferma) ed editor degli archi. Le join `target_film`/`source_film` sono gestite sia come oggetto sia come array (niente più "Film ignorato"); la label è obbligatoria, max 120 caratteri (`src/lib/edge-label.ts`).
+- **Utenti**: cambio ruolo ed eliminazione richiedono l'OTP; il server blocca auto-eliminazione e rimozione/declassamento dell'ultimo admin. Etichette in italiano ("Amministratore", età "—" se assente).
+- **Impostazioni**: nascosta dalla dashboard; la pagina mostra solo valori reali in sola lettura.
 
 ### Navigazione e Accessibilità
 La dashboard utilizza un layout dedicato (Sidebar) per facilitare lo switch tra contesti amministrativi differenti, mantenendo la coerenza visiva con il brand nozapp ma virando verso uno stile più funzionale e informativo.

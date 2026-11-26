@@ -2,7 +2,7 @@
 titolo: "Gestione Contenuti"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-redazione
 ---
@@ -15,22 +15,23 @@ La macroarea Redazione gestisce la creazione e l'esposizione di editoriali e art
 ## Analisi tecnica
 
 ### Recupero Dati (Editorial Actions)
-**Percorso:** `src/app/actions/editorial.ts` (implied)
+**Percorso:** `src/app/actions/editorial.ts`
 **Ruolo:** Fetch dei contenuti dal database.
 
 **Descrizione:**
-Le Server Actions recuperano gli articoli pubblicati filtrando per stato e data di pubblicazione. Gli articoli includono metadati come autore, cover image, slug e excerpt.
+Le Server Actions leggono la tabella `articles` filtrando per `status = 'published'` e `published_at <= now()` (es. `getPublishedArticles`, `getArchivedArticles`). L'autore viene risolto con una join su `users(display_name)`; poiché la RLS di `users` nasconde le altre righe ai lettori, le funzioni pubbliche completano il nome con `attachAuthorNames()` (service role, solo `display_name`) e tutte le viste usano `getAuthorName()` (`src/lib/author.ts`, fallback "Redazione NoZapp"). Le mutazioni chiamano `revalidatePath('/sphere')` perché la sezione editoriale vive sulla pagina della sfera. Gli articoli includono metadati come autore, cover image, slug e excerpt.
 
 ### Pagina di Redazione (Intro)
 **Percorso:** `src/app/redazione/page.tsx`
 **Ruolo:** Pagina istituzionale del collettivo.
 
 **Descrizione:**
-Presenta il team editoriale con un'estetica curata. Serve a umanizzare il brand e spiegare la filosofia dietro la selezione dei contenuti della sfera.
+Presenta il team editoriale con un'estetica curata. La griglia del team è nascosta finché non ci sono nomi reali (TODO D3).
 
 ## Punti di attenzione
 - **Markdown**: Il parser supporta estensioni GFM (GitHub Flavored Markdown) come tabelle e link automatici.
-- **SEO**: Ogni pagina articolo genera metadati dinamici basati sul titolo e l'excerpt dell'articolo.
+- **SEO**: `/redazione/[slug]` ha `generateMetadata` (titolo, description dall'excerpt, canonical, Open Graph/Twitter con la cover se valida). Query condivisa con la pagina tramite `cache()`.
+- **Cover**: `cover_image` mostrata solo se è un URL diretto su host consentito (`safeImageSrc`), altrimenti placeholder grafico (`CoverPlaceholder`) senza testo alt nel riquadro.
 
 ## Vedi anche
 - [[feature-redazione]] — torna alla panoramica dell'area

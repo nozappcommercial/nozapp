@@ -71,7 +71,7 @@ export default function AppLoader() {
         /* Wordmark con reveal lettera per lettera */
         .nzl-text { display: flex; flex-direction: column; align-items: center; gap: 9px; }
         .nzl-wordmark {
-          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-family: var(--font-cormorant), Georgia, serif;
           font-size: 36px; font-weight: 300;
           letter-spacing: 0.06em; color: #1A1614;
           display: flex; align-items: baseline;
@@ -94,7 +94,7 @@ export default function AppLoader() {
         }
 
         .nzl-sub {
-          font-family: 'Fragment Mono', 'Courier Prime', monospace;
+          font-family: var(--font-fragment-mono), monospace;
           font-size: 9px; letter-spacing: 0.26em;
           text-transform: uppercase;
           color: rgba(181,140,42,0.65);

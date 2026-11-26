@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ShellLevel } from './sphere/ShellNavigator';
 import './sphere.css';
 import { upsertMovieInteraction, InteractionType } from '@/app/actions/movies';
@@ -38,9 +38,17 @@ interface SemanticSphereProps {
     files?: FilmNode[];
     edges?: FilmEdge[];
     userSubscriptions?: string[];
+    /** Nasconde le etichette HTML (es. quando il modale profilo è aperto) */
+    hideLabels?: boolean;
 }
 
-export default function SemanticSphere({ files = [], edges = [], userSubscriptions = [] }: SemanticSphereProps) {
+const EMPTY_SHELL_MESSAGES: Record<ShellLevel, { title: string; text: string }> = {
+    0: { title: 'Pilastri', text: 'Nessun pilastro ancora: completa l’onboarding per scegliere i film che ami.' },
+    1: { title: 'Affinità', text: 'Nessun film in Affinità: segna altri film che ti piacciono o aggiorna i tuoi pilastri dal profilo.' },
+    2: { title: 'Scoperta', text: 'Nessun film in Scoperta: esplora Affinità o segna altri film che ti piacciono.' },
+};
+
+export default function SemanticSphere({ files = [], edges = [], userSubscriptions = [], hideLabels = false }: SemanticSphereProps) {
     // UI State
     const [selectedFilm, setSelectedFilm] = useState<FilmNode | null>(null);
     const [lastFilm, setLastFilm] = useState<FilmNode | null>(null);
@@ -53,6 +61,13 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
     // Navigation State
     const [activeShell, setActiveShell] = useState<ShellLevel>(0);
     const [isAnimating, setIsAnimating] = useState(false);
+
+    // Numero di nodi per guscio (per il messaggio "guscio vuoto")
+    const shellCounts = useMemo(() => {
+        const counts: Record<ShellLevel, number> = { 0: 0, 1: 0, 2: 0 };
+        files.forEach(f => { if (f.shell in counts) counts[f.shell as ShellLevel]++; });
+        return counts;
+    }, [files]);
 
     // Refs for 2D labels (DOM-based)
     const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -89,10 +104,15 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
         };
     }, [selectedFilm]);
 
+    const [interactionError, setInteractionError] = useState<string | null>(null);
+    const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
     const handleInteraction = async (filmId: number, type: InteractionType) => {
         const currentType = nodeInteractions[filmId];
         const newType = currentType === type ? null : type;
 
+        // Aggiornamento ottimistico: lo stato cambia subito, senza ricaricare la sfera
+        setInteractionError(null);
         setNodeInteractions(prev => ({
             ...prev,
             [filmId]: newType || undefined
@@ -102,12 +122,18 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
             await upsertMovieInteraction(filmId, newType);
         } catch (err) {
             console.error("Failed to update interaction", err);
+            // Rollback allo stato precedente + messaggio visibile
             setNodeInteractions(prev => ({
                 ...prev,
                 [filmId]: currentType
             }));
+            setInteractionError("Non è stato possibile salvare la tua scelta. Riprova.");
+            if (errorTimer.current) clearTimeout(errorTimer.current);
+            errorTimer.current = setTimeout(() => setInteractionError(null), 4000);
         }
     };
+
+    useEffect(() => () => { if (errorTimer.current) clearTimeout(errorTimer.current); }, []);
 
     // Initialize the Three.js Engine Hook
     useSphereEngine({
@@ -128,7 +154,12 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
             <canvas id="c" style={{ position: 'absolute', inset: 0, zIndex: 0 }} />
 
             {/* 2D Labels Layer */}
-            <div id="labels" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 }}>
+            <div
+                id="labels"
+                className={hideLabels ? 'labels-hidden' : undefined}
+                aria-hidden={hideLabels || undefined}
+                style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 }}
+            >
                 {files.map((f, i) => (
                     <div
                         key={f.id}
@@ -145,6 +176,14 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
                     </div>
                 ))}
             </div>
+
+            {/* Guscio vuoto: messaggio in sovrimpressione */}
+            {!selectedFilm && !hideLabels && shellCounts[activeShell] === 0 && (
+                <div className="shell-empty-overlay" role="status">
+                    <div className="se-eyebrow">{EMPTY_SHELL_MESSAGES[activeShell].title}</div>
+                    <div className="se-text">{EMPTY_SHELL_MESSAGES[activeShell].text}</div>
+                </div>
+            )}
 
             {/* UI Overlays (Header, Breadcrumb, Nav Buttons) */}
             <SphereUIOverlays 
@@ -165,6 +204,7 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
                     setPanelMinimized={setPanelMinimized}
                     setSelectedFilm={setSelectedFilm}
                     handleInteraction={handleInteraction}
+                    interactionError={interactionError}
                 />
             )}
         </div>

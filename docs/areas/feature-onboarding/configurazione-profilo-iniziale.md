@@ -2,7 +2,7 @@
 titolo: "Configurazione Profilo Iniziale"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 03-04-2026
+data-aggiornamento: 26-11-2026
 agente: relatore
 macroarea: feature-onboarding
 ---
@@ -19,7 +19,7 @@ Al termine della wizard di onboarding, i dati raccolti vengono elaborati per cre
 **Ruolo:** Sottomissione finale dei dati.
 
 **Descrizione:**
-I film selezionati dall'utente vengono inviati a una Server Action (o API) che aggiorna la tabella delle preferenze utente su Supabase. Questo triggera (lato backend) l'algoritmo di generazione del grafo personalizzato.
+`OnboardingFlow.tsx` invia i dati a **`POST /api/onboarding/complete`** (dettagli in [[areas/infrastruttura/api-routes]]). La route valida il payload con Zod, sostituisce le righe in `user_pillars`, salva il JSON completo in `user_onboarding_results` e, con il client admin, aggiorna `users` (`onboarding_complete = true`, abbonamenti streaming, dati anagrafici). Il grafo personalizzato non viene precalcolato: è costruito a ogni visita da `getPersonalizedGraph()` (`src/app/actions/graph.ts`) partendo dai pilastri.
 
 ### Transizione alla Sfera
 **Descrizione:**
@@ -27,7 +27,8 @@ Una volta confermato il profilo, l'utente viene reindirizzato alla rotta `/spher
 
 ## Punti di attenzione
 - **Dati Freddi**: Se un utente salta l'onboarding, il sistema non ha dati per costruire la sfera. È fondamentale gestire il caso di "Empty State" come visto nell'area Core.
-- **Idempotenza**: La sottomissione deve essere gestita in modo da non creare duplicati se l'utente clicca più volte sul pulsante di conferma.
+- **Idempotenza**: garantita lato API (delete + insert dei pilastri, upsert dei risultati), quindi un doppio invio non crea duplicati.
+- **Reset**: `POST /api/onboarding/reset` cancella pilastri e risultati e rimette `onboarding_complete = false`.
 
 ## Vedi anche
 - [[feature-onboarding]] — torna alla panoramica dell'area

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { cookies, headers } from 'next/headers';
 import { logSecurityEvent } from '@/lib/logger';
+import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE_SECONDS, createAdminSessionToken } from '@/lib/admin-session';
 
 /**
  * GENERATE AND "SEND" OTP
@@ -80,7 +81,6 @@ export async function verifyAdminOTP(code: string) {
 
             const hasAdminAccess = ['admin', 'redattore', 'analista'].includes(profile?.role || '');
             if (hasAdminAccess) {
-                console.log(`[ADMIN MFA] Master OTP used by admin: ${user.id}`);
                 await logSecurityEvent('auth_success', {
                     userId: user.id,
                     path: '/admin/login',
@@ -124,13 +124,23 @@ export async function verifyAdminOTP(code: string) {
             })
             .eq('id', user.id);
 
-        // Set secure session cookie (expires in 2 hours for security)
+        // Set secure session cookie: token firmato HMAC-SHA256 `userId.scadenza.firma`
+        // (verificato dal middleware: firma, scadenza e utente in sessione). Scade in 2 ore.
+        let token: string;
+        try {
+            token = await createAdminSessionToken(user.id);
+        } catch {
+            console.error('[ADMIN MFA] ADMIN_SESSION_SECRET is missing or too short');
+            return { success: false, error: 'Configurazione del server incompleta: contatta un amministratore.' };
+        }
+
         const cookieStore = await cookies();
-        cookieStore.set('admin_session', 'verified', {
+        cookieStore.set(ADMIN_SESSION_COOKIE, token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: 60 * 60 * 2 // 2 hours
+            path: '/',
+            maxAge: ADMIN_SESSION_MAX_AGE_SECONDS
         });
 
         return { success: true };
@@ -170,7 +180,7 @@ export async function signOutAction() {
     
     // Clear admin session cookie
     const cookieStore = await cookies();
-    cookieStore.delete('admin_session');
+    cookieStore.delete(ADMIN_SESSION_COOKIE);
     
     if (user) {
         await logSecurityEvent('auth_success', {
