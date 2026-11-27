@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Newspaper, Users, Globe, TrendingUp, Activity, RefreshCw } from 'lucide-react';
 import { getDashboardAnalytics, type DashboardStats } from '@/app/actions/admin_analytics';
+import { getErrorMessage } from '@/lib/utils';
 
 /** "1 utente", "3 utenti" */
 const formatUsers = (n: number) => `${n} ${n === 1 ? 'utente' : 'utenti'}`;
@@ -18,9 +19,9 @@ export default function AdminAnalysisPage() {
         try {
             const data = await getDashboardAnalytics();
             setStats(data);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[Admin] Failed to fetch stats:', err);
-            setError(err.message || 'Errore durante il caricamento dei dati.');
+            setError(getErrorMessage(err) || 'Errore durante il caricamento dei dati.');
         } finally {
             setLoading(false);
         }
@@ -53,7 +54,7 @@ export default function AdminAnalysisPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-black/5">
                 <div className="space-y-1">
                     <h1 className="text-4xl font-light tracking-tight">Modulo <span className="italic font-serif">Analisi</span></h1>
-                    <p className="text-black/40">Statistiche aggregate e dati demografici reali tratti dall'ecosistema NoZapp.</p>
+                    <p className="text-black/40">Statistiche aggregate e dati demografici reali tratti dall’ecosistema NoZapp.</p>
                 </div>
             </div>
 

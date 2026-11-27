@@ -23,6 +23,7 @@ export interface LovedFilm {
 
 export interface ProfileData {
     email: string;
+    displayName: string | null;
     memberSince: string;
     birthDate: string | null;
     country: string | null;
@@ -64,7 +65,7 @@ export async function getProfileData(): Promise<ProfileData> {
         // 3. User profile (streaming subscriptions, birth_date, country, gender)
         supabase
             .from('users')
-            .select('streaming_subscriptions, birth_date, country, gender')
+            .select('display_name, streaming_subscriptions, birth_date, country, gender')
             .eq('id', user.id)
             .single(),
 
@@ -81,7 +82,9 @@ export async function getProfileData(): Promise<ProfileData> {
 
     // Process pillars
     const pillarIds = new Set<number>();
-    const pillars: PillarFilm[] = (pillarsRes.data || []).map((p: any) => {
+    type FilmRow = { id: number; title: string; year: number | null; director: string | null; poster_url: string | null };
+    type EdgeRow = { from_film_id: number; to_film_id: number };
+    const pillars: PillarFilm[] = ((pillarsRes.data || []) as unknown as { rank: number; films: FilmRow | null }[]).map((p) => {
         const f = p.films;
         if (f) pillarIds.add(f.id);
         return {
@@ -95,9 +98,9 @@ export async function getProfileData(): Promise<ProfileData> {
     });
 
     // Process loved films (exclude pillars)
-    const lovedFilms: LovedFilm[] = (lovedRes.data || [])
-        .filter((r: any) => r.films && !pillarIds.has(r.films.id))
-        .map((r: any) => ({
+    const lovedFilms: LovedFilm[] = ((lovedRes.data || []) as unknown as { films: FilmRow | null }[])
+        .filter((r): r is { films: FilmRow } => !!r.films && !pillarIds.has(r.films.id))
+        .map((r) => ({
             id: r.films.id,
             title: r.films.title,
             year: r.films.year || 0,
@@ -123,7 +126,7 @@ export async function getProfileData(): Promise<ProfileData> {
             .or(`from_film_id.in.(${pillarIdArr.join(',')}),to_film_id.in.(${pillarIdArr.join(',')})`);
 
         const shell1Ids = new Set<number>();
-        (edgesRes.data || []).forEach((e: any) => {
+        ((edgesRes.data || []) as EdgeRow[]).forEach((e) => {
             if (pillarIds.has(e.from_film_id) && !pillarIds.has(e.to_film_id)) {
                 shell1Ids.add(e.to_film_id);
             }
@@ -142,7 +145,7 @@ export async function getProfileData(): Promise<ProfileData> {
                 .or(`from_film_id.in.(${s1Arr.join(',')}),to_film_id.in.(${s1Arr.join(',')})`);
 
             const shell2Ids = new Set<number>();
-            (edges2Res.data || []).forEach((e: any) => {
+            ((edges2Res.data || []) as EdgeRow[]).forEach((e) => {
                 if (!pillarIds.has(e.from_film_id) && !shell1Ids.has(e.from_film_id)) {
                     shell2Ids.add(e.from_film_id);
                 }
@@ -159,6 +162,8 @@ export async function getProfileData(): Promise<ProfileData> {
 
     return {
         email: user.email || '',
+        // Nome scelto in registrazione: prima public.users, poi i metadati di Supabase Auth
+        displayName: userRes.data?.display_name || (user.user_metadata?.display_name as string | undefined) || null,
         memberSince: createdAt,
         birthDate: userRes.data?.birth_date || null,
         country: userRes.data?.country || null,

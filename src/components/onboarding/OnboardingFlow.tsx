@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useSyncExternalStore } from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import ConfirmPhase from "./ConfirmPhase";
 import { ONBOARDING_CSS } from "./onboarding.css";
@@ -16,6 +16,11 @@ import {
 interface OnboardingFlowProps {
   films: OnboardingFilm[];
 }
+
+const noopSubscribe = () => () => {};
+
+/** Film trascinato dalle riserve verso un pilastro (passato tramite window durante il drag) */
+type DragWindow = Window & { _draggedSidebarFilm?: OnboardingFilm };
 
 /** "1 amato", "3 amati" */
 function plural(n: number, singular: string, pluralForm: string) {
@@ -139,14 +144,14 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
   function onDragEnd() {
     setTimeout(() => {
       setDragItem(null); setDragOver(null);
-      delete (window as any)._draggedSidebarFilm;
+      delete (window as DragWindow)._draggedSidebarFilm;
     }, 50);
   }
 
   function onDrop(idx: number) {
     if (dragItem !== null) {
       if (dragItem === -1) {
-        const film = (window as any)._draggedSidebarFilm;
+        const film = (window as DragWindow)._draggedSidebarFilm;
         if (film) {
           const next = [...pillars];
           next[idx] = film;
@@ -253,8 +258,8 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
     };
   }
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // true solo nel browser: evita differenze di idratazione con il rendering server
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   if (!mounted) {
     return <div className="ob-root ob-faded"></div>;

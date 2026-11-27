@@ -101,7 +101,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Full viewport Hero section */}
             <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 py-12 md:py-16 max-w-7xl mx-auto">
-                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40">
+                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60">
                     <Link 
                         href="/sphere" 
                         className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity group"
@@ -138,7 +138,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                     </h1>
                 </div>
 
-                <div className="flex justify-start animate-bounce opacity-20">
+                <div className="flex justify-start motion-safe:animate-bounce opacity-50">
                     <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Esplora il contenuto ⇢</span>
                 </div>
             </section>
@@ -174,9 +174,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 <div className="prose prose-xl prose-stone max-w-none 
                     prose-headings:font-light prose-headings:font-cormorant prose-headings:tracking-tight
                     prose-h2:text-4xl prose-h2:mt-16 prose-h2:mb-6 prose-h2:text-[#1a1a1a]
-                    prose-p:text-xl prose-p:md:text-2xl prose-p:leading-relaxed prose-p:text-[#1a1a1a]/85 prose-p:mb-8
+                    prose-p:text-xl md:prose-p:text-2xl prose-li:text-xl md:prose-li:text-2xl prose-p:leading-relaxed prose-p:text-[#1a1a1a]/85 prose-p:mb-8
                     prose-blockquote:border-[var(--gold)] prose-blockquote:bg-black/5 prose-blockquote:p-8 prose-blockquote:rounded-r-xl prose-blockquote:italic
-                    prose-a:text-[var(--gold)] prose-a:no-underline hover:prose-a:underline
+                    prose-a:text-[var(--gold)] prose-a:no-underline prose-a:hover:underline
                     prose-img:rounded-sm prose-img:shadow-xl prose-img:mx-auto prose-img:block
                     prose-strong:font-medium prose-strong:text-black
                     font-serif">

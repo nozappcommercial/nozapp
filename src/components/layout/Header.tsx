@@ -249,7 +249,7 @@ export default function Header() {
 
     const renderContent = (isVertical: boolean) => (
         <React.Fragment>
-            <nav className={styles.navContainer} ref={navContainerRef as any}>
+            <nav className={styles.navContainer} ref={navContainerRef}>
                 <div
                     className={`${styles.navBubble} ${(isCollapsed && !isVertical) ? styles.hiddenContent : ''}`}
                     style={{

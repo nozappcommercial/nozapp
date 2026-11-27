@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { FilmNode, FilmEdge } from "@/components/SemanticSphere";
+import { FilmNode, FilmEdge, type StreamingProvider } from "@/components/SemanticSphere";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
 
@@ -17,7 +17,7 @@ interface FilmWithRelations {
     year: number | null;
     director: string | null;
     poster_url: string | null;
-    streaming_providers: any[] | null;
+    streaming_providers: StreamingProvider[] | null;
     film_themes: { theme: string }[];
     film_genres: { genre: string }[];
 }
@@ -115,7 +115,7 @@ export async function getPersonalizedGraph() {
             tags,
             poster_url: f.poster_url,
             poster: SHELL_POSTER_COLORS[0],
-            interaction: interactionsMap.get(f.id) as any,
+            interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
             streaming_providers: f.streaming_providers
         });
         return f.id;
@@ -160,7 +160,7 @@ export async function getPersonalizedGraph() {
                         tags,
                         poster_url: f.poster_url,
                         poster: SHELL_POSTER_COLORS[1],
-                        interaction: interactionsMap.get(f.id) as any,
+                        interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
                         streaming_providers: f.streaming_providers
                     });
                 }
@@ -208,7 +208,7 @@ export async function getPersonalizedGraph() {
                             tags,
                             poster_url: f.poster_url,
                             poster: SHELL_POSTER_COLORS[2],
-                            interaction: interactionsMap.get(f.id) as any,
+                            interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
                             streaming_providers: f.streaming_providers
                         });
                     }

@@ -2,7 +2,7 @@
 titolo: "Pagine Istituzionali"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 27-11-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -36,6 +36,10 @@ Pagine di contorno alla Sfera, in stile editoriale (sfondo `#faf7f2`, Cormorant 
 ### Privacy e Cookie (bozze)
 **Percorsi:** `src/app/privacy/page.tsx`, `src/app/cookie/page.tsx`, componente `src/components/legal/LegalDraftPage.tsx`
 **Ruolo:** Struttura delle sezioni con note su cosa scrivere e avviso visibile "Bozza — testo da far verificare" (D4). Non contengono testo legale; hanno `robots: noindex` finché il testo non è verificato. Collegate dal footer.
+
+### Pagina 404
+**Percorso:** `src/app/not-found.tsx`
+**Ruolo:** "Fuori campo": pagina non trovata nello stile del sito, in italiano, con link alla Sfera e all'Archivio. Sostituisce la 404 predefinita di Next.
 
 ### Conferma email
 **Percorso:** `src/app/auth/confirmed/page.tsx`

@@ -27,9 +27,12 @@ export default function ProfileStreaming({ activeServices: initialServices, onCh
 
     useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
-    useEffect(() => {
+    // Riallinea la selezione quando cambiano i dati in ingresso (stato derivato, non effect)
+    const [source, setSource] = useState(initialServices);
+    if (initialServices !== source) {
+        setSource(initialServices);
         setActive(new Set(canonicalSubscriptions(initialServices)));
-    }, [initialServices]);
+    }
 
     const handleToggle = useCallback((id: string) => {
         setActive(prev => {

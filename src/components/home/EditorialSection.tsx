@@ -92,7 +92,7 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
                             <Link
                                 key={article.id}
                                 href={`/redazione/${article.slug}`}
-                                style={{ transitionDelay: `${index * 200}ms` }} // Staggered delay logic
+                                style={{ transitionDelay: `${Math.min(index, 3) * 150}ms` }} // Ritardo a cascata, limitato: con molti articoli gli ultimi comparivano dopo oltre 1s
                                 className={`group cursor-pointer flex flex-col transition-all duration-1000 transform hover:-translate-y-2 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
                             >
                                 {/* Cover Image */}

@@ -5,6 +5,7 @@ import { STREAMING_SERVICES, canonicalSubscriptions } from "@/lib/streaming-serv
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
+import { getErrorMessage } from '@/lib/utils';
 
 const OnboardingSchema = z.object({
     pillars: z.array(z.object({
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     }
 
     // Helper for network retries (e.g., UND_ERR_CONNECT_TIMEOUT)
-    const fetchWithRetry = async <T>(operation: () => Promise<{ data: T | null, error: any }>, retries = 3, delayMs = 1500) => {
+    const fetchWithRetry = async <T>(operation: () => Promise<{ data: T | null, error: { message?: string; code?: string } | null }>, retries = 3, delayMs = 1500) => {
         for (let i = 0; i < retries; i++) {
             try {
                 const res = await operation();
@@ -48,13 +49,13 @@ export async function POST(request: Request) {
                     }
                 }
                 return res; // Return both data and postgres error
-            } catch (error: any) {
-                console.warn(`[Supabase Network] Operation failed (attempt ${i + 1}/${retries}), retrying...`, error.message || error);
-                if (i === retries - 1) return { data: null, error };
+            } catch (error: unknown) {
+                console.warn(`[Supabase Network] Operation failed (attempt ${i + 1}/${retries}), retrying...`, getErrorMessage(error) || error);
+                if (i === retries - 1) return { data: null, error: { message: getErrorMessage(error) || 'Network error' } };
                 await new Promise(resolve => setTimeout(resolve, delayMs));
             }
         }
-        return { data: null, error: new Error("Unreachable") };
+        return { data: null, error: { message: "Unreachable" } };
     };
 
     // Check auth

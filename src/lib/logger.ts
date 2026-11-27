@@ -23,7 +23,7 @@ export interface LogOptions {
     ip?: string;
     path?: string;
     userAgent?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
     level?: 'info' | 'warn' | 'error' | 'critical';
 }
 
@@ -70,7 +70,7 @@ export async function logSecurityEvent(
     // 2. Persistent logging (Database)
     // Silently ignore Next.js "Dynamic server usage" errors during build/optimization, 
     // as they are internal framework warnings, not real security or application errors.
-    const isDynamicServerError = metadata.error?.includes('Dynamic server usage');
+    const isDynamicServerError = typeof metadata.error === 'string' && metadata.error.includes('Dynamic server usage');
     
     if (!isDynamicServerError && (process.env.NODE_ENV === 'production' || process.env.ENABLE_DB_LOGGING === 'true')) {
         try {

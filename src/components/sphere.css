@@ -43,6 +43,10 @@ body.dragging {
     position: relative;
     z-index: 0;
     overflow: hidden;
+    /* clip (non hidden): il pannello film nascosto sta fuori schermo con translateY(120vh);
+       con overflow hidden il contenitore restava scrollabile via codice e il focus sui
+       pulsanti dei gusci lo faceva scorrere, tagliando l'header della sfera */
+    overflow: clip;
 }
 
 #c {
@@ -80,13 +84,20 @@ body.dragging {
     text-transform: uppercase;
     padding: 3px 8px;
     white-space: nowrap;
-    max-width: min(260px, calc(100vw - 16px));
+    max-width: min(340px, calc(100vw - 16px));
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.25;
     border-radius: 3px;
     box-shadow: 0 1px 6px rgba(22, 10, 12, 0.12);
     transition: background .2s, border-color .2s, font-size .2s, padding .2s
+}
+
+/* Suggerimento gesti: rotella su desktop, pizzico sugli schermi touch */
+.sh-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+    .sh-hint-desktop { display: none; }
+    .sh-hint-touch { display: inline; }
 }
 
 /* Etichette nascoste quando il modale profilo è aperto */
@@ -761,9 +772,11 @@ body.dragging {
         right: auto !important;
         position: fixed !important;
         width: min(380px, 92vw) !important;
-        height: auto !important;
-        aspect-ratio: 380 / 570;
-        max-height: 85vh !important;
+        /* Altezza fissa come su desktop: la linea di strappo e le tacche della maschera
+           sono a 452px dall'alto; con aspect-ratio l'altezza scalava con la larghezza e la
+           linea finiva sopra i pulsanti Visto / Mi piace / Ignora */
+        height: min(570px, 88vh) !important;
+        max-height: none !important;
         transform: translate(-50%, 120vh) !important;
         border-radius: 0;
         /* Mask is preserved */

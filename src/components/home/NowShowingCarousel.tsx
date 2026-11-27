@@ -155,12 +155,12 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                 {movies.length === 0 ? (
                     <div className="py-24 bg-white/40 rounded-[40px] border border-dashed border-black/10 flex flex-col items-center justify-center text-center px-8">
                         <Clapperboard size={48} className="text-black/10 mb-6" strokeWidth={1} />
-                        <p className="text-xl md:text-2xl font-light italic opacity-40 max-w-md leading-relaxed">
+                        <p className="text-xl md:text-2xl font-light italic text-[#1a1a1a]/65 max-w-md leading-relaxed">
                             Programmazione in aggiornamento. <br />
                             Torna presto per scoprire le nuove proiezioni selezionate.
                         </p>
-                        <div className="font-fragment text-[8px] uppercase tracking-[0.3em] opacity-20 mt-8">
-                            Curated Selection
+                        <div className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[#1a1a1a]/50 mt-8">
+                            Selezione della redazione
                         </div>
                     </div>
                 ) : (

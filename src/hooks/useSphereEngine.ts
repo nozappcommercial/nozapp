@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { FilmNode, FilmEdge } from '../components/SemanticSphere';
+import { FilmNode, FilmEdge, type SelectedEdge } from '../components/SemanticSphere';
 import { ShellLevel } from '../components/sphere/ShellNavigator';
 import { connectedTo, edgesOf, buildNavContext, NavContext } from '../lib/graph/traversal';
 import { TweenTask, ExtendedMesh, ExtendedLine } from '@/types/three-extended';
@@ -12,7 +12,7 @@ interface UseSphereEngineProps {
     activeShell: ShellLevel;
     setActiveShell: (shell: ShellLevel) => void;
     setSelectedFilm: (film: FilmNode | null) => void;
-    setSelectedEdges: (edges: any[]) => void;
+    setSelectedEdges: (edges: SelectedEdge[]) => void;
     setPanelMinimized: (minimized: boolean) => void;
     setIsAnimating: (animating: boolean) => void;
     labelRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
@@ -78,7 +78,7 @@ export function useSphereEngine({
         const lookTarget = new THREE.Vector3(0, 0, 0);
         const TWEEN_TASKS: TweenTask[] = []; 
         
-        let navContext: any = null; 
+        let navContext: NavContext | null = null; 
         let hoveredId: number | null = null; 
         let isDown = false; 
         let isDragging = false; 
@@ -93,7 +93,9 @@ export function useSphereEngine({
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
-        function addTween(obj: any, prop: string, target: number, duration: number, delay = 0) {
+        // obj: materiale o vettore di scala; le proprietà animate sono numeriche
+        function addTween(target3d: object, prop: string, target: number, duration: number, delay = 0) {
+            const obj = target3d as Record<string, number>;
             TWEEN_TASKS.push({
                 obj, prop, start: obj[prop], target,
                 duration, delay, elapsed: 0
@@ -177,8 +179,8 @@ export function useSphereEngine({
         
         canvas.style.touchAction = 'none';
         canvas.style.userSelect = 'none';
-        (canvas.style as any).webkitUserSelect = 'none';
-        (canvas.style as any).webkitTouchCallout = 'none';
+        canvas.style.setProperty('-webkit-user-select', 'none');
+        canvas.style.setProperty('-webkit-touch-callout', 'none');
 
         const scene = new THREE.Scene();
         scene.fog = new THREE.FogExp2(0xc8b89a, .004);
@@ -218,23 +220,19 @@ export function useSphereEngine({
             const th = phi * idx;
             return new THREE.Vector3(Math.cos(th) * r * R, y * R, Math.sin(th) * r * R);
         }
-        const byShell: FilmNode[][] = [[], [], []];
-        FILMS.forEach((f, index) => {
-            (f as any)._index = index;
-            byShell[f.shell].push(f)
-        });
+        // Indici dei film raggruppati per guscio (senza modificare gli oggetti FilmNode)
+        const byShell: number[][] = [[], [], []];
+        FILMS.forEach((f, index) => { byShell[f.shell]?.push(index); });
         const positions: THREE.Vector3[] = new Array(FILMS.length);
-        byShell.forEach((films, s) => films.forEach((f: any, i) => {
-            if (f._index !== undefined) {
-                positions[f._index] = films.length <= SMALL_SHELL_MAX
-                    ? smallShellPos(i, films.length, RADII[s], s)
-                    : fibPos(i, films.length, RADII[s]);
-            }
+        byShell.forEach((indices, s) => indices.forEach((filmIndex, i) => {
+            positions[filmIndex] = indices.length <= SMALL_SHELL_MAX
+                ? smallShellPos(i, indices.length, RADII[s], s)
+                : fibPos(i, indices.length, RADII[s]);
         }));
 
         const nodeMeshes: ExtendedMesh[] = [], glowMeshes: ExtendedMesh[] = [];
-        FILMS.forEach((f: any, index) => {
-            const cfg = NCFG[f?.shell] || NCFG[2]; 
+        FILMS.forEach((f, index) => {
+            const cfg = NCFG[f.shell] || NCFG[2]; 
             const pos = positions[index] || new THREE.Vector3(0, 0, 0);
             const initVisible = f.shell === 0;
             
@@ -308,77 +306,105 @@ export function useSphereEngine({
 
         const edgeTmp = new THREE.Vector3();
         const camUp = new THREE.Vector3();
+        // Etichette da posizionare in questo frame (riusato per evitare allocazioni)
+        type LabelPlacement = { index: number; x: number; y: number; offset: number; w: number; h: number; op: number; depth: number; priority: number };
+        const placements: LabelPlacement[] = [];
+        const HEADER_SAFE_PX = 84;
+
+        /**
+         * Aggiorna le etichette HTML dei nodi. hov e sel sono INDICI dei nodi (come
+         * navContext e gli archi), non gli id dei film nel database.
+         * Le etichette che si sovrappongono a una più importante (selezionata, sotto il
+         * mouse o più vicina alla camera) vengono nascoste.
+         */
         function updateLabels(hov: number | null, sel: number | null) {
             const tmp = new THREE.Vector3();
             const currentShell = activeShellRef.current;
-            
+            const hoverConnections = hov !== null ? connectedTo(hov, EDGES) : null;
+            camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+            placements.length = 0;
+
             FILMS.forEach((f, index) => {
                 const el = labelRefs.current[index];
                 const lt = titleRefs.current[index];
                 if (!el || !lt) return;
-                
+
+                const hide = () => { if (el.style.opacity !== "0") el.style.opacity = "0"; };
+
                 const isCurrentShell = f.shell === currentShell;
-                if (!isCurrentShell && f.id !== sel) {
-                    if (el.style.opacity !== "0") el.style.opacity = "0";
-                    return;
-                }
+                if (!isCurrentShell && index !== sel) return hide();
 
                 const p = positions[index].clone().applyEuler(group.rotation);
                 tmp.copy(p).project(camera);
-                
-                const behind = tmp.z > 1;
-                if (behind) {
-                    if (el.style.opacity !== "0") el.style.opacity = "0";
-                    return;
-                }
+                if (tmp.z > 1) return hide(); // dietro la camera
 
                 const screenX = (tmp.x * .5 + .5) * W();
                 const screenY = (-.5 * tmp.y + .5) * H();
-                
-                const isOverHeader = screenY < 120;
-                if (isOverHeader && f.id !== sel) {
-                    if (el.style.opacity !== "0") el.style.opacity = "0";
-                    return;
-                }
+                if (screenY < 120 && index !== sel) return hide(); // sotto l'header
+                // Nodo fuori dallo schermo: niente etichetta (il blocco nel viewport più sotto
+                // serve solo a non tagliare le etichette di nodi visibili vicino al bordo)
+                if (index !== sel && (screenX < 0 || screenX > W() || screenY > H())) return hide();
+                // Su mobile il pannello film copre quasi tutto lo schermo: nessuna etichetta
+                if (sel !== null && W() <= 768) return hide();
+                // Su desktop il pannello film occupa la destra (380px + 40px di margine):
+                // le etichette dei nodi che finirebbero sotto il pannello vengono nascoste
+                if (sel !== null && index !== sel && W() > 768 && screenX > W() - 440) return hide();
 
-                // Raggio a schermo del nodo (alone compreso): l'etichetta va sopra il cerchio,
-                // non sovrapposta. Si proietta un punto spostato lungo l'asse "su" della camera.
-                const currentScale = nodeMeshes[index].scale.y;
-                const worldRadius = NCFG[f.shell].size * 3.5 * currentScale;
-                edgeTmp.copy(p).addScaledVector(camUp.setFromMatrixColumn(camera.matrixWorld, 1), worldRadius).project(camera);
-                const radiusPx = Math.abs((-.5 * edgeTmp.y + .5) * H() - screenY);
-                const offset = Math.min(radiusPx, 80) + 10;
-
-                // Mantieni l'etichetta dentro il viewport (soprattutto su mobile)
-                const halfW = (el.offsetWidth || 0) / 2;
-                const margin = 8;
-                const clampedX = Math.min(Math.max(screenX, halfW + margin), W() - halfW - margin);
-                const labelH = el.offsetHeight || 0;
-                const minTop = offset + labelH + margin;
-                const clampedY = Math.max(screenY, minTop);
-
-                el.style.left = clampedX + 'px';
-                el.style.top = clampedY + 'px';
-                el.style.transform = `translate(-50%, calc(-100% - ${offset}px))`;
-
-                let op = 0;
+                let op: number;
                 if (sel !== null) {
-                    const active = navContext && navContext.visible.has(f.id);
-                    if (index === sel || f.id === sel) {
-                        op = 1;
-                    } else {
-                        op = active ? 0.75 : 0;
-                    }
+                    op = index === sel ? 1 : (navContext && navContext.visible.has(index) ? 0.75 : 0);
                 } else if (hov !== null) {
-                    op = (f.id === hov) ? 1 : (connectedTo(hov, EDGES).has(f.id) ? 0.7 : 0.05);
+                    op = index === hov ? 1 : (hoverConnections!.has(index) ? 0.7 : 0.05);
                 } else {
                     op = .6;
                 }
-                
-                el.style.opacity = op.toString();
-                if (f.id === sel) lt.classList.add('active');
+
+                if (index === sel) lt.classList.add('active');
                 else lt.classList.remove('active');
+
+                if (op <= 0.05) {
+                    el.style.opacity = op.toString();
+                    return;
+                }
+
+                // Raggio a schermo del nodo (alone compreso): l'etichetta va sopra il cerchio
+                const worldRadius = NCFG[f.shell].size * 3.5 * nodeMeshes[index].scale.y;
+                edgeTmp.copy(p).addScaledVector(camUp, worldRadius).project(camera);
+                const radiusPx = Math.abs((-.5 * edgeTmp.y + .5) * H() - screenY);
+                const offset = Math.min(radiusPx, 80) + 10;
+
+                const w = el.offsetWidth || 0;
+                const h = el.offsetHeight || 0;
+                const margin = 8;
+                // Dentro il viewport (soprattutto su mobile)
+                const x = Math.min(Math.max(screenX, w / 2 + margin), W() - w / 2 - margin);
+                const y = Math.max(screenY, offset + h + margin);
+
+                const priority = index === sel ? 3 : index === hov ? 2 : 0;
+                placements.push({ index, x, y, offset, w, h, op, depth: tmp.z, priority });
             });
+
+            // Priorità: selezionata, sotto il mouse, poi la più vicina alla camera
+            placements.sort((a, b) => (b.priority - a.priority) || (a.depth - b.depth));
+            const placed: { l: number; r: number; t: number; b: number }[] = [];
+            const pad = 4;
+            for (const pl of placements) {
+                const el = labelRefs.current[pl.index]!;
+                const top = pl.y - pl.offset - pl.h;
+                const rect = { l: pl.x - pl.w / 2 - pad, r: pl.x + pl.w / 2 + pad, t: top - pad, b: top + pl.h + pad };
+                const overlaps = placed.some(o => rect.l < o.r && rect.r > o.l && rect.t < o.b && rect.b > o.t);
+                // Le etichette non devono coprire l'header della sfera (titolo e suggerimenti)
+                const overHeader = top < HEADER_SAFE_PX;
+                if ((overlaps || overHeader) && pl.priority === 0) {
+                    el.style.opacity = "0";
+                    continue;
+                }
+                placed.push(rect);
+                el.style.left = pl.x + 'px';
+                el.style.top = pl.y + 'px';
+                el.style.transform = `translate(-50%, calc(-100% - ${pl.offset}px))`;
+                el.style.opacity = pl.op.toString();
+            }
         }
 
         function applyNavContext(ctx: NavContext) {
@@ -778,6 +804,8 @@ export function useSphereEngine({
 
         window.addEventListener('keydown', handleKeyDown);
 
+        // Con "riduci movimento" attivo la sfera non ruota da sola (resta trascinabile)
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let t = 0;
         let rafId = 0;
         function animate() {
@@ -824,7 +852,7 @@ export function useSphereEngine({
                 if (progress >= 1) TWEEN_TASKS.splice(i, 1);
             }
 
-            if (!isDown && !navContext && !hoveredId) {
+            if (!isDown && !navContext && hoveredId === null && !prefersReducedMotion) {
                 const rotSpeed = 0.0016 + activeShellRef.current * 0.0005;
                 group.rotation.y += rotSpeed;
                 group.rotation.x += 0.0002 + activeShellRef.current * 0.0001;
@@ -834,7 +862,7 @@ export function useSphereEngine({
                 group.rotation.x += vel.x; group.rotation.y += vel.y;
             }
 
-            if (!navContext && !hoveredId) {
+            if (!navContext && hoveredId === null) {
                 FILMS.forEach((f, i) => {
                     if (f.shell === 0 && activeShellRef.current === 0) {
                         (glowMeshes[i].material as THREE.MeshBasicMaterial).opacity = NCFG[0].glow * (1 + Math.sin(t * 2 + i * 1.4) * .35);

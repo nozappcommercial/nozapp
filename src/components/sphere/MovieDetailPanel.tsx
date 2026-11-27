@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef } from 'react';
-import { FilmNode } from '../SemanticSphere';
+import { FilmNode, type SelectedEdge, type StreamingProvider } from '../SemanticSphere';
 import { InteractionType } from '@/app/actions/movies';
 import { findStreamingService, isSubscribedProvider } from '@/lib/streaming-services';
 
@@ -10,7 +10,7 @@ interface MovieDetailPanelProps {
     panelMinimized: boolean;
     nodeInteractions: Record<number, InteractionType | undefined>;
     userSubscriptions: string[];
-    selectedEdges: any[];
+    selectedEdges: SelectedEdge[];
     setPanelMinimized: React.Dispatch<React.SetStateAction<boolean>>;
     setSelectedFilm: React.Dispatch<React.SetStateAction<FilmNode | null>>;
     handleInteraction: (filmId: number, type: InteractionType) => Promise<void>;
@@ -132,7 +132,7 @@ export default function MovieDetailPanel({
                         <>
                             <div className="p-section">Guarda ora su</div>
                             <div className="p-streaming-list">
-                                {lastFilm.streaming_providers.map((p: any) => {
+                                {lastFilm.streaming_providers.map((p: StreamingProvider) => {
                                     const isSubbed = isSubscribedProvider(p.name, userSubscriptions);
                                     const label = findStreamingService(p.name)?.name || p.name;
                                     return (
@@ -158,7 +158,7 @@ export default function MovieDetailPanel({
                         <>
                             <div className="p-section">Connessioni editoriali</div>
                             <div className="p-conns">
-                                {selectedEdges.map((e: any) => (
+                                {selectedEdges.map((e) => (
                                     <div key={e.id} className="p-conn">
                                         <div className="p-conn-dot" style={{ background: ['var(--ember)', 'var(--gold)', 'var(--cold)'][e.film.shell] }}></div>
                                         <span>{e.film.title}</span>

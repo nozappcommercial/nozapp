@@ -1,14 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/image'; // Wait, Link should be from next/link
 import { Plus, Clapperboard, Calendar, Clock, Trash2, Edit2, AlertCircle, ExternalLink } from 'lucide-react';
 import { getCinemaMoviesAdmin, deleteCinemaMovie } from '@/app/actions/cinema';
 import { useRouter } from 'next/navigation';
 import NextLink from 'next/link';
+import type { Database } from '@/types/supabase';
+
+type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
 export default function CinemaListPage() {
-    const [movies, setMovies] = useState<any[]>([]);
+    const [movies, setMovies] = useState<CinemaMovie[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
 

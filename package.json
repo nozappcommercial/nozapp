@@ -1,5 +1,5 @@
 {
-  "name": "tmp_next",
+  "name": "nozapp",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -38,6 +38,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@tailwindcss/typography": "^0.5.20",
     "@types/animejs": "^3.1.13",
     "@types/node": "^20",
     "@types/react": "^18",

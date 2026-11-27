@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { searchFilms, addEditorialEdge, getEdgesForFilm, deleteEditorialEdge, type EdgeFilm, type EdgeWithFilm } from '@/app/actions/editorial_edges';
+import { searchFilms, addEditorialEdge, getEdgesForFilm, deleteEditorialEdge, type EdgeFilm, type EdgeWithFilm, type EdgeType } from '@/app/actions/editorial_edges';
 import { Search, Trash2, ArrowRightLeft, Loader2, AlertCircle, Link } from 'lucide-react';
 import { validateEdgeLabel, EDGE_LABEL_MAX } from '@/lib/edge-label';
 
@@ -13,7 +13,7 @@ const FilmSearchBox = ({
     title, placeholder, query, setQuery, results, film, setFilm 
 }: {
     title: string; placeholder: string; query: string; setQuery: (q: string) => void;
-    results: any[]; film: any; setFilm: (f: any) => void;
+    results: EdgeFilm[]; film: EdgeFilm | null; setFilm: (f: EdgeFilm | null) => void;
 }) => (
     <div className="space-y-3 relative">
         <h3 className="text-sm font-medium uppercase tracking-widest text-black/50 font-fragment">
@@ -107,11 +107,11 @@ export default function EdgeEditorForm() {
     const [sourceQuery, setSourceQuery] = useState('');
     const [targetQuery, setTargetQuery] = useState('');
     
-    const [sourceResults, setSourceResults] = useState<any[]>([]);
-    const [targetResults, setTargetResults] = useState<any[]>([]);
+    const [sourceResults, setSourceResults] = useState<EdgeFilm[]>([]);
+    const [targetResults, setTargetResults] = useState<EdgeFilm[]>([]);
     
-    const [sourceFilm, setSourceFilm] = useState<any>(null);
-    const [targetFilm, setTargetFilm] = useState<any>(null);
+    const [sourceFilm, setSourceFilm] = useState<EdgeFilm | null>(null);
+    const [targetFilm, setTargetFilm] = useState<EdgeFilm | null>(null);
 
     const [edgeType, setEdgeType] = useState<'thematic' | 'stylistic' | 'contrast'>('thematic');
     const [edgeLabel, setEdgeLabel] = useState('');
@@ -120,7 +120,11 @@ export default function EdgeEditorForm() {
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
 
-    const [existingEdges, setExistingEdges] = useState<{ outgoing: EdgeWithFilm[]; incoming: EdgeWithFilm[] }>({ outgoing: [], incoming: [] });
+    // Archi del film sorgente, legati all'id del film: se cambia sorgente non si mostrano quelli vecchi
+    const [edgesState, setExistingEdges] = useState<{ filmId: number; outgoing: EdgeWithFilm[]; incoming: EdgeWithFilm[] } | null>(null);
+    const existingEdges = edgesState && sourceFilm && edgesState.filmId === sourceFilm.id
+        ? edgesState
+        : { outgoing: [] as EdgeWithFilm[], incoming: [] as EdgeWithFilm[] };
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const labelCheck = validateEdgeLabel(edgeLabel);
 
@@ -149,19 +153,18 @@ export default function EdgeEditorForm() {
         return () => clearTimeout(timer);
     }, [targetQuery, targetFilm]);
 
-    // Fetch existing edges when source changes
-    useEffect(() => {
-        if (sourceFilm) {
-            fetchEdges(sourceFilm.id);
-        } else {
-            setExistingEdges({ outgoing: [], incoming: [] });
-        }
-    }, [sourceFilm]);
-
     const fetchEdges = async (id: number) => {
         const res = await getEdgesForFilm(id);
-        if (res.data) setExistingEdges(res.data);
+        if (res.data) setExistingEdges({ filmId: id, ...res.data });
     };
+
+    // Fetch existing edges when source changes
+    useEffect(() => {
+        // Caricamento dati da Server Action quando cambia il film sorgente (lo stato si aggiorna in modo asincrono)
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (sourceFilm) fetchEdges(sourceFilm.id);
+    }, [sourceFilm]);
+
 
     const handleCreateEdge = async () => {
         if (!sourceFilm || !targetFilm) {
@@ -208,7 +211,9 @@ export default function EdgeEditorForm() {
         const res = await deleteEditorialEdge(id);
         if (res.success) {
             setSuccess('Collegamento rimosso');
-            if (sourceFilm) fetchEdges(sourceFilm.id);
+            // Caricamento dati da Server Action quando cambia il film sorgente (lo stato si aggiorna in modo asincrono)
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (sourceFilm) fetchEdges(sourceFilm.id);
         } else {
             setError(res.error || 'Errore durante l\'eliminazione');
         }
@@ -262,7 +267,7 @@ export default function EdgeEditorForm() {
                             <select 
                                 id="edge-type"
                                 value={edgeType}
-                                onChange={(e) => setEdgeType(e.target.value as any)}
+                                onChange={(e) => setEdgeType(e.target.value as EdgeType)}
                                 className="w-full px-4 py-3 rounded-xl border-none ring-1 ring-black/10 bg-black/5 focus:ring-[var(--gold)] focus:outline-none"
                             >
                                 <option value="thematic">Tematica (Argomento affine)</option>

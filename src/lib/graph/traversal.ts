@@ -16,6 +16,13 @@ export interface FilmEdge {
     label: string;
 }
 
+/** Livello precedente della navigazione, per tornare indietro con "giù" */
+export interface NavStackEntry {
+    parent: number | null;
+    siblings: number[];
+    siblingIndex: number;
+}
+
 export interface NavContext {
     current: number;
     parent: number | null;
@@ -23,7 +30,7 @@ export interface NavContext {
     siblingIndex: number;
     children: number[];
     visible: Set<number>;
-    stack: any[];
+    stack: NavStackEntry[];
 }
 
 export function connectedTo(id: number, edges: FilmEdge[]): Set<number> {
@@ -56,7 +63,7 @@ export function buildNavContext(
     parent: number | null = null,
     siblings: number[] | null = null,
     sibIdx: number = 0,
-    stack: any[] = [],
+    stack: NavStackEntry[] = [],
     films: FilmNode[],
     edges: FilmEdge[]
 ): NavContext {

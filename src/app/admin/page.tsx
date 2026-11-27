@@ -9,7 +9,7 @@ export default async function AdminDashboard() {
     const profile = await getAdminProfile();
     const role = profile?.role || 'base';
 
-    const modules = [
+    const modules: { title: string; description: string; icon: typeof Newspaper; href: string; color: string; roles: string[]; status?: string }[] = [
         {
             title: 'Redazione',
             description: 'Gestisci articoli, bozze e pubblicazioni della sala stampa.',
@@ -76,7 +76,7 @@ export default async function AdminDashboard() {
                     <Link 
                         key={i} 
                         href={module.href}
-                        className={`group p-6 rounded-[28px] ring-1 ring-black/5 bg-white hover:shadow-2xl hover:shadow-black/5 transition-all duration-500 flex flex-col justify-between min-h-[190px] ${(module as any).status && (module as any).status !== 'Placeholder' ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`group p-6 rounded-[28px] ring-1 ring-black/5 bg-white hover:shadow-2xl hover:shadow-black/5 transition-all duration-500 flex flex-col justify-between min-h-[190px] ${module.status && module.status !== 'Placeholder' ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                         <div className="space-y-4">
                             <div className={`w-10 h-10 ${module.color} rounded-xl flex items-center justify-center`}>
@@ -85,9 +85,9 @@ export default async function AdminDashboard() {
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-xl font-medium">{module.title}</h3>
-                                    {(module as any).status && (
+                                    {module.status && (
                                         <span className="text-[7px] font-fragment uppercase tracking-widest bg-black/5 px-2 py-0.5 rounded-full text-black/40">
-                                            {(module as any).status}
+                                            {module.status}
                                         </span>
                                     )}
                                 </div>
@@ -95,7 +95,7 @@ export default async function AdminDashboard() {
                             </div>
                         </div>
                         
-                        {(!(module as any).status || (module as any).status === 'Placeholder') && (
+                        {(!module.status || module.status === 'Placeholder') && (
                             <div className="flex justify-end">
                                 <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center group-hover:translate-x-1 transition-transform">
                                     <ArrowRight size={14} />

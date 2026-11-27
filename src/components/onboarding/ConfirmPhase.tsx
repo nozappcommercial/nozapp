@@ -30,7 +30,7 @@ export default function ConfirmPhase({
   dragItem, dragOver, onDragStart, onDragEnter, onDragEnd, onDrop,
   filmGradient, pageTransition, setPhase,
 }: ConfirmPhaseProps) {
-  const pyramidReveal = useScrollReveal(0.15);
+  const { ref: pyramidRef, visible: pyramidVisible } = useScrollReveal(0.15);
   // Riserva selezionata: il prossimo clic su un pilastro lo sostituisce con questa
   const [selectedReserve, setSelectedReserve] = useState<OnboardingFilm | null>(null);
   const hasReserves = lovedFilms.length > MAX_PILLARS;
@@ -69,8 +69,8 @@ export default function ConfirmPhase({
 
       {/* ─── Sezione B — Piramide ─── */}
       <div
-        ref={pyramidReveal.ref}
-        className={`ob-conf-section ${pyramidReveal.visible ? 'visible' : ''}`}
+        ref={pyramidRef}
+        className={`ob-conf-section ${pyramidVisible ? 'visible' : ''}`}
       >
         <div className="ob-pyr-header">
           <div>

@@ -1,34 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /**
  * useIsMobile
  * -----------
- * Custom hook to detect if the current viewport is "mobile" based on a configurable breakpoint.
- * Uses matchMedia for better performance and consistency across browsers (Safari included).
- * 
- * @param breakpoint The pixel width threshold (defaults to 768px).
- * @returns boolean indicating if the viewport is below the threshold.
+ * Rileva se il viewport è "mobile" in base a un breakpoint configurabile, con matchMedia.
+ * Usa useSyncExternalStore: niente setState dentro un effect e valore sempre allineato.
+ *
+ * @param breakpoint Larghezza massima in px considerata mobile (default 768).
+ * @returns true/false nel browser, undefined durante il rendering lato server.
  */
-export function useIsMobile(breakpoint: number = 768) {
-  const [isMobile, setIsMobile] = useState<boolean | undefined>(undefined);
+export function useIsMobile(breakpoint: number = 768): boolean | undefined {
+  const query = `(max-width: ${breakpoint}px)`;
 
-  useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${breakpoint}px)`);
-    
-    // Initial check
-    setIsMobile(mql.matches);
-
-    // Listener with support for older Safari versions (using addListener/removeListener if needed, 
-    // but addEventListener is standard in modern ones)
-    const onChange = () => setIsMobile(mql.matches);
-    
-    // Modern API
+  const subscribe = useCallback((onChange: () => void) => {
+    const mql = window.matchMedia(query);
     mql.addEventListener('change', onChange);
-    
     return () => mql.removeEventListener('change', onChange);
-  }, [breakpoint]);
+  }, [query]);
 
-  return isMobile;
+  return useSyncExternalStore<boolean | undefined>(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => undefined
+  );
 }

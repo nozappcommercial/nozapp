@@ -16,21 +16,12 @@ export interface ExtendedLine extends THREE.Line {
 }
 
 export interface TweenTask {
-    obj: any;
+    /** Oggetto animato (materiale, scala…): proprietà numeriche lette e scritte per nome */
+    obj: Record<string, number>;
     prop: string;
     start: number;
     target: number;
     duration: number;
     delay: number;
     elapsed: number;
-}
-
-declare global {
-    namespace JSX {
-        interface IntrinsicElements {
-            // we don't need this if we use THREE directly, 
-            // but if we use @react-three/fiber we would.
-            // Keeping it for future-proofing or removing if unused.
-        }
-    }
 }

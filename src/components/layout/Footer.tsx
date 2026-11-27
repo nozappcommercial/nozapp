@@ -54,7 +54,7 @@ export default function Footer() {
                             <h2 className="text-3xl md:text-5xl font-light tracking-tight leading-none">
                                 NoZapp <em className="text-[var(--gold)] italic">Sphere</em>
                             </h2>
-                            <p className="font-fragment text-[9px] md:text-[10px] tracking-[0.3em] uppercase opacity-40">
+                            <p className="font-fragment text-[10px] md:text-[11px] tracking-[0.25em] uppercase text-white/60">
                                 Esplorazione visiva del cinema · Dal 1990 ad oggi
                             </p>
                         </div>
@@ -65,12 +65,15 @@ export default function Footer() {
 
                     {/* Navigation Links */}
                     <div className="lg:col-span-3 space-y-6 md:space-y-8">
-                        <h4 className="font-fragment text-[8px] md:text-[9px] uppercase tracking-[0.4em] opacity-30">Navigazione</h4>
-                        <nav className="flex flex-col gap-3 md:gap-4">
+                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.35em] text-white/55">Navigazione</h4>
+                        <nav className="flex flex-col gap-3 md:gap-4" aria-label="Navigazione del sito">
                             {footerLinks.map((link) => (
                                 <Link 
                                     key={link.name} 
                                     href={link.href}
+                                    // Niente prefetch: per chi non ha fatto login le pagine riservate
+                                    // rispondono con un redirect a /login (richieste inutili e abortite)
+                                    prefetch={false}
                                     className="text-xl md:text-3xl font-light hover:text-[var(--gold)] transition-colors inline-flex items-center gap-2 group"
                                 >
                                     {link.name}
@@ -84,7 +87,7 @@ export default function Footer() {
                         TODO (D3): riattivare il blocco "Seguici" (icone social) e il blocco "Newsletter"
                         (serve un form collegato a un servizio di invio) in questa colonna. */}
                     <div className="lg:col-span-4 space-y-6 md:space-y-8">
-                        <h4 className="font-fragment text-[8px] md:text-[9px] uppercase tracking-[0.4em] opacity-30">Informazioni</h4>
+                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.35em] text-white/55">Informazioni</h4>
                         <nav className="flex flex-col gap-3 md:gap-4" aria-label="Informazioni legali">
                             {legalLinks.map((link) => (
                                 <Link
@@ -101,14 +104,13 @@ export default function Footer() {
 
                 {/* Lower Footer */}
                 <div className="pt-8 md:pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6 text-center md:text-left">
-                    <div className="font-fragment text-[8px] md:text-[9px] uppercase tracking-[0.2em] opacity-30">
+                    {/* Contrasto leggibile sul fondo scuro (prima opacità 30% su testo da 8px).
+                        Privacy e Cookie sono già nella colonna "Informazioni": niente doppioni qui. */}
+                    <div className="font-fragment text-[10px] uppercase tracking-[0.2em] text-white/55">
                         © {new Date().getFullYear()} NoZapp. <br className="md:hidden" /> Tutti i diritti riservati.
                     </div>
-                    <div className="flex items-center gap-4 md:gap-8 font-fragment text-[8px] md:text-[9px] uppercase tracking-[0.2em] opacity-30">
-                        <Link href="/privacy" className="hover:opacity-100 transition-opacity">Privacy</Link>
-                        <Link href="/cookie" className="hover:opacity-100 transition-opacity">Cookie</Link>
-                        <span className="opacity-20 hidden md:inline">|</span>
-                        <span className="lowercase italic opacity-60">Handcrafted by Nozapp</span>
+                    <div className="font-fragment text-[10px] tracking-[0.15em] italic text-white/45">
+                        handcrafted by NoZapp
                     </div>
                 </div>
             </div>

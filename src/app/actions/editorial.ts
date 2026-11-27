@@ -8,6 +8,23 @@ import { createAdminClient } from '@/lib/supabase/admin';
 
 type WithAuthor = { author_id?: string | null; author?: { display_name: string | null } | null };
 
+/** Articolo nelle liste pubbliche (home, archivio) */
+export interface ArticleSummary extends WithAuthor {
+    id: string;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+    cover_image: string | null;
+    published_at: string | null;
+    expires_at?: string | null;
+}
+
+/** Articolo completo (pagina /redazione/[slug]) */
+export interface ArticleDetail extends ArticleSummary {
+    content: string;
+    status: 'draft' | 'published';
+}
+
 /**
  * Le policy RLS di `users` permettono a un utente di leggere solo la propria riga:
  * sul sito la join `author:users(display_name)` arriva vuota e la firma ricadeva su
@@ -176,7 +193,7 @@ export async function getArticleById(id: string) {
     return data;
 }
 
-export async function getPublishedArticles() {
+export async function getPublishedArticles(): Promise<ArticleSummary[]> {
     const supabase = await createClient();
     const now = new Date().toISOString();
     
@@ -196,10 +213,10 @@ export async function getPublishedArticles() {
         return [];
     }
 
-    return attachAuthorNames((data || []) as unknown as WithAuthor[]) as any;
+    return attachAuthorNames((data || []) as unknown as ArticleSummary[]);
 }
 
-export async function getArticleBySlug(slug: string) {
+export async function getArticleBySlug(slug: string): Promise<ArticleDetail | null> {
     const supabase = await createClient();
     const now = new Date().toISOString();
 
@@ -240,14 +257,14 @@ export async function getArticleBySlug(slug: string) {
         return null;
     }
 
-    const [withAuthor] = await attachAuthorNames([data as unknown as WithAuthor]);
-    return withAuthor as any;
+    const [withAuthor] = await attachAuthorNames([data as unknown as ArticleDetail]);
+    return withAuthor;
 }
 
 /**
  * Fetch non-scheduled articles for the archive (includes expired)
  */
-export async function getArchivedArticles() {
+export async function getArchivedArticles(): Promise<ArticleSummary[]> {
     const supabase = await createClient();
     const now = new Date().toISOString();
     
@@ -266,5 +283,5 @@ export async function getArchivedArticles() {
         return [];
     }
 
-    return attachAuthorNames((data || []) as unknown as WithAuthor[]) as any;
+    return attachAuthorNames((data || []) as unknown as ArticleSummary[]);
 }

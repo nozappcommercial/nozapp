@@ -61,12 +61,12 @@ export default async function Home() {
 
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">
-      <section id="sfera" className="relative w-full h-[100vh] overflow-hidden">
+      <section id="sfera" className="relative w-full h-[100vh] overflow-clip">
         <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} />
       </section>
       {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
       <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
-        <EditorialSection articles={articles as any} />
+        <EditorialSection articles={articles} />
         <NowShowingCarousel movies={carouselMovies} />
       </div>
       <Footer />

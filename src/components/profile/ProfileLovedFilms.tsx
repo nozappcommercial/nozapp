@@ -26,9 +26,6 @@ export default function ProfileLovedFilms({ films }: ProfileLovedFilmsProps) {
     const startXRef = useRef(0);
     const scrollLeftRef = useRef(0);
 
-    // Don't render anything if no loved films
-    if (films.length === 0) return null;
-
     // ─── DRAG-TO-SCROLL (desktop) ────────────────────────────────
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
         const el = carouselRef.current;
@@ -52,6 +49,10 @@ export default function ProfileLovedFilms({ films }: ProfileLovedFilmsProps) {
         isDraggingRef.current = false;
         if (carouselRef.current) carouselRef.current.style.cursor = 'grab';
     }, []);
+
+    // Nessun film amato: niente sezione. Il return è dopo gli hook, che devono essere
+    // chiamati sempre nello stesso ordine (prima erano condizionali → errore di React)
+    if (films.length === 0) return null;
 
     return (
         <>

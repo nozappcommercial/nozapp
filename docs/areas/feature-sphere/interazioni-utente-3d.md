@@ -2,7 +2,7 @@
 titolo: "Interazioni Utente 3D"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 27-11-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -39,6 +39,10 @@ Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma son
 - L'etichetta è posizionata **sopra il cerchio del nodo** (raggio a schermo calcolato proiettando il bordo dell'alone lungo l'asse "su" della camera) e viene **mantenuta dentro il viewport** (clamp orizzontale e verticale, utile su mobile).
 - Testo 11 px (12 px se attiva), fondo quasi opaco e bordo più marcato; opacità di riposo 0.6.
 - Con il modale profilo aperto le etichette sono nascoste (`hideLabels` → classe `labels-hidden`).
+- **Indici, non id (27-11-2026):** `updateLabels(hov, sel)` riceve indici dei nodi, come `navContext` e gli archi. Prima confrontava `f.id` (id del film nel DB) con l'indice, quindi l'evidenziazione al passaggio del mouse e dei collegamenti del nodo selezionato non funzionava.
+- **Sovrapposizioni:** le etichette vengono ordinate per priorità (selezionata, sotto il mouse, poi la più vicina alla camera) e quelle che si sovrappongono a una già posizionata vengono nascoste. Sono nascoste anche le etichette di nodi fuori schermo, quelle che entrerebbero nell'header della sfera (84px) e, con il pannello film aperto, quelle sotto il pannello (desktop) o tutte (mobile).
+- **Autorotazione:** si ferma quando il mouse è su un nodo (`hoveredId === null`; prima `!hoveredId` ignorava il nodo con indice 0) ed è disattivata con "riduci movimento" del sistema.
+- **Contenitore:** `.main-sphere-wrapper` e la sezione `#sfera` usano `overflow: clip`. Con `hidden` il pannello nascosto (traslato di 120vh) rendeva il contenitore scrollabile e il focus sui pulsanti dei gusci lo faceva scorrere, tagliando l'header.
 
 ### Componenti overlay
 **Percorso:** `src/components/sphere/`

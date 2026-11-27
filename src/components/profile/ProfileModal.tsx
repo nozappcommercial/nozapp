@@ -100,11 +100,17 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
         return `Membro da ${months[d.getMonth()]} ${d.getFullYear()}`;
     };
 
-    const getInitials = (email: string): string => {
-        const name = email.split('@')[0];
-        const parts = name.split(/[._-]/);
+    /** Iniziali dal nome utente; l'email si usa solo se il nome manca */
+    const getInitials = (displayName: string | null, email: string): string => {
+        const name = (displayName || '').trim();
+        if (name) {
+            const words = name.split(/\s+/).filter(Boolean);
+            return (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+        }
+        const local = email.split('@')[0];
+        const parts = local.split(/[._-]/).filter(Boolean);
         if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-        return name.slice(0, 2).toUpperCase();
+        return local.slice(0, 2).toUpperCase();
     };
 
     const confirmLogout = async () => {
@@ -139,7 +145,7 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
         setData(prev => prev ? { ...prev, streamingServices: services } : prev);
     }, []);
 
-    const handleDragEnd = (e: any, info: PanInfo) => {
+    const handleDragEnd = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
         if (info.offset.y > 100 || info.velocity.y > 500) {
             // Animate out then close
             controls.start({ y: '100%', transition: { ease: 'easeIn', duration: 0.2 } })
@@ -219,8 +225,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                             onPointerDown={(e) => dragControls.start(e)}
                             style={{ touchAction: 'none', cursor: 'grab' }}
                         >
-                            <div className="prf-avatar">{getInitials(data.email)}</div>
+                            <div className="prf-avatar" aria-hidden="true">{getInitials(data.displayName, data.email)}</div>
                             <div className="prf-id-info">
+                                {data.displayName && <div className="prf-id-name">{data.displayName}</div>}
                                 <div className="prf-id-email">{data.email}</div>
                                 <div className="prf-id-since">{formatMemberSince(data.memberSince)}</div>
                             </div>
@@ -249,12 +256,12 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                     <div className="prf-stat">
                                         <div className="prf-stat-num">{data.sphereStats.affinita}</div>
                                         <div className="prf-stat-label">Affinità</div>
-                                        <div className="prf-stat-desc">Shell 1</div>
+                                        <div className="prf-stat-desc">Guscio 1</div>
                                     </div>
                                     <div className="prf-stat">
                                         <div className="prf-stat-num">{data.sphereStats.scoperta}</div>
                                         <div className="prf-stat-label">Scoperta</div>
-                                        <div className="prf-stat-desc">Shell 2</div>
+                                        <div className="prf-stat-desc">Guscio 2</div>
                                     </div>
                                 </div>
 
@@ -271,12 +278,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                 <div className="prf-section prf-anim-2">
                                     <div className="prf-section-label">Dati Personali</div>
                                 </div>
-                                <div className="prf-demo-form prf-anim-2" style={{ 
-                                    background: 'rgba(0,0,0,0.02)', padding: '20px', borderRadius: '20px', 
-                                    display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' 
-                                }}>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label htmlFor="prf-birth-date" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Data di Nascita</label>
+                                <div className="prf-demo-form prf-anim-2">
+                                    <div className="prf-demo-field">
+                                        <label htmlFor="prf-birth-date" className="prf-demo-label">Data di Nascita</label>
                                         <input 
                                             id="prf-birth-date"
                                             type="date" 
@@ -293,8 +297,8 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                             }}
                                         />
                                     </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label htmlFor="prf-gender" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Genere</label>
+                                    <div className="prf-demo-field">
+                                        <label htmlFor="prf-gender" className="prf-demo-label">Genere</label>
                                         <select 
                                             id="prf-gender"
                                             value={data.gender || 'Non specificato'} 
@@ -315,8 +319,8 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                                             ))}
                                         </select>
                                     </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label htmlFor="prf-country" style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.4 }}>Stato</label>
+                                    <div className="prf-demo-field">
+                                        <label htmlFor="prf-country" className="prf-demo-label">Stato</label>
                                         <select 
                                             id="prf-country"
                                             value={data.country || ''} 

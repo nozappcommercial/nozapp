@@ -58,7 +58,7 @@ export async function getDashboardAnalytics(): Promise<DashboardStats> {
     const articleMap = new Map<string, { title: string, count: number }>();
     recentClicks?.forEach(c => {
         const id = c.article_id;
-        const current = articleMap.get(id) || { title: (c.articles as any)?.title || 'Sconosciuto', count: 0 };
+        const current = articleMap.get(id) || { title: (c.articles as { title?: string } | null)?.title || 'Sconosciuto', count: 0 };
         articleMap.set(id, { ...current, count: current.count + 1 });
     });
 

@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { Save, X, Loader2, Calendar, Link as LinkIcon, Type, Clapperboard, Image as ImageIcon, Trash2, Tag } from 'lucide-react';
 import { upsertCinemaMovie, deleteCinemaMovie, CinemaMovieFormData } from '@/app/actions/cinema';
 import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
+import type { Database } from '@/types/supabase';
+import { getErrorMessage } from '@/lib/utils';
 
 interface CinemaFormProps {
-    initialData?: any;
+    initialData?: Partial<Database['public']['Tables']['cinema_movies']['Row']>;
     isEditing?: boolean;
 }
 
@@ -17,7 +19,8 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
     const [isDeleting, setIsDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const [formData, setFormData] = useState({
+    // Inizializzazione lazy: Date.now() calcolato una sola volta, non a ogni render
+    const [formData, setFormData] = useState(() => ({
         id: initialData?.id,
         title: initialData?.title || '',
         director: initialData?.director || '',
@@ -25,7 +28,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
         poster_url: initialData?.poster_url || '',
         themes: initialData?.themes?.join(', ') || '',
         expires_at: initialData?.expires_at ? new Date(initialData.expires_at).toISOString().slice(0, 16) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // Default 30 days
-    });
+    }));
 
     const [posterLoadError, setPosterLoadError] = useState(false);
     const posterCheck = checkImageUrl(formData.poster_url, 'cinema');
@@ -61,8 +64,8 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
 
             router.push('/admin/cinema');
             router.refresh();
-        } catch (err: any) {
-            setError(err.message || 'Errore durante il salvataggio');
+        } catch (err: unknown) {
+            setError(getErrorMessage(err) || 'Errore durante il salvataggio');
             setIsLoading(false);
         }
     };
@@ -70,13 +73,14 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
     const handleDelete = async () => {
         if (!window.confirm('Sei sicuro di voler rimuovere questo film?')) return;
         
+        if (!formData.id) return;
         setIsDeleting(true);
         try {
             await deleteCinemaMovie(formData.id);
             router.push('/admin/cinema');
             router.refresh();
-        } catch (err: any) {
-            setError(err.message || 'Errore durante l\'eliminazione');
+        } catch (err: unknown) {
+            setError(getErrorMessage(err) || 'Errore durante l\'eliminazione');
             setIsDeleting(false);
         }
     };

@@ -36,7 +36,7 @@ export default async function ArchivioPage() {
             <header className="pt-12 pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">
                 <Link 
                     href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
                     ⇠ Torna alla Sfera
                 </Link>
@@ -47,7 +47,7 @@ export default async function ArchivioPage() {
                         <span className="font-fragment text-[10px] uppercase tracking-[0.3em]">Memoria Storica</span>
                     </div>
                     <h1 className="text-7xl md:text-9xl font-light leading-[0.8] tracking-tighter">
-                        L'<em className="italic text-[var(--gold)]">Archivio</em>
+                        L’<em className="italic text-[var(--gold)]">Archivio</em>
                     </h1>
                     <p className="text-2xl md:text-3xl font-light opacity-60 max-w-2xl leading-relaxed">
                         Tutti i contenuti pubblicati dalla redazione NoZapp, ordinati per tempo e visione. Una biblioteca digitale del cinema.
@@ -59,7 +59,7 @@ export default async function ArchivioPage() {
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto pb-32 min-h-[50vh]">
                 {articles.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-24">
-                        {articles.map((article: any, index: number) => {
+                        {articles.map((article, index) => {
                             const isExpired = article.expires_at && new Date(article.expires_at) < new Date();
                             const cover = safeImageSrc(article.cover_image, 'article');
                             
@@ -95,7 +95,7 @@ export default async function ArchivioPage() {
                                     </div>
                                     
                                     <div className="space-y-4">
-                                        <div className="flex items-center gap-4 font-fragment text-[9px] uppercase tracking-[0.2em] opacity-40">
+                                        <div className="flex items-center gap-4 font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">
                                             <span>{article.published_at ? formatDate(article.published_at) : ''}</span>
                                             <span className="h-px w-8 bg-black/10" />
                                             <span>{getAuthorName(article.author)}</span>
@@ -119,7 +119,7 @@ export default async function ArchivioPage() {
                     </div>
                 ) : (
                     <div className="py-20 text-center border-t border-black/5 opacity-40">
-                        <p className="font-fragment text-sm uppercase tracking-widest">L'archivio è attualmente vuoto.</p>
+                        <p className="font-fragment text-sm uppercase tracking-widest">L’archivio è attualmente vuoto.</p>
                     </div>
                 )}
             </section>

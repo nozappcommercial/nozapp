@@ -2,7 +2,7 @@
 titolo: "Scripts e Configurazione"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 27-11-2026
 agente: relatore
 macroarea: sviluppo-strumenti
 ---
@@ -81,7 +81,7 @@ Non esiste uno script dedicato: si usa l'endpoint `POST /api/onboarding/reset` d
 
 ### Configurazione Progetto
 - **Script npm** (`package.json`): `dev` (con `--max-old-space-size=8192` e host `0.0.0.0` per test da rete locale), `build`, `start`, `lint` (`eslint .`: `next lint` non esiste più in Next 16), `test` (Vitest, test in `src/**/*.test.ts`).
-- **ESLint**: configurazione flat in `eslint.config.mjs` (`eslint-config-next` core-web-vitals + typescript; ignorati `sandbox/` e `utility/`). Il vecchio `.eslintrc.json` non è più letto da ESLint 9. Al 26-11-2026 restano ~100 errori preesistenti (soprattutto `no-explicit-any`). Prettier non è configurato.
+- **ESLint**: configurazione flat in `eslint.config.mjs` (`eslint-config-next` core-web-vitals + typescript; ignorati `sandbox/` e `utility/`). Il vecchio `.eslintrc.json` non è più letto da ESLint 9. Dal 27-11-2026 nessun errore (restano ~40 avvisi: variabili inutilizzate, dipendenze degli effect, `<img>`); i tipi `any` sono stati sostituiti con tipi reali e gli errori nei blocchi catch passano da `getErrorMessage()` (`src/lib/utils.ts`). Prettier non è configurato.
 - **Vitest**: `vitest.config.mts` con l'alias `@` → `src` (come in `tsconfig.json`).
 - **`next.config.mjs`**: `allowedDevOrigins` con IP della LAN, `remotePatterns` per le immagini (`images.unsplash.com`, `a.ltrbxd.com`, `image.tmdb.org/t/p/**`, Supabase Storage ricavato da `NEXT_PUBLIC_SUPABASE_URL`), header di sicurezza (CSP, HSTS, X-Frame-Options). Gli host immagini sono replicati in `src/lib/image-hosts.ts` per la validazione dei form.
 

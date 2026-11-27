@@ -209,10 +209,10 @@ Legenda: `[x]` risolto nel codice · `[~]` risolto ma richiede un'azione manuale
 - [ ] Cambio della password admin condivisa in chat: a cura dell'utente.
 
 ### P3
-- [ ] Body text del Manifesto piccolo.
+- [x] Body text del Manifesto piccolo — `src/app/manifesto/page.tsx` (27-11).
 - [x] "Stato" a "Italia" di default nel profilo — `ProfileModal.tsx`.
-- [ ] Avatar con iniziali dell'email.
-- [ ] Richieste `/login` abortite (prefetch).
+- [x] Avatar con iniziali dell'email — `ProfileModal.tsx`, `profile_actions.ts` (27-11).
+- [x] Richieste `/login` abortite — `_vercel` escluso dal proxy, `prefetch={false}` sui link a pagine riservate (`Footer.tsx`, Manifesto, Contatti) (27-11).
 
 ### Onboarding
 - [x] Servizi streaming non allineati, logo Sky "Now" — `src/lib/streaming-services.ts`, `OnboardingFlow.tsx`, `ProfileStreaming.tsx`, `profile_actions.ts`.
@@ -235,3 +235,15 @@ Legenda: `[x]` risolto nel codice · `[~]` risolto ma richiede un'azione manuale
 - [ ] Titolo duplicato dell'articolo su Wes Anderson: da correggere a mano dalla redazione.
 - [x] Editor: slug, prefisso URL, anteprima cover e Markdown — `ArticleForm.tsx`.
 - [x] Panoramica degli archi — `GraphOverview.tsx`, `admin/collegamenti/page.tsx`.
+
+### Revisione UI del 27-11-2026 (navigata in locale da utente loggato)
+- [x] Etichette della sfera: id/indice confusi, sovrapposizioni, nodi fuori schermo, header e pannello — `useSphereEngine.ts`.
+- [x] Autorotazione che non si fermava sul primo nodo; "riduci movimento" ignorato — `useSphereEngine.ts`, `globals.css`, `ScrollReveal.tsx`.
+- [x] Contenitore della sfera che scorreva al clic sui gusci (header tagliato) — `sphere.css`, `SemanticSphere.tsx`, `sphere/page.tsx`.
+- [x] Pannello film su mobile: linea di strappo sopra i pulsanti, etichette che spuntavano — `sphere.css`, `useSphereEngine.ts`.
+- [x] Articoli senza stile Markdown e in un font diverso dai titoli — `@tailwindcss/typography`, `tailwind.config.ts`, `redazione/[slug]/page.tsx`.
+- [x] Pagina 404 predefinita in inglese — `src/app/not-found.tsx`.
+- [x] Registrazione tagliata su schermi bassi, logo con riquadro bianco — `(auth)/login/page.tsx`.
+- [x] Contrasto di footer, stato vuoto del cinema, link di ritorno; link Privacy/Cookie doppi — `Footer.tsx`, `NowShowingCarousel.tsx`, pagine istituzionali.
+- [x] Profilo: blocco "Dati personali" fuori margine, menu senza freccia, "Shell 1/2" — `ProfileModal.tsx`, `profile.css`.
+- [ ] Pannello admin e onboarding non navigati (vedi `docs/session-current.md`).

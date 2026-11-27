@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import tailwindAnimate from "tailwindcss-animate";
+import typography from "@tailwindcss/typography";
 
 const config: Config = {
 	darkMode: ["class"],
@@ -10,6 +12,8 @@ const config: Config = {
 	theme: {
 		extend: {
 			fontFamily: {
+				// font-serif = font editoriale del brand (prima ricadeva su Georgia/Times)
+				serif: ['var(--font-cormorant)', 'Georgia', 'serif'],
 				cormorant: ['var(--font-cormorant)', 'Georgia', 'serif'],
 				fragment: ['var(--font-fragment-mono)', 'monospace'],
 				playfair: ['var(--font-playfair)', 'Georgia', 'serif'],
@@ -63,6 +67,6 @@ const config: Config = {
 			}
 		}
 	},
-	plugins: [require("tailwindcss-animate")],
+	plugins: [tailwindAnimate, typography],
 };
 export default config;

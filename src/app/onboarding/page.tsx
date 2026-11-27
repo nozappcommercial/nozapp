@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { createClient } from "@/lib/supabase/server";
 import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
+import { getErrorMessage } from '@/lib/utils';
 
 export interface OnboardingFilm {
     id: number;
@@ -19,17 +20,17 @@ export default async function OnboardingPage() {
     const supabase = await createClient();
 
     // Helper for network retries (e.g., UND_ERR_CONNECT_TIMEOUT)
-    const fetchWithRetry = async <T,>(operation: () => Promise<{ data: T | null, error: any }>, retries = 3, delayMs = 1500) => {
+    const fetchWithRetry = async <T,>(operation: () => Promise<{ data: T | null, error: { message?: string; code?: string } | null }>, retries = 3, delayMs = 1500) => {
         for (let i = 0; i < retries; i++) {
             try {
                 return await operation();
-            } catch (error: any) {
-                console.warn(`[Supabase Network] Onboarding fetch failed (attempt ${i + 1}/${retries}), retrying...`, error.message || error);
+            } catch (error: unknown) {
+                console.warn(`[Supabase Network] Onboarding fetch failed (attempt ${i + 1}/${retries}), retrying...`, getErrorMessage(error) || error);
                 if (i === retries - 1) throw error;
                 await new Promise(resolve => setTimeout(resolve, delayMs));
             }
         }
-        return { data: null, error: new Error("Unreachable") };
+        return { data: null, error: { message: "Unreachable" } };
     };
 
     // Fetch probe films ordered by group
@@ -58,7 +59,11 @@ export default async function OnboardingPage() {
     }
 
     // Convert to typed array
-    const typedFilms: OnboardingFilm[] = (films as any[]).map((f: any) => ({
+    type ProbeRow = {
+        id: number; title: string; year: number | null; director: string | null; poster_url: string | null;
+        color_primary: string | null; color_accent: string | null; mood: string | null; onboarding_group: number | null;
+    };
+    const typedFilms: OnboardingFilm[] = ((films || []) as ProbeRow[]).map((f) => ({
         id: f.id,
         title: f.title,
         year: f.year || 0,

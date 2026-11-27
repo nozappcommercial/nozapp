@@ -7,14 +7,16 @@ import remarkGfm from 'remark-gfm';
 import { Save, X, Loader2, Link as LinkIcon, Type, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { upsertArticle, deleteArticle } from '@/app/actions/editorial';
 import { slugify } from '@/lib/slug';
+import type { Database } from '@/types/supabase';
 import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
+import { getErrorMessage } from '@/lib/utils';
 
 type EditorView = 'write' | 'preview' | 'split';
 
 const noopSubscribe = () => () => {};
 
 interface ArticleFormProps {
-    initialData?: any;
+    initialData?: Partial<Database['public']['Tables']['articles']['Row']>;
     isEditing?: boolean;
 }
 
@@ -84,11 +86,12 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                 ...formData,
                 published_at: new Date(formData.published_at).toISOString(),
                 expires_at: formData.expires_at ? new Date(formData.expires_at).toISOString() : null,
-            } as any);
+                status: formData.status as 'draft' | 'published',
+            });
             router.push('/admin/redazione');
             router.refresh();
-        } catch (err: any) {
-            setError(err.message || 'Errore durante il salvataggio');
+        } catch (err: unknown) {
+            setError(getErrorMessage(err) || 'Errore durante il salvataggio');
             setIsLoading(false);
         }
     };
@@ -96,13 +99,14 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
     const handleDelete = async () => {
         if (!window.confirm('Sei sicuro di voler eliminare questo articolo?')) return;
 
+        if (!formData.id) return;
         setIsDeleting(true);
         try {
             await deleteArticle(formData.id);
             router.push('/admin/redazione');
             router.refresh();
-        } catch (err: any) {
-            setError(err.message || 'Errore durante l\'eliminazione');
+        } catch (err: unknown) {
+            setError(getErrorMessage(err) || 'Errore durante l\'eliminazione');
             setIsDeleting(false);
         }
     };
@@ -135,7 +139,7 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                     {/* Title */}
                     <div className="space-y-2">
                         <label htmlFor="article-title" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
-                            <Type size={12} /> Titolo dell'Articolo
+                            <Type size={12} /> Titolo dell’Articolo
                         </label>
                         <input
                             id="article-title"

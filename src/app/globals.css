@@ -73,3 +73,21 @@
     --chart-5: 340 75% 55%;
   }
 }
+/* ─── Riduci movimento ──────────────────────────────────────────────
+   Rispetta l'impostazione di sistema "riduci movimento": niente splash animato,
+   animazioni e transizioni CSS ridotte al minimo, scroll non animato.
+   (La sfera smette di ruotare da sola: vedi useSphereEngine; ScrollReveal mostra subito i contenuti.) */
+@media (prefers-reduced-motion: reduce) {
+  #nz-loader {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

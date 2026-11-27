@@ -18,8 +18,9 @@ export default function ManifestoPage() {
             {/* Full viewport Hero section */}
             <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 py-12 md:py-16 max-w-7xl mx-auto">
                 <Link 
-                    href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    href="/sphere"
+                    prefetch={false} 
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                     Torna alla Sfera
@@ -38,7 +39,7 @@ export default function ManifestoPage() {
                     </ScrollReveal>
                 </div>
 
-                <div className="flex justify-start animate-bounce opacity-20">
+                <div className="flex justify-start motion-safe:animate-bounce opacity-50">
                     <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Il perché della Sfera ⇢</span>
                 </div>
             </section>
@@ -48,21 +49,21 @@ export default function ManifestoPage() {
                     <div className="w-px h-32 bg-gradient-to-t from-[var(--gold)] to-transparent" />
                 </div>
 
-                <ScrollReveal delay={0.4} y={60} className="prose prose-2xl prose-stone max-w-none space-y-12">
+                <ScrollReveal delay={0.4} y={60} className="max-w-none space-y-12">
                     <p className="text-3xl md:text-5xl font-light leading-snug text-[#1a1a1a]/80 first-letter:text-7xl first-letter:font-serif first-letter:mr-3 first-letter:float-left">
-                        NoZapp nasce dal desiderio di rallentare. In un'epoca di consumo frenetico e visioni distratte, noi scegliamo la profondità.
+                        NoZapp nasce dal desiderio di rallentare. In un’epoca di consumo frenetico e visioni distratte, noi scegliamo la profondità.
                     </p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16 pt-12">
                         <div className="space-y-6">
-                            <h3 className="text-2xl font-fragment uppercase tracking-widest text-[var(--gold)]">Visione Curata</h3>
-                            <p className="text-xl leading-relaxed text-[#1a1a1a]/60">
+                            <h3 className="text-lg md:text-2xl font-fragment uppercase tracking-[0.15em] md:tracking-widest text-[var(--gold)]">Visione Curata</h3>
+                            <p className="text-xl md:text-2xl leading-relaxed text-[#1a1a1a]/75">
                                 Non siamo un catalogo, siamo una selezione. Ogni film, ogni articolo, ogni nodo della nostra sfera è scelto per il suo valore estetico, storico e concettuale. Crediamo che la qualità della visione definisca la qualità del pensiero.
                             </p>
                         </div>
                         <div className="space-y-6">
-                            <h3 className="text-2xl font-fragment uppercase tracking-widest text-[var(--gold)]">Silenzio Digitale</h3>
-                            <p className="text-xl leading-relaxed text-[#1a1a1a]/60">
+                            <h3 className="text-lg md:text-2xl font-fragment uppercase tracking-[0.15em] md:tracking-widest text-[var(--gold)]">Silenzio Digitale</h3>
+                            <p className="text-xl md:text-2xl leading-relaxed text-[#1a1a1a]/75">
                                 NoZapp è uno spazio privo di rumore. Niente algoritmi di raccomandazione invasivi, niente pubblicità, niente notifiche. Solo tu, la sfera e la bellezza del cinema. Un ecosistema progettato per la contemplazione.
                             </p>
                         </div>
@@ -70,16 +71,16 @@ export default function ManifestoPage() {
 
                     <div className="bg-black/5 p-12 md:p-20 rounded-sm border border-black/5 mt-20 italic">
                         <blockquote className="text-2xl md:text-4xl text-center font-light leading-relaxed">
-                            "Il cinema è uno specchio di realtà, ma anche un portale verso l'invisibile. Noi costruiamo la chiave."
+                            “Il cinema è uno specchio di realtà, ma anche un portale verso l’invisibile. Noi costruiamo la chiave.”
                         </blockquote>
                     </div>
 
                     <div className="pt-20 space-y-8">
-                        <h2 className="text-4xl font-light">L'Idea Dietro la Sfera</h2>
-                        <p className="text-xl md:text-2xl leading-relaxed text-[#1a1a1a]/70">
+                        <h2 className="text-4xl font-light">L’Idea Dietro la Sfera</h2>
+                        <p className="text-2xl md:text-3xl font-light leading-relaxed text-[#1a1a1a]/80">
                             La nostra tecnologia di navigazione semantica non è solo un esercizio di design. È un modo per visualizzare le connessioni invisibili tra le opere. Generi, temi, epoche e sguardi si intrecciano in una costellazione che invita alla scoperta casuale e alla ricerca colta.
                         </p>
-                        <p className="text-xl md:text-2xl leading-relaxed text-[#1a1a1a]/70">
+                        <p className="text-2xl md:text-3xl font-light leading-relaxed text-[#1a1a1a]/80">
                             NoZapp è, in definitiva, un atto di resistenza culturale. Un ritorno a un web più lento, più bello e più umano.
                         </p>
                     </div>

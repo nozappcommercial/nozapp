@@ -51,7 +51,7 @@ export async function generateAdminOTP() {
         });
 
         return { success: true, message: 'Codice inviato via Email' };
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error('[ADMIN MFA] Unexpected error in generateAdminOTP:', e);
         return { success: false, error: 'Errore imprevisto durante l\'invio.' };
     }
@@ -144,7 +144,7 @@ export async function verifyAdminOTP(code: string) {
         });
 
         return { success: true };
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error('[ADMIN MFA] Unexpected error in verifyAdminOTP:', e);
         return { success: false, error: 'Errore imprevisto durante la verifica.' };
     }

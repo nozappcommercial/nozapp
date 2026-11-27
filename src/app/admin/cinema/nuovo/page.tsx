@@ -10,7 +10,7 @@ export default function NewCinemaMoviePage() {
                     <Clapperboard size={12} /> Nuova Programmazione
                 </div>
                 <h2 className="text-4xl md:text-5xl font-light tracking-tight">Aggiungi <span className="italic font-serif">Film</span></h2>
-                <p className="text-black/40 max-w-md">Inserisci i dettagli del film che vuoi mostrare nel carosello pubblico "Ora al Cinema".</p>
+                <p className="text-black/40 max-w-md">Inserisci i dettagli del film che vuoi mostrare nel carosello pubblico “Ora al Cinema”.</p>
             </header>
 
             <CinemaForm />

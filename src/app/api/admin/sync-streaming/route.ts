@@ -62,12 +62,12 @@ export async function GET(req: Request) {
 
       const result = await response.json();
       
-      let providersMap = new Map<string, any>();
+      const providersMap = new Map<string, { name: string; type: string; price?: string; link: string }>();
 
       // Extract streaming info for Italy ('it').
       // We check the first match that roughly matches the year.
       if (result && result.length > 0) {
-        const bestMatch = result.find((item: any) => Math.abs(item.releaseYear - parseInt(movie.year)) <= 2) || result[0];
+        const bestMatch = result.find((item: { releaseYear?: number }) => Math.abs((item.releaseYear || 0) - Number(movie.year)) <= 2) || result[0];
         
         if (bestMatch && bestMatch.streamingOptions && bestMatch.streamingOptions.it) {
             const itProviders = bestMatch.streamingOptions.it;

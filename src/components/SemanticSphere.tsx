@@ -24,7 +24,22 @@ export interface FilmNode {
     poster?: string[];
     poster_url?: string | null;
     interaction?: 'seen' | 'liked' | 'ignored';
-    streaming_providers?: any[] | null;
+    streaming_providers?: StreamingProvider[] | null;
+}
+
+/** Piattaforma restituita da /api/admin/sync-streaming (films.streaming_providers) */
+export interface StreamingProvider {
+    name: string;
+    type: 'subscription' | 'rent' | 'buy' | 'free' | 'addon' | string;
+    price?: string;
+    link: string;
+}
+
+/** Collegamento mostrato nel pannello film */
+export interface SelectedEdge {
+    id: string;
+    type: string;
+    film: FilmNode;
 }
 
 export interface FilmEdge {
@@ -42,6 +57,12 @@ interface SemanticSphereProps {
     hideLabels?: boolean;
 }
 
+function interactionsFromFiles(files: FilmNode[]): Record<number, InteractionType | undefined> {
+    const map: Record<number, InteractionType | undefined> = {};
+    files.forEach(f => { if (f.interaction) map[f.id] = f.interaction; });
+    return map;
+}
+
 const EMPTY_SHELL_MESSAGES: Record<ShellLevel, { title: string; text: string }> = {
     0: { title: 'Pilastri', text: 'Nessun pilastro ancora: completa l’onboarding per scegliere i film che ami.' },
     1: { title: 'Affinità', text: 'Nessun film in Affinità: segna altri film che ti piacciono o aggiorna i tuoi pilastri dal profilo.' },
@@ -52,11 +73,11 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
     // UI State
     const [selectedFilm, setSelectedFilm] = useState<FilmNode | null>(null);
     const [lastFilm, setLastFilm] = useState<FilmNode | null>(null);
-    const [selectedEdges, setSelectedEdges] = useState<any[]>([]);
+    const [selectedEdges, setSelectedEdges] = useState<SelectedEdge[]>([]);
     const [panelMinimized, setPanelMinimized] = useState(false);
     
     // Feedback state (Seen, Liked, Ignored)
-    const [nodeInteractions, setNodeInteractions] = useState<Record<number, InteractionType | undefined>>({});
+    const [nodeInteractions, setNodeInteractions] = useState<Record<number, InteractionType | undefined>>(() => interactionsFromFiles(files));
 
     // Navigation State
     const [activeShell, setActiveShell] = useState<ShellLevel>(0);
@@ -73,19 +94,16 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
     const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
     const titleRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-    // Keep track of the last selected film to allow CSS exit animations
-    useEffect(() => {
-        if (selectedFilm) setLastFilm(selectedFilm);
-    }, [selectedFilm]);
+    // Ultimo film selezionato, tenuto anche dopo la chiusura per l'animazione di uscita.
+    // Stato derivato aggiornato durante il render (pattern React), non in un effect.
+    if (selectedFilm && selectedFilm !== lastFilm) setLastFilm(selectedFilm);
 
-    // Sync interactions from props
-    useEffect(() => {
-        const initialMap: Record<number, InteractionType | undefined> = {};
-        files.forEach(f => {
-            if (f.interaction) initialMap[f.id] = f.interaction;
-        });
-        setNodeInteractions(initialMap);
-    }, [files]);
+    // Interazioni riallineate quando arrivano nuovi dati dal server
+    const [interactionsSource, setInteractionsSource] = useState(files);
+    if (files !== interactionsSource) {
+        setInteractionsSource(files);
+        setNodeInteractions(interactionsFromFiles(files));
+    }
 
     // Global Header visibility toggle & Body Scroll Lock
     useEffect(() => {
@@ -150,7 +168,7 @@ export default function SemanticSphere({ files = [], edges = [], userSubscriptio
     });
 
     return (
-        <div id="sphere-canvas-container" className="main-sphere-wrapper" style={{ overflow: 'hidden', height: '100%', width: '100%', position: 'absolute', top: 0, left: 0, background: 'radial-gradient(ellipse 80% 70% at 50% 50%, #faf7f2 0%, #f0ebe0 30%, #e4ddd0 55%, #d8cfc0 75%, #ccc2b0 100%)' }}>
+        <div id="sphere-canvas-container" className="main-sphere-wrapper" style={{ overflow: 'clip', height: '100%', width: '100%', position: 'absolute', top: 0, left: 0, background: 'radial-gradient(ellipse 80% 70% at 50% 50%, #faf7f2 0%, #f0ebe0 30%, #e4ddd0 55%, #d8cfc0 75%, #ccc2b0 100%)' }}>
             <canvas id="c" style={{ position: 'absolute', inset: 0, zIndex: 0 }} />
 
             {/* 2D Labels Layer */}

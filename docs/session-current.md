@@ -2,7 +2,7 @@
 titolo: "Sessione corrente"
 tipo: session
 data-creazione: 26-11-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 27-11-2026
 agente: —
 stato: aperta
 ---
@@ -112,6 +112,13 @@ Allineare la documentazione in `docs/` allo stato reale del codice: correggere l
 - **Descrizione:** aggiunta l'opzione `--source=wikidata` (SPARQL, nessuna chiave) in alternativa a TMDB: 25 titoli per query, label en/it/mul, regista P57, esclusione di serie, episodi e videogiochi, confidenza dalla differenza di anno. Provata su film noti (Shawshank, Parasite, Dark Knight, In the Mood for Love, Spirited Away, i due Dune, titoli italiani): registi corretti, titoli inesistenti marcati `nessuna`.
 - **Impatto atteso:** correzione dei registi possibile senza account TMDB.
 
+### [15] Punti aperti, lint e revisione UI
+- **File coinvolti:** `package.json`/`package-lock.json` (nome `nozapp`, `@tailwindcss/typography`), `tailwind.config.ts`, `src/app/globals.css`, `src/app/not-found.tsx` (creato), `src/hooks/useSphereEngine.ts`, `src/hooks/use-is-mobile.ts`, `src/components/SemanticSphere.tsx`, `src/components/sphere.css`, `src/components/sphere/{SphereUIOverlays,MovieDetailPanel}.tsx`, `src/components/profile/{ProfileModal,ProfileLovedFilms,ProfileStreaming}.tsx`, `src/components/profile/profile.css`, `src/lib/actions/profile_actions.ts`, `src/components/layout/{Footer,RouteProgress}.tsx`, `src/components/home/{NowShowingCarousel,EditorialSection}.tsx`, `src/components/animations/ScrollReveal.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/{manifesto,contatti,archivio,redazione}/page.tsx`, `src/app/redazione/[slug]/page.tsx`, `src/lib/article-analytics.ts`, `src/lib/utils.ts`, ~30 file per i tipi (`any` → tipi reali), `docs/areas/onboarding/` (eliminata)
+- **Tipo operazione:** correzione / revisione UI
+- **Macroarea:** [feature-sphere, interfaccia-utente, feature-redazione, architettura-core, sviluppo-strumenti]
+- **Descrizione:** punti aperti (Manifesto più leggibile, avatar con il nome, niente prefetch verso pagine riservate, nome pacchetto, cartella docs obsoleta); lint da 117 a 0 errori, tra cui un bug reale (hook condizionali nel carosello del profilo); revisione navigata della UI in locale da utente loggato. Correzioni: etichette della sfera (indici al posto degli id, sovrapposizioni, nodi fuori schermo, header, pannello), autorotazione che non si fermava sul primo nodo, contenitore della sfera che scorreva al clic sui gusci, pannello mobile con la linea di strappo sopra i pulsanti, articoli senza stile (plugin typography mancante) e in un font diverso dai titoli, pagina 404, modulo di registrazione tagliato su schermi bassi, contrasto di footer e stati vuoti, "riduci movimento", tracciamento letture disattivato fuori produzione.
+- **Impatto atteso:** sfera leggibile e cliccabile, articoli formattati, nessun errore di lint.
+
 ## Problemi aperti
 - [ ] **Da fare a mano**: applicare le migrazioni `20261126000000_fix_article_cover_urls.sql` e `20261126000100_align_missing_schema.sql`; impostare `ADMIN_SESSION_SECRET` (≥ 32 caratteri) e `NEXT_PUBLIC_SITE_URL` su Vercel; lanciare `scripts/fix-directors.mjs` (prima in dry-run) e `scripts/editorial-edges-labels.sql`.
 - [ ] Grafo `editorial_edges` scarno (gusci quasi vuoti): lavoro redazionale, ora supportato dalla panoramica in `/admin/collegamenti`.
@@ -119,9 +126,8 @@ Allineare la documentazione in `docs/` allo stato reale del codice: correggere l
 - [ ] Articolo scaduto su Wes Anderson con il titolo copiato da quello su Wong Kar-wai: da correggere dalla redazione.
 - [ ] Privacy e Cookie sono bozze: serve il testo verificato da un professionista.
 - [ ] Social, newsletter e team della redazione nascosti finché non ci sono URL, servizio e nomi reali (TODO D3 nel codice).
-- [ ] ~100 errori di lint preesistenti (soprattutto `no-explicit-any`).
 - [ ] Nomi degli ID streaming verificati solo sul codice: confrontarli con i `name` reali in `films.streaming_providers`.
-- [ ] Cartella `docs/areas/onboarding/` da eliminare (ora è solo un rimando); `package.json` name `tmp_next`.
+- [ ] Pannello admin e onboarding non rivisti nel browser (admin: serve `ADMIN_SESSION_SECRET` in `.env.local` e l'OTP; onboarding: account già completato).
 
 ## Note
 Voci 01–04: solo documentazione e `.env.example`. Voci 05–13: correzioni dell'audit sul codice. Nessuna operazione eseguita sul database di produzione: le correzioni ai dati sono migrazioni e script da lanciare a mano. Verifiche finali: `npx tsc --noEmit` ok, `npm test` 26/26, `npm run build` ok, `npm run lint` senza errori nuovi (101 preesistenti, erano 117).

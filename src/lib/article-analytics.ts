@@ -7,8 +7,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
  * creato dalla migrazione 20261126000100). Scrive con la service role, lato server,
  * perché le policy RLS consentono l'accesso alla tabella solo ai ruoli admin.
  * Non lancia mai: un errore di tracciamento non deve rompere la pagina.
+ * Attivo solo con NODE_ENV=production (deploy Vercel o `next start`).
  */
 export async function trackArticleView(articleId: string, userId: string): Promise<void> {
+    // Solo in produzione: le visite in sviluppo locale (collegato al DB reale) non vanno contate
+    if (process.env.NODE_ENV !== 'production') return;
     try {
         const admin = createAdminClient();
         const viewedOn = new Date().toISOString().slice(0, 10); // giorno UTC

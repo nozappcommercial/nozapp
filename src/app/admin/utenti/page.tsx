@@ -5,6 +5,7 @@ import { Globe, Calendar, Search, Shield, User, Loader2, Mail, X } from 'lucide-
 import { getDashboardUsers, updateUserRole, deleteUser, type DashboardUser } from '@/app/actions/admin_users';
 import { generateAdminOTP } from '@/app/actions/admin_auth';
 import { ageFromBirthDate } from '@/lib/age';
+import { getErrorMessage } from '@/lib/utils';
 
 const ROLE_LABELS: Record<'base' | 'redattore' | 'analista' | 'admin', string> = {
     base: 'Utente',
@@ -37,9 +38,9 @@ export default function AdminUsersPage() {
         try {
             const data = await getDashboardUsers();
             setUsers(data || []);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[Admin] Failed to fetch users:', err);
-            setError(err.message || 'Errore durante il caricamento degli utenti.');
+            setError(getErrorMessage(err) || 'Errore durante il caricamento degli utenti.');
         } finally {
             setLoading(false);
         }
@@ -97,7 +98,7 @@ export default function AdminUsersPage() {
                 setOtpSuccess(true);
                 setTimeout(() => setOtpSuccess(false), 5000);
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             setOtpError('Errore di connessione o del server.');
         } finally {
             setOtpSending(false);
@@ -143,9 +144,9 @@ export default function AdminUsersPage() {
                 setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
             }
             setRoleMutation(null); // Close modal
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[VerifyPage] OTP verification failed:', err);
-            setOtpError(err.message || 'Errore aggiornamento ruolo.');
+            setOtpError(getErrorMessage(err) || 'Errore aggiornamento ruolo.');
         } finally {
             setOtpLoading(false);
         }

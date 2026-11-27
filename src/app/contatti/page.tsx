@@ -19,8 +19,9 @@ export default function ContattiPage() {
             {/* Minimal Header */}
             <header className="pt-12 pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
                 <Link 
-                    href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    href="/sphere"
+                    prefetch={false} 
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                     Torna alla Sfera

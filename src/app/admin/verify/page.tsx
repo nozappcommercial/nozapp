@@ -34,7 +34,7 @@ export default function VerifyAdminPage() {
             setStep('verify');
             setResendSuccess(true);
             setTimeout(() => setResendSuccess(false), 5000);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[VerifyPage] OTP request failed:', err);
             setError('Errore di connessione o del server.');
         } finally {
@@ -84,7 +84,7 @@ export default function VerifyAdminPage() {
                 router.push('/admin');
                 router.refresh();
             }, 500);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[VerifyPage] OTP verification failed:', err);
             setError('Errore di connessione o del server.');
             setIsLoading(false);

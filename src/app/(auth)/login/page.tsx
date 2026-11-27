@@ -31,7 +31,9 @@ const styles = `
   background-color: rgb(247, 245, 234);
   font-family: var(--font-mono);
   color: var(--ink);
-  overflow: hidden;
+  /* Scorre se il modulo (es. Registrazione) è più alto della finestra: prima veniva tagliato */
+  overflow-x: hidden;
+  overflow-y: auto;
   position: fixed;
   inset: 0;
 }
@@ -150,7 +152,8 @@ const styles = `
   min-height: auto;
   border-radius: 20px;
   box-shadow: 0 20px 80px rgba(0,0,0,0.08);
-  margin: 20px;
+  /* margin auto: centrato quando c'è spazio, allineato in alto (senza tagli) quando non c'è */
+  margin: auto 20px;
   width: calc(100% - 40px);
 }
 
@@ -524,7 +527,7 @@ const styles = `
   .input-group { margin-bottom: 12px; }
   .oauth-divider { margin: 12px 0; }
   .btn-submit { margin-top: 8px; }
-  .auth-right.centered { margin: 16px; width: calc(100% - 32px); }
+  .auth-right.centered { margin: auto 16px; width: calc(100% - 32px); }
 }
 `;
 
@@ -565,7 +568,8 @@ function ArrowLeftIcon() {
 
 function Logo({ src, light = false }: { src?: string; light?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
-  if (src) return <img src={src} alt="NoZapp Logo" style={{ width: 64, height: 64 }} />;
+  // multiply: il fondo bianco del PNG si fonde con la carta crema invece di formare un riquadro
+  if (src) return <img src={src} alt="NoZapp" style={{ width: 64, height: 64, mixBlendMode: 'multiply' }} />;
 
   const outerColor = light ? 'rgba(248,248,238,0.9)' : 'rgb(120,39,46)';
   const linesColor = light ? 'rgba(248,248,238,0.18)' : 'rgba(120,39,46,0.18)';

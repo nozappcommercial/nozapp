@@ -24,7 +24,7 @@ export default function SphereUIOverlays({
             <header className="sphere-header" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}>
                 <div className="sh-left">
                     <div className="sh-logo">SFERA <em>SEMANTICA</em></div>
-                    <div className="sh-hint">SCROLL · cambia shell</div>
+                    <div className="sh-hint"><span className="sh-hint-desktop">SCROLL · cambia guscio</span><span className="sh-hint-touch">PIZZICA · cambia guscio</span></div>
                 </div>
 
                 {/* Mobile version of the navigator (Top Right) */}
