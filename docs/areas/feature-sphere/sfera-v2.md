@@ -1,0 +1,70 @@
+---
+titolo: "Sfera Semantica v2"
+tipo: section
+data-creazione: 01-12-2026
+data-aggiornamento: 01-12-2026
+agente: relatore
+macroarea: feature-sphere
+---
+
+# Sfera Semantica v2
+
+## Panoramica
+Nuova versione della sfera, attivabile accanto a quella attuale per confrontarle. Stessi dati (`getPersonalizedGraph()`), stesse props, stesso profilo e stesse interazioni Visto / Mi piace / Ignora. Cambiano layout, rendering, animazioni, accessibilità e pannello.
+
+**Attivazione**
+- Per una visita: `/sphere?sphere=v2` (oppure `?sphere=v1` per forzare l'attuale).
+- Di default: `NEXT_PUBLIC_SPHERE_VARIANT=v2` (vuoto o `v1` = sfera attuale).
+- Solo in sviluppo: `/sphere?sphere=v2&mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
+
+La v2 è caricata con `next/dynamic` da `SphereWithProfile`: chi usa la v1 non scarica GSAP né d3-force-3d.
+
+## Analisi tecnica
+
+### Layout semantico
+**Percorso:** `src/lib/sphere-v2/layout.ts` (`computeSphereLayout`, `focusLayout`)
+
+Il layout calcola una **direzione** per ogni film; il raggio dipende solo dal guscio (`SHELL_RADII = [1, 1.55, 2.1]`). Così un film di Affinità sta nella stessa direzione del suo Pilastro e le Scoperte proseguono la stessa linea: allontanandosi da un film si trovano i suoi affini.
+- Partenza: spirale di Fibonacci per i Pilastri; gli altri nodi partono dalla direzione media dei vicini nei gusci interni.
+- Forze (d3-force-3d): collegamenti editoriali con forza da tipo (`thematic` > `stylistic` > `contrast`) e da `weight` (ora passato al client da `graph.ts`), legami deboli per tag simili (Jaccard ≥ 0.4, max 2 per nodo), repulsione forte nello stesso guscio e debole tra gusci. Dopo ogni passo i punti sono riproiettati sulla sfera.
+- Deterministico; con `previous` riparte dalle direzioni attuali (filtri e nuovi dati spostano i nodi invece di farli riapparire).
+- `focusLayout` avvicina i collegati al nodo selezionato.
+
+**Rilevanza** (`relevance.ts`): punteggio 0–1 da guscio, collegamenti pesati e interazioni. Decide la dimensione del nodo e quali etichette restano visibili a riposo (al massimo 10 su desktop, 6 su tablet, 4 su telefono).
+
+### Motore di rendering
+**Percorso:** `src/lib/sphere-v2/SphereEngineV2.ts`, `shaders.ts`, `labels.ts`
+
+- **2 draw call**: tutti i nodi in un quad instanziato (`InstancedBufferGeometry`), tutti gli archi in un `LineSegments` (20 segmenti per arco, calcolati nello shader).
+- Posizioni, stati (enfasi, visibilità, scala) e stile per nodo stanno in **texture float**. Le transizioni sono guidate da due uniform (`uMoveT`, `uStateT`) con un ritardo per nodo (ingresso a cascata): nessun tween per nodo in JavaScript. `posAt` / `stateAt` replicano le formule dello shader per picking ed etichette: vanno tenuti allineati.
+- **Un solo loop**: `gsap.ticker` chiama `tick()`; GSAP anima solo uniform, quaternione della sfera e parametri della camera. Il loop salta il disegno quando nulla cambia e si ferma con la sfera fuori schermo (`IntersectionObserver`).
+- **Profondità**: nello shader dimensione, opacità e colore (verso il colore della carta) dipendono da quanto il nodo è rivolto verso la camera; i nodi sono ordinati dal più lontano al più vicino (insertion sort, quasi O(n)).
+- **Etichette** HTML: candidati per priorità (selezionato, focus da tastiera, hover, collegati, risultati, più rilevanti), opacità/scala/sfocatura per profondità, collisioni per priorità, misure in cache e scritture nel DOM solo se il valore cambia.
+- **Rotazione** a quaternioni con inerzia a tempo (uguale a 60 e 120 Hz); autorotazione solo attorno all'asse verticale (la sfera non si capovolge).
+- **Focus**: la sfera ruota portando il nodo davanti, la camera si avvicina un po', i collegati si avvicinano (anche dai gusci esterni), gli altri si attenuano. Con la scheda aperta la vista si sposta nell'area libera (`setViewOffset`).
+- **Input** con Pointer Events (mouse, touch, penna): soglia di trascinamento, tocco con area più ampia, pizzico per cambiare guscio, `ctrl/⌘ + rotella` (e il pizzico del trackpad) per cambiare guscio; la rotella normale scorre la pagina.
+
+Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra proiezione, ordinamento, etichette e render, sincronizzazione GPU inclusa.
+
+### Componenti React
+**Percorso:** `src/components/sphere-v2/`
+- `SemanticSphereV2.tsx`: stato dell'interfaccia (guscio, selezione, focus, filtri, ricerca, interazioni ottimistiche) e collegamento al motore. Nessun id globale nel DOM.
+- `SphereFiltersV2.tsx`: tipi di collegamento (fanno anche da legenda) e ricerca su titolo, regista e temi (senza accenti).
+- `SphereA11yNav.tsx`: listbox con `aria-activedescendant`, una sola fermata di Tab. Frecce = nodo più vicino in quella direzione a schermo, Invio = apri, Esc = chiudi, PagSu/PagGiù = guscio. Annunci in una regione `aria-live`.
+- `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera.
+- `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback condivisi con la scheda della v1.
+
+### Accessibilità e movimento
+- `prefers-reduced-motion`: niente autorotazione, inerzia, voli o cascate; restano solo dissolvenze brevi (≤ 150 ms).
+- Focus visibile su tutti i controlli della v2 (anche sui pulsanti dei gusci).
+- Etichette con testo scuro su fondo quasi opaco.
+
+## Punti di attenzione
+- **Indici, non id**: selezione e focus usano gli indici dei nodi; quando cambiano i dati vengono azzerati.
+- **Pizzico su mobile**: il canvas usa `touch-action: none` (come la v1), quindi sulla sfera il dito ruota e non scorre la pagina.
+- **`window.__sphereV2`**: riferimento al motore esposto solo in sviluppo, per misure dalla console.
+
+## Vedi anche
+- [[feature-sphere]] — torna alla panoramica dell'area
+- [[algoritmo-posizionamento]] — layout della sfera attuale
+- [[motore-grafico-threejs]] — motore della sfera attuale
