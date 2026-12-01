@@ -146,10 +146,13 @@ export function classifyStreamingOffers(offers: StreamingOffer[] | null | undefi
             default: kind = 'rent';
         }
         const offer: ClassifiedOffer = { kind, price: o.price, addon: o.addon, link: o.link };
-        // Una sola offerta per tipo: tiene il prezzo più basso
+        // Una sola offerta per tipo: tiene il prezzo più basso; i canali aggiuntivi si elencano tutti
         const existing = g.offers.findIndex(x => x.kind === kind);
         if (existing === -1) g.offers.push(offer);
-        else if (priceValue(offer.price) < priceValue(g.offers[existing].price)) g.offers[existing] = offer;
+        else if (kind === 'addon') {
+            const names = new Set([...(g.offers[existing].addon?.split(', ') ?? []), ...(offer.addon ? [offer.addon] : [])]);
+            g.offers[existing] = { ...g.offers[existing], addon: Array.from(names).filter(Boolean).join(', ') || undefined };
+        } else if (priceValue(offer.price) < priceValue(g.offers[existing].price)) g.offers[existing] = offer;
     }
 
     const result = Array.from(groups.values());

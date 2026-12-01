@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { config } from "@/lib/config";
+import { extractItalianOffers } from "@/lib/streaming-offers";
 
 const RAPIDAPI_URL = "https://streaming-availability.p.rapidapi.com/shows/search/title";
 
@@ -62,42 +63,8 @@ export async function GET(req: Request) {
 
       const result = await response.json();
       
-      // Una voce per servizio E tipo di offerta (abbonamento, noleggio, acquisto, gratis,
-      // canale aggiuntivo): la scheda film deve poter dire se il film è incluso
-      // nell'abbonamento dell'utente o se, pur abbonato, deve pagare (vedi
-      // classifyStreamingOffers in src/lib/streaming-services.ts). Per ogni tipo si tiene il prezzo più basso.
-      type Offer = { name: string; type: string; price?: string; link: string; addon?: string };
-      const providersMap = new Map<string, Offer>();
-      const amount = (o?: { price?: string }) => {
-        const m = o?.price?.match(/(\d+(?:[.,]\d+)?)/);
-        return m ? Number(m[1].replace(',', '.')) : Infinity;
-      };
-
-      // Extract streaming info for Italy ('it').
-      // We check the first match that roughly matches the year.
-      if (result && result.length > 0) {
-        const bestMatch = result.find((item: { releaseYear?: number }) => Math.abs((item.releaseYear || 0) - Number(movie.year)) <= 2) || result[0];
-
-        if (bestMatch && bestMatch.streamingOptions && bestMatch.streamingOptions.it) {
-            const itProviders = bestMatch.streamingOptions.it;
-            for (const p of itProviders) {
-               if (!p.service || !p.service.name) continue;
-               // p.service = { id: "netflix", name: "Netflix" }; p.type = 'subscription' | 'rent' | 'buy' | 'free' | 'addon'
-               const offer: Offer = {
-                   name: p.service.name,
-                   type: p.type,
-                   link: p.link,
-                   ...(p.type !== 'subscription' && p.type !== 'free' && p.price?.formatted ? { price: p.price.formatted } : {}),
-                   ...(p.type === 'addon' && p.addon?.name ? { addon: p.addon.name } : {}),
-               };
-               const key = `${offer.name}|${offer.type}|${offer.addon ?? ''}`;
-               const prev = providersMap.get(key);
-               if (!prev || amount(offer) < amount(prev)) providersMap.set(key, offer);
-            }
-        }
-      }
-
-      const providersArray = Array.from(providersMap.values());
+      // Tutte le offerte per servizio e tipo (vedi src/lib/streaming-offers.ts)
+      const providersArray = extractItalianOffers(result, movie.year) ?? [];
 
       // 3. Update Supabase
       const { error: updateError } = await supabase

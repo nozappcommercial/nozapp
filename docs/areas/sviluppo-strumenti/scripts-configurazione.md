@@ -47,6 +47,21 @@ node scripts/fix-directors.mjs --out=registi.csv
 **Note:** controllare il CSV prima di `--apply`, soprattutto le righe `bassa`. Le funzioni di ricerca sono esportate (`findDirectorsWikidata`, `confidenceFromYear`): il `main` parte solo se il file viene lanciato direttamente.
 **Storia:** la pipeline originale (`dataset/merge_dataset.py`, `dataset/seed_supabase.py`, `scripts/title-it.py`) è andata persa: `/dataset` e `/scripts` erano nel `.gitignore` e non sono mai stati su GitHub. Anche `/scripts` è ancora ignorata, quindi questo script resta solo in locale finché non si toglie la riga dal `.gitignore`.
 
+### Ri-sincronizzazione delle offerte streaming (`films.streaming_providers`)
+**Percorso:** `scripts/resync-streaming.mjs` (estrazione condivisa con la route in `src/lib/streaming-offers.ts`)
+
+`/api/admin/sync-streaming` tratta solo i film senza dati streaming. Lo script aggiorna quelli già sincronizzati con il formato completo: una voce per servizio **e tipo** di offerta (`subscription`, `rent`, `buy`, `free`, `addon`), con il prezzo più basso e il nome del canale aggiuntivo. La scheda film usa questi dati per dire se il film è incluso nell'abbonamento dell'utente o a pagamento (`classifyStreamingOffers` in `src/lib/streaming-services.ts`).
+
+```bash
+node scripts/resync-streaming.mjs --limit=3     # dry-run: CSV prima/dopo, nessuna scrittura
+node scripts/resync-streaming.mjs --apply       # scrive su Supabase
+```
+
+- Variabili: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RAPIDAPI_KEY` (da `.env.local`).
+- Una chiamata RapidAPI per film (pausa 700 ms, ritenta sui 429). Se l'API sbaglia o non trova il film, i dati esistenti restano.
+- Richiede Node ≥ 22.18 (importa direttamente il file `.ts`). Come gli altri script, `scripts/` non è versionata (`.gitignore`): il file esiste solo in locale.
+- Eseguito il 01-12-2026: 100 film, 99 aggiornati, 1 invariato, nessun errore.
+
 ### Revisione delle label del grafo
 **Percorso:** `scripts/editorial-edges-labels.sql`
 **Ruolo:** Elenca tutte le `label` di `editorial_edges` con i titoli dei film e azzera (in transazione, con `COMMIT` da confermare a mano) la label offensiva segnalata nell'audit. Da lanciare nel SQL editor di Supabase.

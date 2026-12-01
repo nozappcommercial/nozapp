@@ -44,6 +44,14 @@ describe('classifyStreamingOffers', () => {
         expect(list[1].paidDespiteSubscription).toBe(true);
     });
 
+    it('elenca tutti i canali aggiuntivi dello stesso servizio', () => {
+        const [g] = classifyStreamingOffers([
+            { name: 'Prime Video', type: 'addon', addon: 'HBO Max', link: 'a' },
+            { name: 'Prime Video', type: 'addon', addon: 'Infinity Selection', link: 'b' },
+        ], []);
+        expect(g.offers).toEqual([{ kind: 'addon', addon: 'HBO Max, Infinity Selection', link: 'a' }]);
+    });
+
     it('un canale aggiuntivo non è incluso nell\'abbonamento base', () => {
         const [g] = classifyStreamingOffers([{ name: 'Prime Video', type: 'addon', addon: 'MUBI', link: 'x' }], ['Prime Video']);
         expect(g.offers[0].kind).toBe('addon');
