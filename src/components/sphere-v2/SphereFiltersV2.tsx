@@ -1,9 +1,12 @@
 "use client";
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { EDGE_TYPES } from './constants';
+import { EDGE_TYPES, SHELL_DOT, SHELL_NAMES } from './constants';
 
 interface SphereFiltersV2Props {
+    activeShell: number;
+    onShellChange: (shell: number) => void;
+    shellCounts: Record<number, number>;
     edgeTypes: Set<string>;
     onToggleType: (type: string) => void;
     query: string;
@@ -13,10 +16,11 @@ interface SphereFiltersV2Props {
 }
 
 /**
- * Filtri della sfera v2: tipi di collegamento (fanno anche da legenda) e ricerca.
- * Cambiare un filtro non ricrea la sfera: i nodi si spostano o si attenuano.
+ * Barra di controllo della sfera v2: guscio attivo, tipi di collegamento (fanno
+ * anche da legenda) e ricerca. Cambiare un filtro non ricrea la sfera: i nodi si
+ * spostano o si attenuano.
  */
-export default function SphereFiltersV2({ edgeTypes, onToggleType, query, onQueryChange, matchCount, reducedMotion }: SphereFiltersV2Props) {
+export default function SphereFiltersV2({ activeShell, onShellChange, shellCounts, edgeTypes, onToggleType, query, onQueryChange, matchCount, reducedMotion }: SphereFiltersV2Props) {
     return (
         <motion.div
             className="sv2-filters"
@@ -26,7 +30,34 @@ export default function SphereFiltersV2({ edgeTypes, onToggleType, query, onQuer
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reducedMotion ? 0.15 : 0.5, delay: reducedMotion ? 0 : 0.6, ease: [0.2, 0, 0.2, 1] }}
         >
-            <div className="sv2-chips">
+            <div className="sv2-shells" role="group" aria-label="Guscio">
+                {SHELL_NAMES.map((name, level) => {
+                    const on = activeShell === level;
+                    return (
+                        <button
+                            key={name}
+                            type="button"
+                            className={`sv2-shell ${on ? 'is-on' : ''}`}
+                            aria-pressed={on}
+                            title={`${name}: ${shellCounts[level] ?? 0} film`}
+                            onClick={() => onShellChange(level)}
+                            style={{ ['--shell-color' as string]: SHELL_DOT[level] }}
+                        >
+                            {on && (
+                                <motion.span
+                                    layoutId="sv2-shell-pill"
+                                    className="sv2-shell-pill"
+                                    transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
+                                />
+                            )}
+                            <span className="sv2-shell-dot" aria-hidden="true" />
+                            <span className="sv2-shell-name">{name}</span>
+                        </button>
+                    );
+                })}
+            </div>
+            <span className="sv2-divider" aria-hidden="true" />
+            <div className="sv2-chips" role="group" aria-label="Tipi di collegamento">
                 {EDGE_TYPES.map(t => {
                     const on = edgeTypes.has(t.type);
                     return (

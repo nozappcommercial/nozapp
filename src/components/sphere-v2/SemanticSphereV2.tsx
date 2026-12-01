@@ -4,7 +4,7 @@ import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import '../sphere.css';
 import './sphere-v2.css';
 import type { FilmEdge, FilmNode } from '../SemanticSphere';
-import ShellNavigator, { type ShellLevel } from '../sphere/ShellNavigator';
+import type { ShellLevel } from '../sphere/ShellNavigator';
 import { upsertMovieInteraction, type InteractionType } from '@/app/actions/movies';
 import { SphereEngineV2 } from '@/lib/sphere-v2/SphereEngineV2';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -275,21 +275,17 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         <span className="sh-hint-touch">PIZZICA · cambia guscio</span>
                     </div>
                 </div>
-                <div className="mobile-only-header-nav">
-                    <ShellNavigator activeShell={activeShell} onShellChange={setActiveShell} variant="compact" />
-                </div>
                 <div className="hints">
                     CLICK · apri un film &nbsp;·&nbsp; TAB · naviga da tastiera<br />
                     PAG ↑↓ · cambia guscio &nbsp;·&nbsp; ESC · chiudi
                 </div>
             </header>
 
-            <div className="desktop-only-floating-nav sv2-shell-nav">
-                <ShellNavigator activeShell={activeShell} onShellChange={setActiveShell} orientation="vertical" />
-            </div>
-
             {!hideLabels && (
                 <SphereFiltersV2
+                    activeShell={activeShell}
+                    onShellChange={s => setActiveShell(s as ShellLevel)}
+                    shellCounts={shellCounts}
                     edgeTypes={edgeTypes}
                     onToggleType={toggleType}
                     query={query}

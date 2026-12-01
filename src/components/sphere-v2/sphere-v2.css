@@ -96,20 +96,8 @@
     opacity: 0.75;
 }
 
-.sv2-shell-nav {
-    position: absolute;
-    left: 40px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
 .sv2 button:focus-visible,
-.sv2 input:focus-visible,
-.sv2 .shell-navigator-container button:focus-visible {
+.sv2 input:focus-visible {
     outline: 2px solid var(--sv2-ink) !important;
     outline-offset: 2px;
 }
@@ -139,10 +127,68 @@
 }
 
 /* Desktop stretto: con la scheda aperta i filtri non ci stanno accanto al pannello */
-@media (min-width: 769px) and (max-width: 1180px) {
+@media (min-width: 769px) and (max-width: 1440px) {
     .sv2.has-panel .sv2-filters {
         visibility: hidden; /* non opacity: Motion scrive l'opacità inline */
     }
+}
+
+/* Selettore del guscio: segmenti con pastiglia scorrevole (Motion layoutId) */
+.sv2-shells {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.05);
+}
+
+.sv2-shell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 13px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(22, 10, 12, 0.62);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.sv2-shell.is-on {
+    color: var(--sv2-ink);
+}
+
+.sv2-shell-pill {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(22, 10, 12, 0.12), inset 0 0 0 1px color-mix(in srgb, var(--shell-color) 45%, transparent);
+}
+
+.sv2-shell-dot,
+.sv2-shell-name {
+    position: relative; /* sopra la pastiglia */
+}
+
+.sv2-shell-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--shell-color);
+}
+
+.sv2-divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(22, 10, 12, 0.14);
 }
 
 .sv2-chips {
@@ -502,6 +548,21 @@
     .sv2-chip {
         height: 30px;
         padding: 0 10px;
+    }
+
+    .sv2-shells {
+        flex: 1 1 100%;
+        justify-content: space-between;
+    }
+
+    .sv2-shell {
+        flex: 1;
+        justify-content: center;
+        padding: 0 8px;
+    }
+
+    .sv2-divider {
+        display: none;
     }
 
     .sv2-search {

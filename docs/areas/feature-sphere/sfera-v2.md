@@ -49,14 +49,14 @@ Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra pro
 ### Componenti React
 **Percorso:** `src/components/sphere-v2/`
 - `SemanticSphereV2.tsx`: stato dell'interfaccia (guscio, selezione, focus, filtri, ricerca, interazioni ottimistiche) e collegamento al motore. Nessun id globale nel DOM.
-- `SphereFiltersV2.tsx`: tipi di collegamento (fanno anche da legenda) e ricerca su titolo, regista e temi (senza accenti).
+- `SphereFiltersV2.tsx`: barra in basso con l'unico selettore del guscio (Pilastri · Affinità · Scoperta, pastiglia animata con Motion), i tipi di collegamento (fanno anche da legenda) e la ricerca su titolo, regista e temi (senza accenti). La v2 non usa `ShellNavigator`.
 - `SphereA11yNav.tsx`: listbox con `aria-activedescendant`, una sola fermata di Tab. Frecce = nodo più vicino in quella direzione a schermo, Invio = apri, Esc = chiudi, PagSu/PagGiù = guscio. Annunci in una regione `aria-live`.
 - `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera.
 - `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback condivisi con la scheda della v1.
 
 ### Accessibilità e movimento
 - `prefers-reduced-motion`: niente autorotazione, inerzia, voli o cascate; restano solo dissolvenze brevi (≤ 150 ms).
-- Focus visibile su tutti i controlli della v2 (anche sui pulsanti dei gusci).
+- Focus visibile su tutti i controlli della v2.
 - Etichette con testo scuro su fondo quasi opaco.
 
 ## Punti di attenzione
