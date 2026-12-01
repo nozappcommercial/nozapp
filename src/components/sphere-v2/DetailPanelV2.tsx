@@ -1,0 +1,178 @@
+"use client";
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
+import type { FilmNode } from '../SemanticSphere';
+import type { InteractionType } from '@/app/actions/movies';
+import { FeedbackActions, FilmTagsSection, StreamingSection } from '../sphere/MovieDetailSections';
+import { edgeTypeLabel, SHELL_DOT, SHELL_NAMES } from './constants';
+
+export interface PanelConnection {
+    index: number;
+    film: FilmNode;
+    type: string;
+    label: string;
+}
+
+interface DetailPanelV2Props {
+    film: FilmNode;
+    connections: PanelConnection[];
+    isMobile: boolean;
+    reducedMotion: boolean;
+    interaction: InteractionType | undefined;
+    userSubscriptions: string[];
+    interactionError: string | null;
+    onInteraction: (filmId: number, type: InteractionType) => void | Promise<void>;
+    onSelectIndex: (index: number) => void;
+    /** returnFocus: il focus era nel pannello e va riportato alla sfera */
+    onClose: (returnFocus: boolean) => void;
+    /** Altezza visibile del bottom sheet su mobile (px), per spostare la sfera */
+    onSheetInset: (px: number) => void;
+}
+
+const EASE = [0.2, 0, 0.2, 1] as const;
+
+/**
+ * Scheda del film selezionato (sfera v2).
+ * Desktop: pannello laterale a destra. Mobile: bottom sheet trascinabile dalla
+ * maniglia, con due altezze (metà schermo / quasi tutto) e chiusura trascinando in giù.
+ */
+export default function DetailPanelV2(props: DetailPanelV2Props) {
+    const { film, connections, isMobile, reducedMotion, onClose, onSheetInset } = props;
+    const dragControls = useDragControls();
+    const [sheet, setSheet] = useState<'peek' | 'full'>('peek');
+    const [vh, setVh] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
+
+    useEffect(() => {
+        const onResize = () => setVh(window.innerHeight);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+
+    const sheetH = Math.round(vh * 0.88);
+    const peekVisible = Math.round(vh * 0.5);
+    const yFor = (s: 'peek' | 'full') => (s === 'full' ? 0 : sheetH - peekVisible);
+
+    useEffect(() => {
+        if (isMobile) onSheetInset(sheet === 'full' ? sheetH : peekVisible);
+    }, [isMobile, sheet, sheetH, peekVisible, onSheetInset]);
+
+    const onDragEnd = (_: unknown, info: PanInfo) => {
+        const down = info.offset.y > 90 || info.velocity.y > 600;
+        const up = info.offset.y < -70 || info.velocity.y < -600;
+        if (down) {
+            if (sheet === 'full') setSheet('peek');
+            else onClose(false);
+        } else if (up) setSheet('full');
+    };
+
+    const shellColor = SHELL_DOT[film.shell] ?? SHELL_DOT[2];
+    const fade = reducedMotion ? { duration: 0.15 } : { duration: 0.45, ease: EASE };
+
+    const motionProps = isMobile
+        ? {
+            initial: reducedMotion ? { opacity: 0, y: yFor('peek') } : { y: sheetH },
+            animate: { opacity: 1, y: yFor(sheet) },
+            exit: reducedMotion ? { opacity: 0 } : { y: sheetH },
+            transition: reducedMotion ? { duration: 0.15 } : { type: 'spring' as const, stiffness: 380, damping: 38 },
+            drag: 'y' as const,
+            dragListener: false,
+            dragControls,
+            dragConstraints: { top: 0, bottom: sheetH },
+            dragElastic: 0.06,
+            dragMomentum: false,
+            onDragEnd,
+            style: { height: sheetH },
+        }
+        : {
+            initial: reducedMotion ? { opacity: 0 } : { opacity: 0, x: 32 },
+            animate: { opacity: 1, x: 0 },
+            exit: reducedMotion ? { opacity: 0 } : { opacity: 0, x: 32 },
+            transition: fade,
+        };
+
+    return (
+        <motion.aside
+            className={`sv2-panel ${isMobile ? 'is-sheet' : ''}`}
+            aria-label={`Scheda film: ${film.title}`}
+            style={{ ['--shell-color' as string]: shellColor }}
+            {...motionProps}
+        >
+            {isMobile && (
+                <button
+                    type="button"
+                    className="sv2-sheet-handle"
+                    aria-label={sheet === 'full' ? 'Riduci la scheda' : 'Espandi la scheda'}
+                    onPointerDown={e => dragControls.start(e)}
+                    onClick={() => setSheet(s => (s === 'full' ? 'peek' : 'full'))}
+                >
+                    <span aria-hidden="true" />
+                </button>
+            )}
+
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                    key={film.id}
+                    className="sv2-panel-inner"
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={{ duration: reducedMotion ? 0.12 : 0.25, ease: EASE }}
+                >
+                    <header className="sv2-panel-head">
+                        <div className="sv2-poster" aria-hidden="true">
+                            {film.poster_url
+                                // eslint-disable-next-line @next/next/no-img-element
+                                ? <img src={film.poster_url} alt="" />
+                                : <div className="sv2-poster-fallback" style={{ background: `linear-gradient(160deg, ${(film.poster ?? ['#ccc', '#aaa']).join(', ')})` }} />}
+                        </div>
+                        <div className="sv2-panel-titles">
+                            <div className="sv2-eyebrow"><span className="sv2-dot" />{SHELL_NAMES[film.shell] ?? ''}</div>
+                            <h2 className="sv2-title">{film.title}</h2>
+                            <div className="sv2-meta">{film.dir}{film.year ? ` · ${film.year}` : ''}</div>
+                        </div>
+                        <button
+                            type="button"
+                            className="sv2-close"
+                            aria-label="Chiudi scheda film"
+                            // detail === 0: attivato da tastiera → il focus torna alla sfera
+                            onClick={e => onClose(e.detail === 0)}
+                        >×</button>
+                    </header>
+
+                    <div className="sv2-panel-body">
+                        {film.tags.length > 0 && <FilmTagsSection tags={film.tags} />}
+
+                        {connections.length > 0 && (
+                            <>
+                                <div className="p-section">Collegamenti ({connections.length})</div>
+                                <ul className="sv2-conns">
+                                    {connections.map(c => (
+                                        <li key={`${c.index}-${c.type}`}>
+                                            <button type="button" className="sv2-conn" onClick={() => props.onSelectIndex(c.index)}>
+                                                <span className="sv2-conn-dot" style={{ background: SHELL_DOT[c.film.shell] ?? SHELL_DOT[2] }} aria-hidden="true" />
+                                                <span className="sv2-conn-title">{c.film.title}</span>
+                                                <span className={`sv2-conn-type t-${c.type}`}>{edgeTypeLabel(c.type)}</span>
+                                                {c.label && <span className="sv2-conn-label">{c.label}</span>}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+
+                        <StreamingSection providers={film.streaming_providers} userSubscriptions={props.userSubscriptions} />
+
+                        <div className="sv2-feedback">
+                            <FeedbackActions
+                                filmId={film.id}
+                                active={props.interaction}
+                                onInteraction={props.onInteraction}
+                                error={props.interactionError}
+                            />
+                        </div>
+                    </div>
+                </motion.div>
+            </AnimatePresence>
+        </motion.aside>
+    );
+}

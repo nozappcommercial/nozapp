@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import SemanticSphere, { type FilmNode, type FilmEdge } from '@/components/SemanticSphere';
 import ProfileModal from '@/components/profile/ProfileModal';
 
@@ -13,13 +14,18 @@ import ProfileModal from '@/components/profile/ProfileModal';
  *  - Wheel events are captured and stopped before they reach the sphere's listener
  */
 
+// Sfera v2 caricata solo quando serve: la v1 non scarica GSAP né d3-force-3d
+const SemanticSphereV2 = dynamic(() => import('@/components/sphere-v2/SemanticSphereV2'), { ssr: false });
+
 interface SphereWithProfileProps {
     nodes: FilmNode[];
     edges: FilmEdge[];
     subscriptions: string[];
+    /** Quale sfera mostrare (vedi resolveSphereVariant in app/sphere/page.tsx) */
+    variant?: 'v1' | 'v2';
 }
 
-export default function SphereWithProfile({ nodes, edges, subscriptions }: SphereWithProfileProps) {
+export default function SphereWithProfile({ nodes, edges, subscriptions, variant = 'v1' }: SphereWithProfileProps) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const isOpenRef = useRef(false);
 
@@ -60,7 +66,9 @@ export default function SphereWithProfile({ nodes, edges, subscriptions }: Spher
 
     return (
         <>
-            <SemanticSphere files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} />
+            {variant === 'v2'
+                ? <SemanticSphereV2 files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} />
+                : <SemanticSphere files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} />}
 
             {/* Profile modal overlay */}
             <ProfileModal

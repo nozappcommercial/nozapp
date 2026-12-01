@@ -412,6 +412,7 @@ export class SphereEngineV2 {
     }
 
     setQuery(matches: Set<number> | null) {
+        if (matches === this.matches) return; // es. null → null al montaggio: non interrompe l'ingresso
         this.matches = matches;
         this.computeStateTargets();
         this.startState(0.45);

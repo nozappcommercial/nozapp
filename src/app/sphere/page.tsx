@@ -8,6 +8,7 @@ import EditorialSection from "@/components/home/EditorialSection";
 import NowShowingCarousel from "@/components/home/NowShowingCarousel";
 import Footer from "@/components/layout/Footer";
 import { safeImageSrc } from "@/lib/image-hosts";
+import { generateMockGraph } from "@/lib/sphere-v2/mock";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,16 +16,33 @@ import { Database } from "@/types/supabase";
 
 type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
-export default async function Home() {
+type SphereSearchParams = { sphere?: string; mock?: string };
+
+/** Variante della sfera: ?sphere=v1|v2 ha la precedenza su NEXT_PUBLIC_SPHERE_VARIANT (default v1) */
+function resolveSphereVariant(param?: string): 'v1' | 'v2' {
+  const value = (param || process.env.NEXT_PUBLIC_SPHERE_VARIANT || 'v1').toLowerCase();
+  return value === 'v2' ? 'v2' : 'v1';
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<SphereSearchParams> }) {
+  const params = await searchParams;
+  const variant = resolveSphereVariant(params.sphere);
+  // Dataset sintetico per i test di carico della v2: solo in sviluppo (es. ?sphere=v2&mock=300)
+  const mockCount = process.env.NODE_ENV !== 'production' && variant === 'v2' && params.mock ? Number(params.mock) : 0;
   const cookieStore = await cookies();
   // Removed forced admin redirect to allow admins to view the public sphere
   // Admin access will be handled via a dedicated entry point in the header
 
-  const [{ nodes, edges, subscriptions }, articles, cinemaMoviesData] = await Promise.all([
+  const [graph, articles, cinemaMoviesData] = await Promise.all([
     getPersonalizedGraph(),
     getPublishedArticles(),
     getCinemaMoviesPublic()
   ]);
+
+  const mock = mockCount > 0 ? generateMockGraph(mockCount) : null;
+  const nodes = mock ? mock.nodes : graph.nodes;
+  const edges = mock ? mock.edges : graph.edges;
+  const subscriptions = graph.subscriptions;
 
   if (!nodes || nodes.length === 0) {
     return (
@@ -46,7 +64,7 @@ export default async function Home() {
   }
 
   // Capped edges as fallback if DB edges are too sparse or for consistency
-  const cappedEdges = edges.slice(0, 150);
+  const cappedEdges = mock ? edges : edges.slice(0, 150);
 
   // 3. CAROUSEL MOVIES (Fetch from manual admin management)
   const carouselMovies = (cinemaMoviesData || []).map((m: CinemaMovie) => ({
@@ -62,7 +80,7 @@ export default async function Home() {
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">
       <section id="sfera" className="relative w-full h-[100vh] overflow-clip">
-        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} />
+        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} variant={variant} />
       </section>
       {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
       <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
