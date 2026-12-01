@@ -47,6 +47,8 @@ export interface FilmEdge {
     to: number;
     type: string;
     label: string;
+    /** editorial_edges.weight (default 1): usato dalla sfera v2 per il layout */
+    weight?: number;
 }
 
 interface SemanticSphereProps {

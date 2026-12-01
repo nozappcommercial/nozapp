@@ -237,7 +237,7 @@ export async function getPersonalizedGraph() {
                     const pairKey = [fromIdx, toIdx].sort().join('-');
                     if (!edgeSet.has(pairKey)) {
                         edgeSet.add(pairKey);
-                        edges.push({ from: fromIdx, to: toIdx, type: e.type, label: e.label || "" });
+                        edges.push({ from: fromIdx, to: toIdx, type: e.type, label: e.label || "", weight: e.weight ?? 1 });
                     }
                 }
             }
