@@ -19,7 +19,7 @@ interface SphereFiltersV2Props {
 /**
  * COMANDI DELLA SFERA (v2)
  * ------------------------
- * Da chiusi sono una piccola sfera che mostra lo stato: colore del guscio attivo,
+ * Da chiusi sono un pulsante che mostra lo stato: pallino del colore del guscio attivo,
  * su desktop anche nome e numero di film, e un badge se c'è una ricerca o un tipo
  * di collegamento nascosto. Cliccata si allarga (layoutId di Motion) nella barra
  * completa: guscio, tipi di collegamento (fanno anche da legenda) e ricerca.

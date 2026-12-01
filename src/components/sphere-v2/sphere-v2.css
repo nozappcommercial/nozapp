@@ -158,7 +158,7 @@
 .sv2-dock-toggle {
     position: relative;
     height: 40px;
-    padding: 0 14px 0 8px;
+    padding: 0 16px 0 14px;
     cursor: pointer;
     color: var(--sv2-ink);
 }
@@ -169,13 +169,13 @@
     gap: 9px;
 }
 
-/* La piccola sfera: colore del guscio attivo, luce in alto a sinistra */
+/* Pallino piatto del colore del guscio attivo (come quelli dei collegamenti) */
 .sv2-dock-orb {
-    width: 22px;
-    height: 22px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 30%, #fff 0%, color-mix(in srgb, var(--shell-color) 45%, #fff) 30%, var(--shell-color) 78%);
-    box-shadow: inset -2px -3px 5px rgba(22, 10, 12, 0.18), 0 1px 3px rgba(22, 10, 12, 0.2);
+    background: var(--shell-color);
+    flex-shrink: 0;
 }
 
 .sv2-dock-label {
