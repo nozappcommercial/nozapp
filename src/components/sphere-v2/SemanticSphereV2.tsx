@@ -304,6 +304,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     onQueryChange={setQuery}
                     matchCount={matches ? matches.size : null}
                     reducedMotion={reducedMotion}
+                    isMobile={isMobile}
                 />
             )}
 

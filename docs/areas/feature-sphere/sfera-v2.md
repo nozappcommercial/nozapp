@@ -49,9 +49,9 @@ Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra pro
 ### Componenti React
 **Percorso:** `src/components/sphere-v2/`
 - `SemanticSphereV2.tsx`: stato dell'interfaccia (guscio, selezione, focus, filtri, ricerca, interazioni ottimistiche) e collegamento al motore. Nessun id globale nel DOM.
-- `SphereFiltersV2.tsx`: barra in basso con l'unico selettore del guscio (Pilastri · Affinità · Scoperta, pastiglia animata con Motion), i tipi di collegamento (fanno anche da legenda) e la ricerca su titolo, regista e temi (senza accenti). La v2 non usa `ShellNavigator`.
+- `SphereFiltersV2.tsx`: comandi della sfera. Da chiusi sono una piccola sfera del colore del guscio attivo (su desktop con "Guscio · n film", badge se c'è una ricerca o un tipo di collegamento nascosto); cliccata si allarga (layoutId di Motion) nella barra con guscio, tipi di collegamento (anche legenda) e ricerca. Su mobile chiusa sta sulla riga della navigazione globale (che si sposta a sinistra: classe `sv2-dock-active` sul body), aperta ne prende il posto (la nav viene nascosta). Si chiude con ×, Esc o toccando fuori; resta aperta durante una ricerca; tasto `/` = apre con il cursore nella ricerca; su mobile si richiude da sola dopo aver scelto un guscio.
 - `SphereA11yNav.tsx`: listbox con `aria-activedescendant`, una sola fermata di Tab. Frecce = nodo più vicino in quella direzione a schermo, Invio = apri, Esc = chiudi, PagSu/PagGiù = guscio. Annunci in una regione `aria-live`.
-- `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera.
+- `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera. Ogni scheda ha la stessa misura (desktop 380×680 al massimo, testata alta 128px con titolo su due righe): temi, collegamenti e "Guarda ora su" stanno in aree di altezza fissa che scorrono all'interno.
 - `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback condivisi con la scheda della v1.
 
 ### Accessibilità e movimento

@@ -110,35 +110,121 @@
     outline-offset: 2px;
 }
 
-/* ── Filtri e legenda ── */
-.sv2-filters {
+/* ── Comandi della sfera: sfera chiusa ↔ barra aperta (SphereFiltersV2) ── */
+.sv2-dock {
     position: absolute;
     left: 50%;
     bottom: 28px;
     translate: -50% 0;
     z-index: 20;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px;
-    border-radius: 999px;
+    justify-content: center;
+    transition: left 0.6s var(--sv2-ease), visibility 0.2s;
+}
+
+.sv2.has-panel .sv2-dock {
+    left: calc(50% - 210px);
+}
+
+/* Desktop stretto: con la scheda aperta i comandi non ci stanno accanto al pannello */
+@media (min-width: 769px) and (max-width: 1440px) {
+    .sv2.has-panel .sv2-dock {
+        visibility: hidden; /* non opacity: Motion scrive l'opacità inline */
+    }
+}
+
+/* Stesso vetro della navigazione globale per la sfera chiusa e per la barra aperta */
+.sv2-filters,
+.sv2-dock-toggle {
     background: var(--sv2-glass-bg);
     backdrop-filter: var(--sv2-glass-blur);
     -webkit-backdrop-filter: var(--sv2-glass-blur);
     border: 1px solid var(--sv2-glass-border);
     border-top: 1.5px solid var(--sv2-glass-border-top);
     box-shadow: var(--sv2-glass-shadow);
-    transition: left 0.6s var(--sv2-ease), visibility 0.2s;
 }
 
-.sv2.has-panel .sv2-filters {
-    left: calc(50% - 210px);
+.sv2-filters {
+    padding: 4px;
+    border-radius: 999px;
 }
 
-/* Desktop stretto: con la scheda aperta i filtri non ci stanno accanto al pannello */
-@media (min-width: 769px) and (max-width: 1440px) {
-    .sv2.has-panel .sv2-filters {
-        visibility: hidden; /* non opacity: Motion scrive l'opacità inline */
+.sv2-filters-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sv2-dock-toggle {
+    position: relative;
+    height: 40px;
+    padding: 0 14px 0 8px;
+    cursor: pointer;
+    color: var(--sv2-ink);
+}
+
+.sv2-dock-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+}
+
+/* La piccola sfera: colore del guscio attivo, luce in alto a sinistra */
+.sv2-dock-orb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #fff 0%, color-mix(in srgb, var(--shell-color) 45%, #fff) 30%, var(--shell-color) 78%);
+    box-shadow: inset -2px -3px 5px rgba(22, 10, 12, 0.18), 0 1px 3px rgba(22, 10, 12, 0.2);
+}
+
+.sv2-dock-label {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.sv2-dock-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sv2-ink);
+    color: #fff;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+}
+
+.sv2-dock-close {
+    order: 10;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.3);
+    color: var(--sv2-ink);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sv2-dock-close:hover {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+/* Mobile: la navigazione globale si sposta a sinistra per far posto alla sfera dei comandi */
+@media (max-width: 768px) {
+    body.sv2-dock-active header[class*="headerHorizontal"] {
+        translate: -25px 0;
     }
 }
 
@@ -330,7 +416,8 @@
     top: 92px;
     right: 24px;
     width: 380px;
-    max-height: calc(100% - 128px);
+    /* Stessa misura per ogni film: altezza fissa, il contenuto scorre nelle sue aree */
+    height: min(680px, calc(100% - 128px));
     z-index: 1000;
     display: flex;
     flex-direction: column;
@@ -357,6 +444,8 @@
     gap: 14px;
     align-items: start;
     padding: 20px 20px 12px;
+    height: 128px; /* uguale per tutti i film (titolo al massimo su due righe) */
+    flex-shrink: 0;
 }
 
 .sv2-poster {
@@ -402,6 +491,12 @@
     line-height: 1.08;
     color: var(--sv2-ink);
     overflow-wrap: anywhere;
+    /* Due righe al massimo: la testata ha la stessa altezza per tutti i film */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .sv2-meta {
@@ -430,11 +525,69 @@
 }
 
 .sv2-panel-body {
-    padding: 0 20px 20px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 20px 16px;
+    overflow: hidden;
+}
+
+/* Aree a misura fissa: temi (piccola), collegamenti e "guarda ora su" (fisse, scorrono) */
+.sv2-area {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.sv2-area .p-section {
+    flex-shrink: 0;
+    margin: 10px 0 6px;
+}
+
+.sv2-area-scroll {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    min-height: 0;
-    flex: 1;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: rgba(22, 10, 12, 0.03);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(22, 10, 12, 0.2) transparent;
+}
+
+.sv2-area-tags {
+    flex: 0 0 96px;
+}
+
+.sv2-area-conns {
+    flex: 1.15 1 0;
+}
+
+.sv2-area-watch {
+    flex: 1 1 0;
+}
+
+.sv2-area-tags .p-tags {
+    margin: 0;
+}
+
+.sv2-area .p-watch-list {
+    margin-bottom: 0;
+}
+
+.sv2-area .sv2-conns {
+    margin: 0 -4px;
+}
+
+.sv2-area-empty {
+    margin: 4px 2px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(22, 10, 12, 0.66);
 }
 
 .sv2-panel-body .p-tag {
@@ -505,8 +658,12 @@
     white-space: normal;
 }
 
+.sv2-feedback {
+    flex-shrink: 0;
+}
+
 .sv2-feedback .p-feedback-actions {
-    padding-top: 18px;
+    padding-top: 12px;
 }
 
 .sv2-feedback .feedback-btn {
@@ -552,26 +709,51 @@
 
     .sv2-panel.is-sheet .sv2-panel-head {
         padding-top: 4px;
+        height: 112px;
     }
 
-    .sv2-filters {
-        left: 12px;
+    /* Chiusa: sfera da 38px sulla riga della navigazione globale, a destra.
+       La nav è fixed sul viewport visibile, la sfera è alta 100vh: 100% - 100svh è la parte
+       della sezione sotto la toolbar del browser, così restano allineate. */
+    .sv2-dock {
+        left: auto;
         right: 12px;
         translate: none;
-        /* La barra globale è fixed sul viewport visibile, la sfera è alta 100vh: su iOS/Android
-           la parte bassa della sezione finisce sotto la toolbar del browser. 100% - 100svh è
-           proprio quella differenza, così la barra resta sempre sopra la navigazione. */
-        bottom: var(--sv2-nav-clearance);
-        bottom: calc(100% - 100svh + var(--sv2-nav-clearance));
-        border-radius: 18px;
+        bottom: max(env(safe-area-inset-bottom), 20px);
+        bottom: calc(100% - 100svh + max(env(safe-area-inset-bottom), 20px));
+    }
+
+    .sv2-dock-toggle {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Aperta: prende il posto della navigazione (nascosta) */
+    .sv2-dock.is-open {
+        left: 12px;
+    }
+
+    .sv2-dock.is-open .sv2-filters {
+        width: 100%;
+    }
+
+    .sv2-filters-inner {
         flex-wrap: wrap;
         justify-content: center;
         gap: 6px;
     }
 
-    .sv2.has-panel .sv2-filters {
-        left: 12px;
+    .sv2.has-panel .sv2-dock {
+        left: auto;
         visibility: hidden;
+    }
+
+    .sv2-dock-close {
+        order: 0;
     }
 
     .sv2-chip {
@@ -580,7 +762,7 @@
     }
 
     .sv2-shells {
-        flex: 1 1 100%;
+        flex: 1 1 calc(100% - 44px);
         justify-content: space-between;
     }
 
@@ -620,7 +802,7 @@
 @media (prefers-reduced-motion: reduce) {
     .sv2-label,
     .sv2-labels,
-    .sv2-filters,
+    .sv2-dock,
     .sv2-chip,
     .sv2-chip-line {
         transition: none;

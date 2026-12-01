@@ -9,10 +9,10 @@ import { classifyStreamingOffers, formatOfferPrice, type ClassifiedOffer, type S
  * e dalla sfera v2 (DetailPanelV2). Stile in sphere.css.
  */
 
-export function FilmTagsSection({ tags }: { tags: string[] }) {
+export function FilmTagsSection({ tags, hideTitle = false }: { tags: string[]; hideTitle?: boolean }) {
     return (
         <>
-            <div className="p-section">Temi editoriali</div>
+            {!hideTitle && <div className="p-section">Temi editoriali</div>}
             <div className="p-tags" id="p-tags">
                 {tags.map((t: string) => <div key={t} className="p-tag">{t}</div>)}
             </div>
@@ -54,13 +54,18 @@ function watchSummary(groups: ServiceAvailability[], hasSubscriptions: boolean):
  * dell'utente, gratuito o a pagamento (noleggio, acquisto, canale aggiuntivo):
  * un abbonamento al servizio non rende gratis un noleggio.
  */
-export function StreamingSection({ providers, userSubscriptions }: { providers?: StreamingProvider[] | null; userSubscriptions: string[] }) {
+export function StreamingSection({ providers, userSubscriptions, hideTitle = false }: {
+    providers?: StreamingProvider[] | null;
+    userSubscriptions: string[];
+    /** Il titolo "Guarda ora su" lo mostra il contenitore (scheda v2 con area fissa) */
+    hideTitle?: boolean;
+}) {
     const groups = classifyStreamingOffers(providers, userSubscriptions);
     if (groups.length === 0) return null;
     const summary = watchSummary(groups, userSubscriptions.length > 0);
     return (
         <>
-            <div className="p-section">Guarda ora su</div>
+            {!hideTitle && <div className="p-section">Guarda ora su</div>}
             {summary && <p className={`p-watch-summary is-${summary.tone}`}>{summary.text}</p>}
             <ul className="p-watch-list">
                 {groups.map(g => (

@@ -126,7 +126,7 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                         </div>
                         <div className="sv2-panel-titles">
                             <div className="sv2-eyebrow"><span className="sv2-dot" />{SHELL_NAMES[film.shell] ?? ''}</div>
-                            <h2 className="sv2-title">{film.title}</h2>
+                            <h2 className="sv2-title" title={film.title}>{film.title}</h2>
                             <div className="sv2-meta">{film.dir}{film.year ? ` · ${film.year}` : ''}</div>
                         </div>
                         <button
@@ -138,28 +138,48 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                         >×</button>
                     </header>
 
+                    {/* Misura fissa per tutti i film: temi, collegamenti e streaming hanno aree
+                        di altezza fissa che scorrono all'interno (vedi .sv2-area in sphere-v2.css) */}
                     <div className="sv2-panel-body">
-                        {film.tags.length > 0 && <FilmTagsSection tags={film.tags} />}
+                        <section className="sv2-area sv2-area-tags" aria-label="Temi editoriali">
+                            <div className="p-section">Temi editoriali</div>
+                            <div className="sv2-area-scroll" tabIndex={0}>
+                                {film.tags.length > 0
+                                    ? <FilmTagsSection tags={film.tags} hideTitle />
+                                    : <p className="sv2-area-empty">Nessun tema indicato.</p>}
+                            </div>
+                        </section>
 
-                        {connections.length > 0 && (
-                            <>
-                                <div className="p-section">Collegamenti ({connections.length})</div>
-                                <ul className="sv2-conns">
-                                    {connections.map(c => (
-                                        <li key={`${c.index}-${c.type}`}>
-                                            <button type="button" className="sv2-conn" onClick={() => props.onSelectIndex(c.index)}>
-                                                <span className="sv2-conn-dot" style={{ background: SHELL_DOT[c.film.shell] ?? SHELL_DOT[2] }} aria-hidden="true" />
-                                                <span className="sv2-conn-title">{c.film.title}</span>
-                                                <span className={`sv2-conn-type t-${c.type}`}>{edgeTypeLabel(c.type)}</span>
-                                                {c.label && <span className="sv2-conn-label">{c.label}</span>}
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </>
-                        )}
+                        <section className="sv2-area sv2-area-conns" aria-label={`Collegamenti (${connections.length})`}>
+                            <div className="p-section">Collegamenti ({connections.length})</div>
+                            <div className="sv2-area-scroll" tabIndex={0}>
+                                {connections.length > 0 ? (
+                                    <ul className="sv2-conns">
+                                        {connections.map(c => (
+                                            <li key={`${c.index}-${c.type}`}>
+                                                <button type="button" className="sv2-conn" onClick={() => props.onSelectIndex(c.index)}>
+                                                    <span className="sv2-conn-dot" style={{ background: SHELL_DOT[c.film.shell] ?? SHELL_DOT[2] }} aria-hidden="true" />
+                                                    <span className="sv2-conn-title">{c.film.title}</span>
+                                                    <span className={`sv2-conn-type t-${c.type}`}>{edgeTypeLabel(c.type)}</span>
+                                                    {c.label && <span className="sv2-conn-label">{c.label}</span>}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="sv2-area-empty">Nessun collegamento con i film della tua sfera.</p>
+                                )}
+                            </div>
+                        </section>
 
-                        <StreamingSection providers={film.streaming_providers} userSubscriptions={props.userSubscriptions} />
+                        <section className="sv2-area sv2-area-watch" aria-label="Guarda ora su">
+                            <div className="p-section">Guarda ora su</div>
+                            <div className="sv2-area-scroll" tabIndex={0}>
+                                {film.streaming_providers && film.streaming_providers.length > 0
+                                    ? <StreamingSection providers={film.streaming_providers} userSubscriptions={props.userSubscriptions} hideTitle />
+                                    : <p className="sv2-area-empty">Non risulta disponibile in streaming in Italia.</p>}
+                            </div>
+                        </section>
 
                         <div className="sv2-feedback">
                             <FeedbackActions
