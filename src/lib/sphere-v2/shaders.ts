@@ -1,0 +1,216 @@
+/**
+ * SHADER DELLA SFERA V2
+ * ---------------------
+ * Tutti i dati per nodo stanno in texture float (una riga ogni TEX_W nodi):
+ *   tPosFrom   xyz = posizione di partenza, w = ritardo della transizione di posizione
+ *   tPosTo     xyz = posizione di arrivo,   w = maschera hover (nodo sotto il mouse + vicini)
+ *   tStyle     rgb = colore,                w = raggio del nucleo
+ *   tStateFrom x = enfasi, y = visibilità, z = scala, w = ritardo della transizione di stato
+ *   tStateTo   x = enfasi, y = visibilità, z = scala
+ * Le transizioni sono guidate da due soli uniform (uMoveT, uStateT) animati da GSAP:
+ * nessuna animazione per nodo gestita in JavaScript. Le formule sono replicate in
+ * SphereEngineV2.ts (posAt / stateAt) per il picking e le etichette: tenerle allineate.
+ */
+
+export const TEX_W = 256;
+export const DELAY_MAX = 0.5;
+
+const COMMON = /* glsl */ `
+const float DMAX = ${DELAY_MAX.toFixed(2)};
+const int TEX_W = ${TEX_W};
+uniform sampler2D tPosFrom;
+uniform sampler2D tPosTo;
+uniform sampler2D tStyle;
+uniform sampler2D tStateFrom;
+uniform sampler2D tStateTo;
+uniform float uMoveT;
+uniform float uStateT;
+
+ivec2 nodeCoord(float i) {
+    int ii = int(i + 0.5);
+    return ivec2(ii % TEX_W, ii / TEX_W);
+}
+
+float easeInOutCubic(float t) {
+    return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+}
+
+float localT(float T, float delay) {
+    return easeInOutCubic(clamp(T * (1.0 + DMAX) - delay, 0.0, 1.0));
+}
+
+vec3 slerpDir(vec3 a, vec3 b, float t) {
+    float d = clamp(dot(a, b), -1.0, 1.0);
+    float om = acos(d);
+    float so = sin(om);
+    if (so < 1e-3) {
+        if (d > 0.0) return normalize(mix(a, b, t));
+        vec3 p = normalize(cross(a, abs(a.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+        float ang = t * 3.14159265;
+        return a * cos(ang) + p * sin(ang);
+    }
+    return (sin((1.0 - t) * om) * a + sin(t * om) * b) / so;
+}
+
+vec3 nodePos(float i) {
+    ivec2 c = nodeCoord(i);
+    vec4 f = texelFetch(tPosFrom, c, 0);
+    vec4 to = texelFetch(tPosTo, c, 0);
+    float lt = localT(uMoveT, f.w);
+    float rf = length(f.xyz);
+    float rt = length(to.xyz);
+    vec3 dir = slerpDir(f.xyz / max(rf, 1e-5), to.xyz / max(rt, 1e-5), lt);
+    return dir * mix(rf, rt, lt);
+}
+
+vec3 nodeState(float i) {
+    ivec2 c = nodeCoord(i);
+    vec4 sf = texelFetch(tStateFrom, c, 0);
+    vec4 st = texelFetch(tStateTo, c, 0);
+    return mix(sf.xyz, st.xyz, localT(uStateT, sf.w));
+}
+
+/* Quanto il punto è rivolto verso la camera: 1 davanti, -1 sul retro */
+float facingOf(vec3 localPos) {
+    vec4 mv = modelViewMatrix * vec4(localPos, 1.0);
+    vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    return clamp((mv.z - center.z) / max(length(localPos), 1e-3), -1.0, 1.0);
+}
+`;
+
+export const NODE_VERTEX = /* glsl */ `
+${COMMON}
+uniform float uHover;
+uniform float uHoverT;
+uniform float uSelected;
+uniform float uFocus;
+uniform vec3 uPaper;
+attribute float aNode;
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vRing;
+
+const float QUAD = 2.6; // il quad copre nucleo + alone (raggio del nucleo = 1 in vUv)
+
+void main() {
+    vec3 st = nodeState(aNode);
+    float emph = st.x;
+    float vis = st.y;
+    float scale = st.z;
+    if (vis < 0.002) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // fuori dal clip space: non disegnato
+        return;
+    }
+
+    ivec2 c = nodeCoord(aNode);
+    vec4 style = texelFetch(tStyle, c, 0);
+    float hoverMask = texelFetch(tPosTo, c, 0).w;
+    bool isHover = abs(aNode - uHover) < 0.5;
+    bool isSel = abs(aNode - uSelected) < 0.5;
+    bool isFocus = abs(aNode - uFocus) < 0.5;
+
+    // Hover: i nodi non collegati al nodo sotto il mouse si attenuano
+    emph *= mix(1.0, mix(0.35, 1.0, hoverMask), uHoverT);
+
+    vec3 pos = nodePos(aNode);
+    float facing = facingOf(pos);
+    float depth = facing * 0.5 + 0.5;
+
+    float size = style.w * scale * mix(0.7, 1.08, depth);
+    if (isHover) size *= mix(1.0, 1.25, uHoverT);
+    if (isSel) size *= 1.3;
+
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    mv.xy += position.xy * size * QUAD;
+    gl_Position = projectionMatrix * mv;
+
+    vUv = position.xy * QUAD;
+    // Profondità: i nodi sul retro sfumano verso il colore della carta e diventano trasparenti
+    vColor = mix(uPaper, style.rgb, mix(0.3, 1.0, depth) * mix(0.35, 1.0, emph));
+    vAlpha = vis * mix(0.14, 1.0, smoothstep(-0.65, 0.65, facing)) * mix(0.22, 1.0, emph);
+    vRing = isSel ? 1.0 : (isFocus ? 0.85 : (isHover ? 0.6 * uHoverT : 0.0));
+    if (isSel || isFocus) vAlpha = max(vAlpha, vis);
+}
+`;
+
+export const NODE_FRAGMENT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vRing;
+uniform vec3 uInk;
+
+void main() {
+    float d = length(vUv);
+    float aa = max(fwidth(d), 1e-4);
+    float core = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, d);
+    float glow = exp(-d * d * 0.85) * 0.22;
+    float ring = vRing * (1.0 - smoothstep(0.07 - aa, 0.07 + aa, abs(d - 1.55)));
+    float a = max(max(core, glow), ring);
+    vec3 col = mix(vColor, uInk, ring * (1.0 - core) * 0.85);
+    float alpha = a * vAlpha;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col, alpha);
+}
+`;
+
+export const EDGE_VERTEX = /* glsl */ `
+${COMMON}
+uniform float uHover;
+uniform float uHoverT;
+uniform float uSelected;
+uniform vec3 uTypeMask;
+uniform vec3 uTypeColor[3];
+uniform vec3 uPaper;
+attribute vec2 aMeta; // x = tipo (0 tematico, 1 stilistico, 2 contrasto), y = peso
+varying vec3 vColor;
+varying float vAlpha;
+
+void main() {
+    float a = position.x;
+    float b = position.y;
+    float t = position.z;
+    vec3 pa = nodePos(a);
+    vec3 pb = nodePos(b);
+    vec3 sa = nodeState(a);
+    vec3 sb = nodeState(b);
+
+    float ra = length(pa), rb = length(pb);
+    vec3 da = pa / max(ra, 1e-5), db = pb / max(rb, 1e-5);
+    float ang = acos(clamp(dot(da, db), -1.0, 1.0));
+    float bulge = min(0.16, 0.03 + ang * 0.05);
+    vec3 p = slerpDir(da, db, t) * mix(ra, rb, t) * (1.0 + sin(3.14159265 * t) * bulge);
+
+    float facing = facingOf(p);
+    int type = int(aMeta.x + 0.5);
+    float mask = type == 0 ? uTypeMask.x : (type == 1 ? uTypeMask.y : uTypeMask.z);
+    float base = type == 0 ? 0.34 : (type == 1 ? 0.28 : 0.2);
+    float w = clamp(aMeta.y / 1.5, 0.4, 1.0);
+
+    float vis = min(sa.y, sb.y) * mask;
+    float emph = min(sa.x, sb.x);
+    float alpha = base * w * mix(0.12, 1.0, emph);
+
+    bool touchesSel = abs(a - uSelected) < 0.5 || abs(b - uSelected) < 0.5;
+    bool touchesHover = abs(a - uHover) < 0.5 || abs(b - uHover) < 0.5;
+    if (touchesSel) alpha = max(alpha, 0.85);
+    if (touchesHover) alpha = mix(alpha, max(alpha, 0.7), uHoverT);
+    else alpha *= mix(1.0, 0.45, uHoverT);
+
+    alpha *= vis * mix(0.08, 1.0, smoothstep(-0.7, 0.55, facing));
+    vAlpha = alpha;
+    vColor = mix(uPaper, uTypeColor[type], mix(0.45, 1.0, facing * 0.5 + 0.5));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+export const EDGE_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+
+void main() {
+    if (vAlpha < 0.004) discard;
+    gl_FragColor = vec4(vColor, vAlpha);
+}
+`;
