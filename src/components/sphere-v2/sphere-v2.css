@@ -11,6 +11,14 @@
     --sv2-ink: rgb(22, 10, 12);
     --sv2-surface: rgba(252, 250, 245, 0.96);
     --sv2-ease: cubic-bezier(0.2, 0, 0.2, 1);
+    /* Vetro come la barra di navigazione globale (Header.module.css, .headerWrapper) */
+    --sv2-glass-bg: rgba(248, 248, 238, 0.08);
+    --sv2-glass-blur: blur(40px) saturate(180%);
+    --sv2-glass-border: rgba(255, 255, 255, 0.18);
+    --sv2-glass-border-top: rgba(255, 255, 255, 0.85);
+    --sv2-glass-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.08), inset 0 0 20px rgba(255, 255, 255, 0.25);
+    /* Spazio sopra la barra globale su mobile: suo bordo inferiore + altezza (~38px) + 12px */
+    --sv2-nav-clearance: calc(max(env(safe-area-inset-bottom), 20px) + 50px);
 }
 
 .sv2-canvas {
@@ -112,13 +120,14 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px;
+    padding: 4px;
     border-radius: 999px;
-    background: rgba(252, 250, 245, 0.82);
-    border: 1px solid rgba(22, 10, 12, 0.1);
-    box-shadow: 0 8px 24px rgba(22, 10, 12, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--sv2-glass-bg);
+    backdrop-filter: var(--sv2-glass-blur);
+    -webkit-backdrop-filter: var(--sv2-glass-blur);
+    border: 1px solid var(--sv2-glass-border);
+    border-top: 1.5px solid var(--sv2-glass-border-top);
+    box-shadow: var(--sv2-glass-shadow);
     transition: left 0.6s var(--sv2-ease), visibility 0.2s;
 }
 
@@ -139,7 +148,6 @@
     gap: 2px;
     padding: 2px;
     border-radius: 999px;
-    background: rgba(22, 10, 12, 0.05);
 }
 
 .sv2-shell {
@@ -169,8 +177,12 @@
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 1px 4px rgba(22, 10, 12, 0.12), inset 0 0 0 1px color-mix(in srgb, var(--shell-color) 45%, transparent);
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--shell-color) 14%, transparent),
+        color-mix(in srgb, var(--shell-color) 6%, transparent));
+    border: 1px solid color-mix(in srgb, var(--shell-color) 22%, transparent);
+    box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(4px);
 }
 
 .sv2-shell-dot,
@@ -188,7 +200,7 @@
 .sv2-divider {
     width: 1px;
     height: 20px;
-    background: rgba(22, 10, 12, 0.14);
+    background: rgba(0, 0, 0, 0.08);
 }
 
 .sv2-chips {
@@ -213,10 +225,16 @@
     transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+.sv2-chip:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
 .sv2-chip.is-on {
     color: var(--sv2-ink);
-    background: rgba(255, 255, 255, 0.85);
-    border-color: rgba(22, 10, 12, 0.12);
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.1);
+    border-top-color: rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.1);
 }
 
 .sv2-chip-line {
@@ -241,13 +259,20 @@
 .sv2-search input {
     width: 220px;
     height: 32px;
-    padding: 0 60px 0 14px;
+    padding: 0 14px;
     border-radius: 999px;
-    border: 1px solid rgba(22, 10, 12, 0.16);
-    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-top-color: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: inset 0 1px 3px rgba(22, 10, 12, 0.06);
     font-family: var(--font-fragment-mono), monospace;
     font-size: 11px;
     color: var(--sv2-ink);
+}
+
+/* Spazio per il contatore dei risultati, solo quando c'è */
+.sv2-search.has-count input {
+    padding-right: 60px;
 }
 
 .sv2-search input::placeholder {
@@ -533,7 +558,11 @@
         left: 12px;
         right: 12px;
         translate: none;
-        bottom: calc(96px + env(safe-area-inset-bottom));
+        /* La barra globale è fixed sul viewport visibile, la sfera è alta 100vh: su iOS/Android
+           la parte bassa della sezione finisce sotto la toolbar del browser. 100% - 100svh è
+           proprio quella differenza, così la barra resta sempre sopra la navigazione. */
+        bottom: var(--sv2-nav-clearance);
+        bottom: calc(100% - 100svh + var(--sv2-nav-clearance));
         border-radius: 18px;
         flex-wrap: wrap;
         justify-content: center;

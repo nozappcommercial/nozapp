@@ -76,7 +76,7 @@ export default function SphereFiltersV2({ activeShell, onShellChange, shellCount
                     );
                 })}
             </div>
-            <div className="sv2-search">
+            <div className={`sv2-search ${matchCount !== null ? 'has-count' : ''}`}>
                 <label htmlFor="sv2-search-input" className="sv2-visually-hidden">Cerca nella sfera</label>
                 <input
                     id="sv2-search-input"
