@@ -604,54 +604,105 @@ body.dragging {
     -webkit-backdrop-filter: blur(4px);
 }
 
-.p-streaming-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-    margin-bottom: 12px;
-}
-
-.p-streaming-badge {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    padding: 4px 10px;
-    border-radius: 12px;
+/* ─── Dove vedere il film (StreamingSection, condivisa da v1 e v2) ─── */
+.p-watch-summary {
+    margin: 2px 0 8px;
     font-family: var(--font-fragment-mono), monospace;
-    font-size: 9px;
-    font-weight: 700;
+    font-size: 11px;
+    line-height: 1.5;
     color: var(--text);
-    text-transform: capitalize;
-    letter-spacing: 0.1em;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+}
+
+.p-watch-summary.is-ok {
+    color: #1f5b2c;
+}
+
+.p-watch-summary.is-paid {
+    color: #8a1f25;
+}
+
+.p-watch-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.p-watch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    color: var(--text);
     text-decoration: none;
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
-.p-streaming-badge.subscribed {
-    background: rgba(6, 78, 59, 0.75);
-    /* Dark forest green, still glass though */
-    border-color: rgba(34, 197, 94, 0.6);
-    /* Vibrant green border for glow */
-    color: #ffffff;
-    /* White text for max contrast */
-    box-shadow: 0 0 14px rgba(34, 197, 94, 0.25);
-    font-weight: 800;
-}
-
-.p-streaming-badge:hover {
-    background: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.4);
+.p-watch:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(22, 10, 12, 0.24);
     transform: translateY(-1px);
 }
 
-.p-streaming-price {
-    font-weight: 400;
-    opacity: 0.65;
-    margin-left: 2px;
-    letter-spacing: 0em;
-    text-transform: none;
+.p-watch.is-free {
+    background: rgba(232, 243, 234, 0.92);
+    border-color: rgba(31, 91, 44, 0.35);
+}
+
+.p-watch-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.p-watch-name {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.p-watch-tag {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.07);
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-arrow {
+    margin-left: auto;
+    font-size: 12px;
+    color: rgba(22, 10, 12, 0.55);
+}
+
+.p-watch-offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.p-watch-offer {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-offer.k-included,
+.p-watch-offer.k-free {
+    color: #1f5b2c;
+    font-weight: 700;
+}
+
+.p-watch-note {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    color: #8a1f25;
 }
 
 .p-conns {

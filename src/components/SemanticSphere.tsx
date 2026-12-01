@@ -33,6 +33,8 @@ export interface StreamingProvider {
     type: 'subscription' | 'rent' | 'buy' | 'free' | 'addon' | string;
     price?: string;
     link: string;
+    /** Per type 'addon': canale aggiuntivo richiesto (es. "MUBI" su Prime Video Channels) */
+    addon?: string;
 }
 
 /** Collegamento mostrato nel pannello film */

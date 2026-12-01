@@ -2,7 +2,7 @@
 import React from 'react';
 import type { StreamingProvider } from '../SemanticSphere';
 import type { InteractionType } from '@/app/actions/movies';
-import { findStreamingService, isSubscribedProvider } from '@/lib/streaming-services';
+import { classifyStreamingOffers, formatOfferPrice, type ClassifiedOffer, type ServiceAvailability } from '@/lib/streaming-services';
 
 /**
  * Sezioni della scheda film condivise dalla sfera attuale (MovieDetailPanel)
@@ -20,31 +20,75 @@ export function FilmTagsSection({ tags }: { tags: string[] }) {
     );
 }
 
+function offerText(o: ClassifiedOffer): string {
+    const price = formatOfferPrice(o.price);
+    switch (o.kind) {
+        case 'included': return '✓ Incluso nel tuo abbonamento';
+        case 'subscription': return 'Incluso con l’abbonamento';
+        case 'free': return 'Gratis';
+        case 'addon': return `Con canale aggiuntivo${o.addon ? ` ${o.addon}` : ''}`;
+        case 'buy': return `Acquisto${price ? ` ${price}` : ''}`;
+        default: return `Noleggio${price ? ` ${price}` : ''}`;
+    }
+}
+
+const joinNames = (list: ServiceAvailability[]) => {
+    const names = list.map(g => g.label);
+    return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+};
+
+/** Frase di sintesi: si può vedere con gli abbonamenti dell'utente o no? */
+function watchSummary(groups: ServiceAvailability[], hasSubscriptions: boolean): { text: string; tone: 'ok' | 'paid' } | null {
+    const included = groups.filter(g => g.subscribed && g.noExtraCost);
+    if (included.length) return { text: `Puoi vederlo con il tuo abbonamento a ${joinNames(included)}.`, tone: 'ok' };
+    const free = groups.filter(g => g.noExtraCost);
+    if (free.length) return { text: `Disponibile gratis su ${joinNames(free)}.`, tone: 'ok' };
+    const paid = groups.filter(g => g.paidDespiteSubscription);
+    if (paid.length) return { text: `Non è incluso nei tuoi abbonamenti: su ${joinNames(paid)} è solo a pagamento.`, tone: 'paid' };
+    if (hasSubscriptions) return { text: 'Non è incluso nei tuoi abbonamenti.', tone: 'paid' };
+    return null;
+}
+
+/**
+ * Dove vedere il film. Per ogni servizio dice se è incluso nell'abbonamento
+ * dell'utente, gratuito o a pagamento (noleggio, acquisto, canale aggiuntivo):
+ * un abbonamento al servizio non rende gratis un noleggio.
+ */
 export function StreamingSection({ providers, userSubscriptions }: { providers?: StreamingProvider[] | null; userSubscriptions: string[] }) {
-    if (!providers || providers.length === 0) return null;
+    const groups = classifyStreamingOffers(providers, userSubscriptions);
+    if (groups.length === 0) return null;
+    const summary = watchSummary(groups, userSubscriptions.length > 0);
     return (
         <>
             <div className="p-section">Guarda ora su</div>
-            <div className="p-streaming-list">
-                {providers.map((p: StreamingProvider) => {
-                    const isSubbed = isSubscribedProvider(p.name, userSubscriptions);
-                    const label = findStreamingService(p.name)?.name || p.name;
-                    return (
+            {summary && <p className={`p-watch-summary is-${summary.tone}`}>{summary.text}</p>}
+            <ul className="p-watch-list">
+                {groups.map(g => (
+                    <li key={g.key}>
                         <a
-                            key={`${p.name}-${p.type}`}
-                            href={p.link}
+                            href={g.link}
                             target="_blank"
                             rel="noreferrer"
-                            className={`p-streaming-badge ${isSubbed ? 'subscribed' : ''}`}
+                            className={`p-watch ${g.noExtraCost ? 'is-free' : ''} ${g.paidDespiteSubscription ? 'is-paid-sub' : ''}`}
                         >
-                            <span className="p-streaming-name">{label}</span>
-                            {p.type !== 'subscription' && (
-                                <span className="p-streaming-price">{p.price ? ` (${p.price})` : ` (${p.type === 'buy' ? 'Acquisto' : 'Noleggio'})`}</span>
+                            <span className="p-watch-head">
+                                <span className="p-watch-name">{g.label}</span>
+                                {g.subscribed && <span className="p-watch-tag">Il tuo abbonamento</span>}
+                                <span className="p-watch-arrow" aria-hidden="true">↗</span>
+                            </span>
+                            <span className="p-watch-offers">
+                                {g.offers.map(o => (
+                                    <span key={o.kind} className={`p-watch-offer k-${o.kind}`}>{offerText(o)}</span>
+                                ))}
+                            </span>
+                            {g.paidDespiteSubscription && (
+                                <span className="p-watch-note">A pagamento anche con il tuo abbonamento</span>
                             )}
+                            <span className="sr-only"> (si apre in una nuova scheda)</span>
                         </a>
-                    );
-                })}
-            </div>
+                    </li>
+                ))}
+            </ul>
         </>
     );
 }

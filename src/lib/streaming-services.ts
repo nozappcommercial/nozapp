@@ -68,3 +68,97 @@ export function isSubscribedProvider(providerName: string, subscriptions: string
     if (provider) return subs.includes(provider.id);
     return subs.some(s => normalize(s) === normalize(providerName));
 }
+
+/* ─── Offerte di un film rispetto agli abbonamenti dell'utente ─────────────────── */
+
+/** Offerta salvata in films.streaming_providers (vedi /api/admin/sync-streaming) */
+export interface StreamingOffer {
+    name: string;
+    type: string; // 'subscription' | 'rent' | 'buy' | 'free' | 'addon'
+    price?: string; // es. "3.99 EUR"
+    link: string;
+    /** Per type 'addon': nome del canale aggiuntivo (es. "MUBI") */
+    addon?: string;
+}
+
+export type OfferKind = 'included' | 'subscription' | 'free' | 'addon' | 'rent' | 'buy';
+
+export interface ClassifiedOffer {
+    kind: OfferKind;
+    price?: string;
+    addon?: string;
+    link: string;
+}
+
+export interface ServiceAvailability {
+    key: string;
+    label: string;
+    /** L'utente è abbonato a questo servizio */
+    subscribed: boolean;
+    /** Si può vedere senza costi aggiuntivi (incluso nell'abbonamento dell'utente o gratis) */
+    noExtraCost: boolean;
+    /** L'utente è abbonato ma il film su questo servizio è comunque a pagamento */
+    paidDespiteSubscription: boolean;
+    offers: ClassifiedOffer[];
+    link: string;
+}
+
+const OFFER_ORDER: Record<OfferKind, number> = { included: 0, free: 1, subscription: 2, addon: 3, rent: 4, buy: 5 };
+
+/** "3.99 EUR" → "3,99 €" (altri formati restano come sono) */
+export function formatOfferPrice(price?: string): string | undefined {
+    if (!price) return undefined;
+    const m = price.trim().match(/^(\d+(?:[.,]\d+)?)\s*(EUR|€)$/i);
+    if (!m) return price;
+    const n = Number(m[1].replace(',', '.'));
+    return `${n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+}
+
+const priceValue = (price?: string) => {
+    const m = price?.match(/(\d+(?:[.,]\d+)?)/);
+    return m ? Number(m[1].replace(',', '.')) : Infinity;
+};
+
+/**
+ * Raggruppa le offerte per servizio e dice, per ognuna, se per l'utente è inclusa,
+ * gratuita o a pagamento. Un abbonamento al servizio NON rende gratis un noleggio,
+ * un acquisto o un canale aggiuntivo (addon): in quel caso paidDespiteSubscription.
+ * Ordine: prima ciò che si vede senza costi, poi gli abbonamenti, poi a pagamento.
+ */
+export function classifyStreamingOffers(offers: StreamingOffer[] | null | undefined, subscriptions: string[]): ServiceAvailability[] {
+    const groups = new Map<string, ServiceAvailability>();
+    for (const o of offers || []) {
+        if (!o?.name) continue;
+        const service = findStreamingService(o.name);
+        const key = service?.id ?? normalize(o.name);
+        let g = groups.get(key);
+        if (!g) {
+            const subscribed = isSubscribedProvider(o.name, subscriptions);
+            g = { key, label: service?.name ?? o.name, subscribed, noExtraCost: false, paidDespiteSubscription: false, offers: [], link: o.link };
+            groups.set(key, g);
+        }
+        let kind: OfferKind;
+        switch (o.type) {
+            case 'subscription': kind = g.subscribed ? 'included' : 'subscription'; break;
+            case 'free': kind = 'free'; break;
+            case 'addon': kind = 'addon'; break;
+            case 'buy': kind = 'buy'; break;
+            default: kind = 'rent';
+        }
+        const offer: ClassifiedOffer = { kind, price: o.price, addon: o.addon, link: o.link };
+        // Una sola offerta per tipo: tiene il prezzo più basso
+        const existing = g.offers.findIndex(x => x.kind === kind);
+        if (existing === -1) g.offers.push(offer);
+        else if (priceValue(offer.price) < priceValue(g.offers[existing].price)) g.offers[existing] = offer;
+    }
+
+    const result = Array.from(groups.values());
+    for (const g of result) {
+        g.offers.sort((a, b) => OFFER_ORDER[a.kind] - OFFER_ORDER[b.kind]);
+        g.noExtraCost = g.offers.some(o => o.kind === 'included' || o.kind === 'free');
+        g.paidDespiteSubscription = g.subscribed && !g.noExtraCost;
+        g.link = g.offers[0]?.link ?? g.link;
+    }
+    const rank = (g: ServiceAvailability) => (g.noExtraCost ? (g.subscribed ? 0 : 1) : g.offers.some(o => o.kind === 'subscription') ? 2 : 3);
+    return result.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'));
+}
