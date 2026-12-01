@@ -1,8 +1,8 @@
 "use client";
 import React, { useRef } from 'react';
-import { FilmNode, type SelectedEdge, type StreamingProvider } from '../SemanticSphere';
+import { FilmNode, type SelectedEdge } from '../SemanticSphere';
 import { InteractionType } from '@/app/actions/movies';
-import { findStreamingService, isSubscribedProvider } from '@/lib/streaming-services';
+import { FeedbackActions, FilmTagsSection, StreamingSection } from './MovieDetailSections';
 
 interface MovieDetailPanelProps {
     selectedFilm: FilmNode | null;
@@ -123,37 +123,9 @@ export default function MovieDetailPanel({
                 <div className="ticket-stamp" aria-hidden="true">NoZapp Première</div>
 
                 <div className="pg-body">
-                    <div className="p-section">Temi editoriali</div>
-                    <div className="p-tags" id="p-tags">
-                        {lastFilm.tags.map((t: string) => <div key={t} className="p-tag">{t}</div>)}
-                    </div>
-                    
-                    {lastFilm.streaming_providers && lastFilm.streaming_providers.length > 0 && (
-                        <>
-                            <div className="p-section">Guarda ora su</div>
-                            <div className="p-streaming-list">
-                                {lastFilm.streaming_providers.map((p: StreamingProvider) => {
-                                    const isSubbed = isSubscribedProvider(p.name, userSubscriptions);
-                                    const label = findStreamingService(p.name)?.name || p.name;
-                                    return (
-                                        <a 
-                                            key={`${p.name}-${p.type}`} 
-                                            href={p.link} 
-                                            target="_blank" 
-                                            rel="noreferrer" 
-                                            className={`p-streaming-badge ${isSubbed ? 'subscribed' : ''}`}
-                                        >
-                                            <span className="p-streaming-name">{label}</span>
-                                            {p.type !== 'subscription' && (
-                                                <span className="p-streaming-price">{p.price ? ` (${p.price})` : ` (${p.type === 'buy' ? 'Acquisto' : 'Noleggio'})`}</span>
-                                            )}
-                                        </a>
-                                    );
-                                })}
-                            </div>
-                        </>
-                    )}
-                    
+                    <FilmTagsSection tags={lastFilm.tags} />
+                    <StreamingSection providers={lastFilm.streaming_providers} userSubscriptions={userSubscriptions} />
+
                     {selectedEdges.length > 0 && (
                         <>
                             <div className="p-section">Connessioni editoriali</div>
@@ -174,35 +146,12 @@ export default function MovieDetailPanel({
                     <div className="ticket-tear">
                         <div className="ticket-tear-line" />
                     </div>
-                    <div className="p-feedback-actions">
-                        {[
-                            { type: 'seen' as InteractionType, label: 'Visto', title: 'L\'ho visto' },
-                            { type: 'liked' as InteractionType, label: 'Mi Piace', title: 'Mi è piaciuto' },
-                            { type: 'ignored' as InteractionType, label: 'Ignora', title: 'Non mi interessa' }
-                        ].map((btn) => {
-                            const isActive = lastFilm && nodeInteractions[lastFilm.id] === btn.type;
-                            return (
-                                <button 
-                                    key={btn.type}
-                                    type="button"
-                                    className={`feedback-btn ${isActive ? 'active' : ''}`}
-                                    title={btn.title} 
-                                    aria-pressed={!!isActive}
-                                    // Evita che il focus del pulsante faccia scorrere la pagina
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        if (lastFilm) handleInteraction(lastFilm.id, btn.type);
-                                    }}
-                                >
-                                    {btn.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {interactionError && (
-                        <div className="p-feedback-error" role="alert">{interactionError}</div>
-                    )}
+                    <FeedbackActions
+                        filmId={lastFilm.id}
+                        active={nodeInteractions[lastFilm.id]}
+                        onInteraction={handleInteraction}
+                        error={interactionError}
+                    />
                 </div>
             </div>
         </div>
