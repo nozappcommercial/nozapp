@@ -4,6 +4,7 @@ import { getPersonalizedGraph } from "@/app/actions/graph";
 import { getPublishedArticles } from "@/app/actions/editorial";
 import { getCinemaMoviesPublic } from "@/app/actions/cinema";
 import SphereWithProfile from "@/components/profile/SphereWithProfile";
+import SphereScrollSnap from "@/components/sphere/SphereScrollSnap";
 import EditorialSection from "@/components/home/EditorialSection";
 import NowShowingCarousel from "@/components/home/NowShowingCarousel";
 import Footer from "@/components/layout/Footer";
@@ -82,6 +83,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
       <section id="sfera" className="relative w-full h-[100vh] overflow-clip">
         <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} variant={variant} />
       </section>
+      {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
+      <SphereScrollSnap sectionId="sfera" />
       {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
       <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
         <EditorialSection articles={articles} />

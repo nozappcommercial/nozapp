@@ -2,7 +2,7 @@
 titolo: "Interazioni Utente 3D"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 27-11-2026
+data-aggiornamento: 01-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -52,6 +52,15 @@ Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma son
 - **`SphereUIOverlays.tsx`** — elementi HUD fissi, inclusa la versione mobile del navigatore.
 
 Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (10/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. La pagina `/sphere` limita gli edge a 150.
+
+### Scatto di scorrimento sotto la sfera (01-12-2026)
+**Percorso:** `src/components/sphere/SphereScrollSnap.tsx`, montato in `src/app/sphere/page.tsx` (vale per v1 e v2).
+La pagina non si ferma mai a metà della sezione `#sfera`: al primo scorrimento verso il basso va da sola all'inizio della sezione successiva (Redazione), e scorrendo in su da lì torna alla sfera intera. Più in basso la pagina scorre liberamente.
+- **Rotella/trackpad**: intercettata solo nella zona della sfera (o all'inizio della sezione successiva verso l'alto); animazione di 750 ms e inerzia del trackpad assorbita finché non si ferma (220 ms senza eventi), così non si va oltre.
+- **Tastiera**: PagGiù, PagSu e Spazio con il focus sulla pagina.
+- **Touch, barra di scorrimento, frecce**: se lo scorrimento si ferma a metà della sfera, la pagina scatta nella direzione in cui si stava andando.
+- **Non interviene** con il body bloccato (modale profilo, scheda film su mobile), con ctrl/⌘ + rotella (cambio di guscio nella v2) né dentro elementi che scorrono da soli o con `overscroll-behavior: contain` (es. la scheda film). I pulsanti della navigazione globale (`smoothScrollTo`) non vengono disturbati.
+- Con "riduci movimento" lo scatto è immediato.
 
 ## Punti di attenzione
 - **Pinch Zoom**: Supportato su dispositivi touch per cambiare shell (livello di navigazione).
