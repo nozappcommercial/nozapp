@@ -62,6 +62,20 @@ node scripts/resync-streaming.mjs --apply       # scrive su Supabase
 - Richiede Node ≥ 22.18 (importa direttamente il file `.ts`). Come gli altri script, `scripts/` non è versionata (`.gitignore`): il file esiste solo in locale.
 - Eseguito il 01-12-2026: 100 film, 99 aggiornati, 1 invariato, nessun errore.
 
+### Collegamenti automatici tra film (`editorial_edges`)
+**Percorso:** `scripts/auto-link-films.mjs` (locale), logica in `src/lib/graph/auto-links.ts` (con test)
+
+Crea archi tra film con temi e generi in comune: somiglianza coseno TF-IDF (80% temi, 20% generi; un tema raro pesa più di uno diffuso), al massimo 4 collegamenti per film sopra la soglia 0.3, almeno 2 per film sopra 0.15. Tipo `thematic` (o `stylistic` se in comune ci sono solo generi), peso 0.5–1.5 dalla somiglianza, etichetta "Temi in comune: …". Le coppie già collegate non vengono toccate.
+
+```bash
+node scripts/auto-link-films.mjs                           # dry-run: CSV delle proposte e statistiche
+node scripts/auto-link-films.mjs --apply                   # inserisce e salva gli id in scripts/auto-links-<data>.json
+node scripts/auto-link-films.mjs --rollback=scripts/auto-links-<data>.json   # annulla
+node scripts/auto-link-films.mjs --only=ID,ID --apply      # solo per film nuovi
+```
+
+Eseguito il 01-12-2026: 186 archi tematici sui 100 film (prima 2), nessun film isolato. Con i 6 pilastri del profilo di prova la sfera passa da 6/2/0 a 6/17/25 film (Pilastri/Affinità/Scoperta). Gli archi si correggono o cancellano da `/admin/collegamenti`.
+
 ### Revisione delle label del grafo
 **Percorso:** `scripts/editorial-edges-labels.sql`
 **Ruolo:** Elenca tutte le `label` di `editorial_edges` con i titoli dei film e azzera (in transazione, con `COMMIT` da confermare a mano) la label offensiva segnalata nell'audit. Da lanciare nel SQL editor di Supabase.
