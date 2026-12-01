@@ -55,7 +55,8 @@
     right: 0;
     bottom: 0;
     width: auto;
-    height: calc(100dvh - 28px);
+    /* App installata (barra di stato trasparente): il pannello parte sotto ora e batteria */
+    height: calc(100dvh - max(env(safe-area-inset-top), 16px) - 10px);
     border-radius: 20px 20px 0 0;
     border-bottom: none;
     padding-bottom: env(safe-area-inset-bottom);

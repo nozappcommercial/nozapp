@@ -39,16 +39,25 @@ const EASE = [0.2, 0, 0.2, 1] as const;
 export default function DetailPanelV2(props: DetailPanelV2Props) {
     const { film, connections, isMobile, reducedMotion, onClose, onSheetInset } = props;
     const dragControls = useDragControls();
-    const [sheet, setSheet] = useState<'peek' | 'full'>('peek');
-    const [vh, setVh] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
+    // Si apre per intero: tutte le informazioni del film sono subito visibili.
+    // Trascinando in giù si riduce a metà (per vedere la sfera) o si chiude.
+    const [sheet, setSheet] = useState<'peek' | 'full'>('full');
+    const [viewport, setViewport] = useState(() => ({ vh: typeof window !== 'undefined' ? window.innerHeight : 800, safeTop: 0 }));
 
     useEffect(() => {
-        const onResize = () => setVh(window.innerHeight);
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
+        // env(safe-area-inset-top) non si legge da JS: si misura con un elemento sonda
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';
+        document.body.appendChild(probe);
+        const measure = () => setViewport({ vh: window.innerHeight, safeTop: parseFloat(getComputedStyle(probe).paddingTop) || 0 });
+        measure();
+        window.addEventListener('resize', measure);
+        return () => { window.removeEventListener('resize', measure); probe.remove(); };
     }, []);
 
-    const sheetH = Math.round(vh * 0.88);
+    const { vh } = viewport;
+    // Da aperta la scheda arriva fin sotto la barra di stato (ora e batteria), non oltre
+    const sheetH = Math.round(vh - Math.max(viewport.safeTop, 16) - 10);
     const peekVisible = Math.round(vh * 0.5);
     const yFor = (s: 'peek' | 'full') => (s === 'full' ? 0 : sheetH - peekVisible);
 

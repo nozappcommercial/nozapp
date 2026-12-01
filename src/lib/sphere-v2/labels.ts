@@ -157,7 +157,8 @@ export class LabelLayer {
             const top = bottom - h;
             if (c.prio < 4 && top < ctx.headerSafe) continue;
             if (c.prio < 5 && ctx.panelRight > 0 && x + w / 2 > W - ctx.panelRight) continue;
-            if (c.prio < 5 && ctx.panelBottom > 0 && bottom > H - ctx.panelBottom) continue;
+            // Scheda dal basso (mobile): nessuna etichetta sotto o sopra la scheda, nemmeno del selezionato
+            if (ctx.panelBottom > 0 && (bottom > H - ctx.panelBottom || top < 0)) continue;
 
             const rect = { l: x - w / 2 - pad, r: x + w / 2 + pad, t: top - pad, b: bottom + pad };
             if (c.prio < 4 && placed.some(o => rect.l < o.r && rect.r > o.l && rect.t < o.b && rect.b > o.t)) continue;

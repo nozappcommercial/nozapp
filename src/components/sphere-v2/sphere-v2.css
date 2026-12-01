@@ -704,7 +704,11 @@
         border-left: none;
         border-right: none;
         border-bottom: none;
-        padding-bottom: env(safe-area-inset-bottom);
+        padding-bottom: 0;
+    }
+
+    .sv2-panel.is-sheet .sv2-panel-body {
+        padding-bottom: calc(10px + env(safe-area-inset-bottom));
     }
 
     .sv2-panel.is-sheet .sv2-panel-head {
@@ -712,15 +716,19 @@
         height: 112px;
     }
 
-    /* Chiusa: sfera da 38px sulla riga della navigazione globale, a destra.
-       La nav è fixed sul viewport visibile, la sfera è alta 100vh: 100% - 100svh è la parte
-       della sezione sotto la toolbar del browser, così restano allineate. */
+    /* Fissa come la navigazione globale (stesso riferimento e stesso bordo inferiore), così
+       sta sulla sua riga anche nell'app installata; nascosta quando la sfera non è in vista */
     .sv2-dock {
+        position: fixed;
         left: auto;
         right: 12px;
         translate: none;
         bottom: max(env(safe-area-inset-bottom), 20px);
-        bottom: calc(100% - 100svh + max(env(safe-area-inset-bottom), 20px));
+    }
+
+    .sv2-dock.is-away {
+        visibility: hidden;
+        pointer-events: none;
     }
 
     .sv2-dock-toggle {
@@ -752,8 +760,15 @@
         visibility: hidden;
     }
 
+    /* Righe: gusci, tipi di collegamento, poi ricerca con la × accanto */
+    .sv2-shells { order: 1; }
+    .sv2-chips { order: 2; }
+    .sv2-search { order: 3; }
+
     .sv2-dock-close {
-        order: 0;
+        order: 4;
+        width: 36px;
+        height: 36px;
     }
 
     .sv2-chip {
@@ -762,7 +777,7 @@
     }
 
     .sv2-shells {
-        flex: 1 1 calc(100% - 44px);
+        flex: 1 1 100%;
         justify-content: space-between;
     }
 
@@ -777,13 +792,18 @@
     }
 
     .sv2-search {
-        flex: 1 1 100%;
+        flex: 1 1 0;
+        min-width: 0;
     }
 
     .sv2-search input {
         width: 100%;
-        font-size: 16px; /* evita lo zoom automatico di iOS */
+        font-size: 16px; /* il testo scritto resta a 16px: sotto, iOS ingrandisce la pagina al tocco */
         height: 36px;
+    }
+
+    .sv2-search input::placeholder {
+        font-size: 12.5px;
     }
 
     .sv2-kbd-hint {

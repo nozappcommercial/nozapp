@@ -35,6 +35,8 @@ export default function SphereFiltersV2({
     query, onQueryChange, matchCount, reducedMotion, isMobile,
 }: SphereFiltersV2Props) {
     const [open, setOpen] = useState(false);
+    // Su mobile i comandi sono fissi sullo schermo: visibili solo con la sfera in vista
+    const [sphereInView, setSphereInView] = useState(true);
     const dockRef = useRef<HTMLDivElement>(null);
     const toggleRef = useRef<HTMLButtonElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -103,14 +105,18 @@ export default function SphereFiltersV2({
         return () => { window.dispatchEvent(new CustomEvent('show-header')); };
     }, [isMobile, open]);
 
-    // Mobile: con la sfera in vista la navigazione lascia spazio alla sfera dei comandi
+    // Mobile: con la sfera in vista la navigazione lascia spazio al pulsante dei comandi;
+    // scorrendo alle altre sezioni il pulsante sparisce e la navigazione torna al centro
     useEffect(() => {
-        const el = dockRef.current;
-        if (!el || !isMobile) return;
+        const sphere = dockRef.current?.closest('.sv2');
+        if (!sphere || !isMobile) return;
         const io = new IntersectionObserver(([entry]) => {
-            document.body.classList.toggle('sv2-dock-active', entry.isIntersecting);
-        });
-        io.observe(el);
+            const visible = entry.intersectionRatio >= 0.5;
+            setSphereInView(visible);
+            document.body.classList.toggle('sv2-dock-active', visible);
+            if (!visible) setOpen(false);
+        }, { threshold: [0, 0.5, 1] });
+        io.observe(sphere);
         return () => { io.disconnect(); document.body.classList.remove('sv2-dock-active'); };
     }, [isMobile]);
 
@@ -130,7 +136,7 @@ export default function SphereFiltersV2({
         + (hiddenTypes ? `, ${hiddenTypes} ${hiddenTypes === 1 ? 'tipo di collegamento nascosto' : 'tipi di collegamento nascosti'}` : '');
 
     return (
-        <div ref={dockRef} className={`sv2-dock ${open ? 'is-open' : 'is-closed'}`}>
+        <div ref={dockRef} className={`sv2-dock ${open ? 'is-open' : 'is-closed'} ${isMobile && !sphereInView ? 'is-away' : ''}`}>
             <AnimatePresence initial={false} mode="popLayout">
                 {open ? (
                     <motion.div
