@@ -81,7 +81,6 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
             dragElastic: 0.06,
             dragMomentum: false,
             onDragEnd,
-            style: { height: sheetH },
         }
         : {
             initial: reducedMotion ? { opacity: 0 } : { opacity: 0, x: 32 },
@@ -94,8 +93,8 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
         <motion.aside
             className={`sv2-panel ${isMobile ? 'is-sheet' : ''}`}
             aria-label={`Scheda film: ${film.title}`}
-            style={{ ['--shell-color' as string]: shellColor }}
             {...motionProps}
+            style={{ ['--shell-color' as string]: shellColor, ...(isMobile ? { height: sheetH } : null) }}
         >
             {isMobile && (
                 <button

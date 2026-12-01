@@ -139,6 +139,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             },
         });
         engineRef.current = engine;
+        // Solo sviluppo: accesso dalla console per misure e debug (window.__sphereV2)
+        if (process.env.NODE_ENV !== 'production') (window as unknown as { __sphereV2?: SphereEngineV2 }).__sphereV2 = engine;
         return () => {
             engine.dispose();
             engineRef.current = null;
@@ -175,9 +177,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [selected, isMobile, sheetInset]);
 
     // ── Annunci per screen reader ──
-    const firstShellAnnounce = useRef(true);
+    const announcedShell = useRef<ShellLevel>(activeShell);
     useEffect(() => {
-        if (firstShellAnnounce.current) { firstShellAnnounce.current = false; return; }
+        if (announcedShell.current === activeShell) return;
+        announcedShell.current = activeShell;
         setAnnouncement(`Guscio ${SHELL_NAMES[activeShell]}: ${shellCounts[activeShell]} film.`);
     }, [activeShell, shellCounts]);
     useEffect(() => {

@@ -394,7 +394,7 @@ export class SphereEngineV2 {
         this.startState(0.6);
         if (i !== null) {
             this.rotateToFront(i, 1.2);
-            this.tweenCamera({ focusMul: 0.86 }, 1.2);
+            this.tweenCamera({ focusMul: 0.92 }, 1.2);
         } else {
             this.tweenCamera({ focusMul: 1 }, 1.0);
         }
@@ -445,7 +445,7 @@ export class SphereEngineV2 {
 
     setReducedMotion(reduced: boolean) {
         this.reducedMotion = reduced;
-        if (reduced) this.angularVel.set(0, 0, 0);
+        if (reduced) { this.angularVel.set(0, 0, 0); this.autoFactor = 0; }
         this.dirty = true;
     }
 

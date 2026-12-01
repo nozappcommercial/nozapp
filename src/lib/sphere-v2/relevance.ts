@@ -45,7 +45,7 @@ export function computeRelevance(nodes: RelevanceNode[], edges: RelevanceEdge[])
 /** Dimensione (raggio del nucleo in unità mondo) in funzione della rilevanza */
 export function nodeSize(relevance: number): number {
     // Curva convessa: solo i nodi molto rilevanti diventano davvero grandi
-    return 0.028 + Math.pow(relevance, 1.6) * 0.06;
+    return 0.026 + Math.pow(relevance, 1.6) * 0.044;
 }
 
 /** Quante etichette mostrare a riposo (oltre a selezionato, hover, focus, risultati di ricerca) */

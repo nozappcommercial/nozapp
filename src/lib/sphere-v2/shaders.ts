@@ -119,7 +119,7 @@ void main() {
 
     float size = style.w * scale * mix(0.7, 1.08, depth);
     if (isHover) size *= mix(1.0, 1.25, uHoverT);
-    if (isSel) size *= 1.3;
+    if (isSel) size *= 1.12;
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     mv.xy += position.xy * size * QUAD;
@@ -146,7 +146,7 @@ void main() {
     float aa = max(fwidth(d), 1e-4);
     float core = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, d);
     float glow = exp(-d * d * 0.85) * 0.22;
-    float ring = vRing * (1.0 - smoothstep(0.07 - aa, 0.07 + aa, abs(d - 1.55)));
+    float ring = vRing * (1.0 - smoothstep(0.045 - aa, 0.045 + aa, abs(d - 1.5)));
     float a = max(max(core, glow), ring);
     vec3 col = mix(vColor, uInk, ring * (1.0 - core) * 0.85);
     float alpha = a * vAlpha;
