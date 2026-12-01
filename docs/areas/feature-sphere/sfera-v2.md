@@ -13,11 +13,11 @@ macroarea: feature-sphere
 Nuova versione della sfera, attivabile accanto a quella attuale per confrontarle. Stessi dati (`getPersonalizedGraph()`), stesse props, stesso profilo e stesse interazioni Visto / Mi piace / Ignora. Cambiano layout, rendering, animazioni, accessibilità e pannello.
 
 **Attivazione**
-- Per una visita: `/sphere?sphere=v2` (oppure `?sphere=v1` per forzare l'attuale).
-- Di default: `NEXT_PUBLIC_SPHERE_VARIANT=v2` (vuoto o `v1` = sfera attuale).
+- **Predefinita dal 01-12-2026**: `/sphere` mostra la v2.
+- Versione precedente per una visita: `/sphere?sphere=v1`; per tutti: `NEXT_PUBLIC_SPHERE_VARIANT=v1` (vuoto o `v2` = sfera v2).
 - Solo in sviluppo: `/sphere?sphere=v2&mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
 
-La v2 è caricata con `next/dynamic` da `SphereWithProfile`: chi usa la v1 non scarica GSAP né d3-force-3d.
+La v2 è caricata con `next/dynamic` da `SphereWithProfile`: chi forza la v1 non scarica GSAP né d3-force-3d.
 
 ## Analisi tecnica
 

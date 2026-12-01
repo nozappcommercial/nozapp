@@ -18,10 +18,10 @@ type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
 type SphereSearchParams = { sphere?: string; mock?: string };
 
-/** Variante della sfera: ?sphere=v1|v2 ha la precedenza su NEXT_PUBLIC_SPHERE_VARIANT (default v1) */
+/** Variante della sfera: ?sphere=v1|v2 ha la precedenza su NEXT_PUBLIC_SPHERE_VARIANT (default v2) */
 function resolveSphereVariant(param?: string): 'v1' | 'v2' {
-  const value = (param || process.env.NEXT_PUBLIC_SPHERE_VARIANT || 'v1').toLowerCase();
-  return value === 'v2' ? 'v2' : 'v1';
+  const value = (param || process.env.NEXT_PUBLIC_SPHERE_VARIANT || 'v2').toLowerCase();
+  return value === 'v1' ? 'v1' : 'v2';
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<SphereSearchParams> }) {

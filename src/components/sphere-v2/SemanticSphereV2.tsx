@@ -18,7 +18,7 @@ import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
  * ------------------
  * Stessi dati e stesse props della sfera attuale (SemanticSphere). Lo stato
  * dell'interfaccia vive qui in React; il motore (SphereEngineV2) disegna e anima.
- * Attivazione: /sphere?sphere=v2 oppure NEXT_PUBLIC_SPHERE_VARIANT=v2.
+ * Predefinita su /sphere; la v1 resta disponibile con ?sphere=v1 o NEXT_PUBLIC_SPHERE_VARIANT=v1.
  */
 
 interface SemanticSphereV2Props {

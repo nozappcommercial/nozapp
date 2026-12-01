@@ -25,7 +25,7 @@ interface SphereWithProfileProps {
     variant?: 'v1' | 'v2';
 }
 
-export default function SphereWithProfile({ nodes, edges, subscriptions, variant = 'v1' }: SphereWithProfileProps) {
+export default function SphereWithProfile({ nodes, edges, subscriptions, variant = 'v2' }: SphereWithProfileProps) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const isOpenRef = useRef(false);
 
