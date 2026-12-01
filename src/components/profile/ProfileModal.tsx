@@ -1,125 +1,191 @@
 "use client";
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion';
 import { getProfileData, type ProfileData, type PillarFilm } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import ProfilePillars from './ProfilePillars';
 import ProfileStreaming from './ProfileStreaming';
 import ProfileLovedFilms from './ProfileLovedFilms';
-import { motion, useAnimation, useDragControls, PanInfo } from 'framer-motion';
+import ProfileAccount from './ProfileAccount';
 import './profile.css';
 
 /**
- * PROFILE MODAL
- * ─────────────
- * Two-column layout that shows all profile content on a single screen.
- * Left column: Pillars grid (3×2 with FLIP swap)
- * Right column: Stats + Streaming + Loved Films
- * On mobile: stacks vertically with scroll.
+ * PANNELLO PROFILO
+ * ----------------
+ * Desktop: pannello a destra (la sfera resta visibile, come la scheda film).
+ * Mobile: bottom sheet a tutta altezza, trascinabile in giù per chiudere.
+ * Contenuto per obiettivo, in tre schede: Gusti (pilastri, film amati),
+ * Streaming, Account (dati personali, onboarding, uscita).
+ * In alto il riepilogo della sfera: con la sfera v2 i numeri portano al guscio.
+ * Dialog accessibile: aria-modal, focus bloccato nel pannello e restituito alla chiusura.
  */
+
+export type ShellCounts = { 0: number; 1: number; 2: number };
 
 interface ProfileModalProps {
     isOpen: boolean;
     onClose: () => void;
+    /** Numero di film per guscio nella sfera mostrata (coerenti con ciò che si vede) */
+    shellCounts?: ShellCounts | null;
+    /** Se presente, i numeri dei gusci sono pulsanti che portano a quel guscio */
+    onGoToShell?: (shell: 0 | 1 | 2) => void;
 }
 
-export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
-    const [data, setData] = useState<ProfileData | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [showConfirm, setShowConfirm] = useState<'onboarding' | 'logout' | null>(null);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
-    const controls = useAnimation();
-    const dragControls = useDragControls();
+type Tab = 'gusti' | 'streaming' | 'account';
+const TABS: { id: Tab; label: string }[] = [
+    { id: 'gusti', label: 'Gusti' },
+    { id: 'streaming', label: 'Streaming' },
+    { id: 'account', label: 'Account' },
+];
+const SHELLS = [
+    { level: 0 as const, name: 'Pilastri', color: 'var(--ember, #78272e)' },
+    { level: 1 as const, name: 'Affinità', color: 'var(--gold, #b58c2a)' },
+    { level: 2 as const, name: 'Scoperta', color: 'var(--cold, #3b8b9e)' },
+];
 
+type SaveState = { kind: 'idle' | 'saving' | 'saved' | 'error'; message: string };
+
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const memberSince = (iso: string) => { const d = new Date(iso); return `Membro da ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+
+/** Iniziali dal nome utente; l'email si usa solo se il nome manca */
+function initials(displayName: string | null, email: string): string {
+    const name = (displayName || '').trim();
+    if (name) {
+        const words = name.split(/\s+/).filter(Boolean);
+        return (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+    }
+    const local = email.split('@')[0];
+    const parts = local.split(/[._-]/).filter(Boolean);
+    return (parts.length >= 2 ? parts[0][0] + parts[1][0] : local.slice(0, 2)).toUpperCase();
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGoToShell }: ProfileModalProps) {
+    const isMobile = useIsMobile(768) ?? false;
+    const reduced = !!useReducedMotion();
+    const dragControls = useDragControls();
+    const panelRef = useRef<HTMLElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const returnFocus = useRef<HTMLElement | null>(null);
+    const titleId = useId();
+
+    const [data, setData] = useState<ProfileData | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
-    // true quando la pagina sta per essere lasciata (redirect, logout, rifai onboarding):
-    // in quel caso un fallimento della Server Action è atteso e non va segnalato.
+    const [tab, setTab] = useState<Tab>('gusti');
+    const [confirm, setConfirm] = useState<'onboarding' | 'logout' | null>(null);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [save, setSave] = useState<SaveState>({ kind: 'idle', message: '' });
+    const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pending = useRef(0);
+    // true quando la pagina sta per essere lasciata (logout, rifai onboarding): un errore è atteso
     const navigatingAway = useRef(false);
 
     useEffect(() => {
-        const markLeaving = () => { navigatingAway.current = true; };
-        window.addEventListener('pagehide', markLeaving);
-        window.addEventListener('beforeunload', markLeaving);
+        const leaving = () => { navigatingAway.current = true; };
+        window.addEventListener('pagehide', leaving);
+        window.addEventListener('beforeunload', leaving);
         return () => {
-            window.removeEventListener('pagehide', markLeaving);
-            window.removeEventListener('beforeunload', markLeaving);
+            window.removeEventListener('pagehide', leaving);
+            window.removeEventListener('beforeunload', leaving);
+            if (saveTimer.current) clearTimeout(saveTimer.current);
         };
     }, []);
 
-    // I dati del profilo si caricano solo quando il modale è aperto (mai da chiuso)
+    // I dati si caricano solo quando il pannello è aperto (mai da chiuso)
     useEffect(() => {
         if (!isOpen || data) return;
         let cancelled = false;
-        setLoading(true);
-        setLoadError(null);
         getProfileData()
             .then(res => { if (!cancelled) setData(res); })
             .catch(err => {
                 if (cancelled || navigatingAway.current) return;
-                // Sessione scaduta o redirect del middleware: niente errore in console, messaggio in UI
                 console.warn('[Profile] Profilo non disponibile:', err instanceof Error ? err.message : err);
                 setLoadError('Non è stato possibile caricare il profilo. Controlla la connessione o accedi di nuovo.');
-            })
-            .finally(() => { if (!cancelled) setLoading(false); });
+            });
         return () => { cancelled = true; };
     }, [isOpen, data, reloadKey]);
 
-    // Reset state on open
+    // A ogni apertura si riparte senza conferme aperte (stato derivato, non effect)
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) setConfirm(null);
+    }
+
+    // Apertura/chiusura: header globale, focus iniziale e restituzione del focus
     useEffect(() => {
         if (isOpen) {
-            setShowConfirm(null);
+            returnFocus.current = document.activeElement as HTMLElement | null;
             window.dispatchEvent(new Event('hide-header'));
-            // Start from bottom and fade in
-            controls.set({ y: '30%', opacity: 0 });
-            controls.start({ y: 0, opacity: 1, transition: { type: 'spring', damping: 25, stiffness: 200 } });
-        } else {
-            window.dispatchEvent(new Event('show-header'));
-            // Fade out and move down slightly
-            controls.start({ y: '20%', opacity: 0, transition: { duration: 0.2 } });
+            const t = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
+            return () => clearTimeout(t);
         }
-    }, [isOpen, controls]);
+        window.dispatchEvent(new Event('show-header'));
+        const el = returnFocus.current;
+        returnFocus.current = null;
+        if (el && document.contains(el)) el.focus({ preventScroll: true });
+    }, [isOpen]);
 
-    // Escape key handler
-    const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    /** Mostra l'esito di un salvataggio in background (uno stato unico per tutto il pannello) */
+    const track = useCallback((task: Promise<unknown>, label = 'Modifiche salvate') => {
+        pending.current++;
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        setSave({ kind: 'saving', message: 'Salvataggio…' });
+        task.then(() => {
+            pending.current--;
+            if (pending.current > 0) return;
+            setSave({ kind: 'saved', message: label });
+            saveTimer.current = setTimeout(() => setSave({ kind: 'idle', message: '' }), 2200);
+        }).catch(err => {
+            pending.current--;
+            console.error('[Profile] Salvataggio non riuscito:', err);
+            setSave({ kind: 'error', message: 'Non è stato possibile salvare. Riprova.' });
+            saveTimer.current = setTimeout(() => setSave({ kind: 'idle', message: '' }), 5000);
+        });
+    }, []);
+
+    const onKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Escape') {
-            showConfirm ? setShowConfirm(null) : onClose();
+            e.stopPropagation();
+            if (confirm) setConfirm(null); else onClose();
+            return;
         }
-    }, [onClose, showConfirm]);
-
-    useEffect(() => {
-        if (isOpen) {
-            document.addEventListener('keydown', handleKeyDown);
-            return () => document.removeEventListener('keydown', handleKeyDown);
-        }
-    }, [isOpen, handleKeyDown]);
-
-    const formatMemberSince = (iso: string): string => {
-        const d = new Date(iso);
-        const months = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
-            'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-        return `Membro da ${months[d.getMonth()]} ${d.getFullYear()}`;
+        if (e.key !== 'Tab' || !panelRef.current) return;
+        // Focus bloccato nel pannello (o nella conferma aperta)
+        const scope = panelRef.current.querySelector<HTMLElement>('.pf-confirm') ?? panelRef.current;
+        const items = Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.offsetParent !== null);
+        if (items.length === 0) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
 
-    /** Iniziali dal nome utente; l'email si usa solo se il nome manca */
-    const getInitials = (displayName: string | null, email: string): string => {
-        const name = (displayName || '').trim();
-        if (name) {
-            const words = name.split(/\s+/).filter(Boolean);
-            return (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-        }
-        const local = email.split('@')[0];
-        const parts = local.split(/[._-]/).filter(Boolean);
-        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-        return local.slice(0, 2).toUpperCase();
+    const onTabKey = (e: React.KeyboardEvent, index: number) => {
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (index + 1) % TABS.length;
+        if (e.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length;
+        if (e.key === 'Home') next = 0;
+        if (e.key === 'End') next = TABS.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        setTab(TABS[next].id);
+        document.getElementById(`pf-tab-${TABS[next].id}`)?.focus();
+    };
+
+    const onDragEnd = (_e: unknown, info: PanInfo) => {
+        if (info.offset.y > 110 || info.velocity.y > 600) onClose();
     };
 
     const confirmLogout = async () => {
         if (isLoggingOut) return;
         setIsLoggingOut(true);
         try {
-            const supabase = createClient();
             navigatingAway.current = true;
-            await supabase.auth.signOut();
+            await createClient().auth.signOut();
             window.location.href = '/login';
         } catch (err) {
             console.error('[Profile] Logout failed:', err);
@@ -128,244 +194,225 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
         }
     };
 
-    const handleLogout = () => {
-        setShowConfirm('logout');
-    };
-
-    const handleRedoOnboarding = () => {
+    const redoOnboarding = () => {
         navigatingAway.current = true;
         window.location.href = '/onboarding';
     };
 
-    const handlePillarReorder = useCallback((newPillars: PillarFilm[]) => {
-        setData(prev => prev ? { ...prev, pillars: newPillars } : prev);
+    const handlePillarReorder = useCallback((pillars: PillarFilm[]) => {
+        setData(prev => (prev ? { ...prev, pillars } : prev));
     }, []);
 
-    const handleStreamingChange = useCallback((services: string[]) => {
-        setData(prev => prev ? { ...prev, streamingServices: services } : prev);
-    }, []);
+    const counts: ShellCounts | null = shellCounts ?? (data ? { 0: data.pillars.length, 1: data.sphereStats.affinita, 2: data.sphereStats.scoperta } : null);
 
-    const handleDragEnd = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-        if (info.offset.y > 100 || info.velocity.y > 500) {
-            // Animate out then close
-            controls.start({ y: '100%', transition: { ease: 'easeIn', duration: 0.2 } })
-                .then(onClose);
-        } else {
-            // Bounce back
-            controls.start({ y: 0, transition: { type: 'spring', damping: 25, stiffness: 200 } });
+    const panelMotion = isMobile
+        ? {
+            initial: reduced ? { opacity: 0 } : { y: '100%' },
+            animate: { opacity: 1, y: 0 },
+            exit: reduced ? { opacity: 0 } : { y: '100%' },
+            transition: reduced ? { duration: 0.15 } : { type: 'spring' as const, stiffness: 340, damping: 36 },
+            drag: 'y' as const,
+            dragListener: false,
+            dragControls,
+            dragConstraints: { top: 0, bottom: 0 },
+            dragElastic: { top: 0, bottom: 0.7 },
+            onDragEnd,
         }
-    };
+        : {
+            initial: reduced ? { opacity: 0 } : { x: '105%' },
+            animate: { opacity: 1, x: 0 },
+            exit: reduced ? { opacity: 0 } : { x: '105%' },
+            transition: reduced ? { duration: 0.15 } : { type: 'spring' as const, stiffness: 300, damping: 34 },
+        };
 
     return (
-        <>
-            {/* BACKDROP */}
-            <div className={`prf-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose} />
-
-            {/* MODAL WRAPPER (Centered via Flex) */}
-            <div className={`prf-modal-container ${isOpen ? 'open' : ''}`}>
-                <motion.div 
-                    className={`prf-modal ${isOpen ? 'open' : ''}`}
-                    drag="y"
-                    dragControls={dragControls}
-                    dragListener={false}
-                    dragConstraints={{ top: 0, bottom: 0 }}
-                    dragElastic={0.2}
-                    onDragEnd={handleDragEnd}
-                    animate={controls}
-                >
-                    <button className="prf-close" onClick={onClose}>×</button>
-
-                {/* Confirm redo onboarding overlay */}
-                <div className={`prf-confirm-overlay ${showConfirm === 'onboarding' ? 'visible' : ''}`}>
-                    <div className="prf-confirm-title">Rifare l&apos;<em>onboarding</em>?</div>
-                    <div className="prf-confirm-sub">
-                        I tuoi pilastri attuali verranno sostituiti con i nuovi. L&apos;operazione non è reversibile.
-                    </div>
-                    <div className="prf-confirm-row">
-                        <button className="prf-confirm-cancel" onClick={() => setShowConfirm(null)}>Annulla</button>
-                        <button className="prf-confirm-ok" onClick={handleRedoOnboarding}>Sì, ricomincia</button>
-                    </div>
-                </div>
-
-                {/* Confirm logout overlay */}
-                <div className={`prf-confirm-overlay ${showConfirm === 'logout' ? 'visible' : ''}`}>
-                    <div className="prf-confirm-title">Vuoi uscire?</div>
-                    <div className="prf-confirm-sub">
-                        Dovrai effettuare nuovamente l&apos;accesso per entrare in NoZapp.
-                    </div>
-                    <div className="prf-confirm-row">
-                        <button className="prf-confirm-cancel" onClick={() => setShowConfirm(null)}>Annulla</button>
-                        <button className="prf-confirm-ok" onClick={confirmLogout} disabled={isLoggingOut}>
-                            {isLoggingOut ? 'Uscita...' : 'Sì, esci'}
-                        </button>
-                    </div>
-                </div>
-
-                {loadError && !data ? (
-                    <div className="prf-loading" role="alert">
-                        <div className="prf-loading-text">{loadError}</div>
-                        <button
-                            type="button"
-                            className="prf-confirm-cancel"
-                            style={{ marginTop: 16 }}
-                            onClick={() => setReloadKey(k => k + 1)}
-                        >
-                            Riprova
-                        </button>
-                    </div>
-                ) : loading || !data ? (
-                    <div className="prf-loading">
-                        <div className="prf-loading-text">Caricamento profilo…</div>
-                    </div>
-                ) : (
-                    <>
-                        {/* ─── IDENTITY (top bar, full width) ─── */}
-                        <div 
-                            className="prf-identity"
-                            onPointerDown={(e) => dragControls.start(e)}
-                            style={{ touchAction: 'none', cursor: 'grab' }}
-                        >
-                            <div className="prf-avatar" aria-hidden="true">{getInitials(data.displayName, data.email)}</div>
-                            <div className="prf-id-info">
-                                {data.displayName && <div className="prf-id-name">{data.displayName}</div>}
-                                <div className="prf-id-email">{data.email}</div>
-                                <div className="prf-id-since">{formatMemberSince(data.memberSince)}</div>
+        <AnimatePresence>
+            {isOpen && (
+                <>
+                    <motion.div
+                        key="pf-backdrop"
+                        className="pf-backdrop"
+                        onClick={onClose}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reduced ? 0.1 : 0.3 }}
+                    />
+                    <motion.aside
+                        key="pf-panel"
+                        ref={panelRef}
+                        className={`pf-panel ${isMobile ? 'is-sheet' : ''}`}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={titleId}
+                        onKeyDown={onKeyDown}
+                        {...panelMotion}
+                    >
+                        {isMobile && (
+                            <div className="pf-handle" onPointerDown={e => dragControls.start(e)} aria-hidden="true">
+                                <span />
                             </div>
-                        </div>
+                        )}
 
-                        {/* ─── TWO-COLUMN BODY ─── */}
-                        <div className="prf-body">
-                            {/* LEFT COLUMN: Pillars */}
-                            <div className="prf-col-left prf-anim-1">
-                                <div className="prf-section">
-                                    <div className="prf-section-label">I tuoi pilastri</div>
-                                </div>
-                                <ProfilePillars
-                                    pillars={data.pillars}
-                                    onReorder={handlePillarReorder}
-                                />
+                        <header
+                            className="pf-head"
+                            onPointerDown={isMobile ? e => { if (!(e.target as HTMLElement).closest('button')) dragControls.start(e); } : undefined}
+                        >
+                            <div className="pf-avatar" aria-hidden="true">{data ? initials(data.displayName, data.email) : ''}</div>
+                            <div className="pf-id">
+                                <h2 id={titleId} className="pf-name">{data?.displayName || 'Il tuo profilo'}</h2>
+                                {data && <div className="pf-email">{data.email}</div>}
+                                {data && <div className="pf-since">{memberSince(data.memberSince)}</div>}
                             </div>
+                            <button ref={closeRef} type="button" className="pf-close" aria-label="Chiudi profilo" onClick={onClose}>×</button>
+                        </header>
 
-                            {/* RIGHT COLUMN: Stats + Streaming + Loved */}
-                            <div className="prf-col-right">
-                                {/* Stats */}
-                                <div className="prf-section prf-anim-2">
-                                    <div className="prf-section-label">La tua sfera</div>
-                                </div>
-                                <div className="prf-stats prf-anim-2">
-                                    <div className="prf-stat">
-                                        <div className="prf-stat-num">{data.sphereStats.affinita}</div>
-                                        <div className="prf-stat-label">Affinità</div>
-                                        <div className="prf-stat-desc">Guscio 1</div>
-                                    </div>
-                                    <div className="prf-stat">
-                                        <div className="prf-stat-num">{data.sphereStats.scoperta}</div>
-                                        <div className="prf-stat-label">Scoperta</div>
-                                        <div className="prf-stat-desc">Guscio 2</div>
-                                    </div>
+                        {loadError && !data ? (
+                            <div className="pf-state" role="alert">
+                                <p>{loadError}</p>
+                                <button type="button" className="pf-btn" onClick={() => { setLoadError(null); setReloadKey(k => k + 1); }}>Riprova</button>
+                            </div>
+                        ) : !data ? (
+                            <div className="pf-state" role="status">
+                                <div className="pf-skeleton" />
+                                <div className="pf-skeleton short" />
+                                <p>Caricamento profilo…</p>
+                            </div>
+                        ) : (
+                            <>
+                                {counts && (
+                                    <nav className="pf-summary" aria-label="La tua sfera">
+                                        {SHELLS.map(s => {
+                                            const content = (
+                                                <>
+                                                    <span className="pf-summary-num">{counts[s.level]}</span>
+                                                    <span className="pf-summary-label"><span className="pf-dot" style={{ background: s.color }} />{s.name}</span>
+                                                </>
+                                            );
+                                            return onGoToShell ? (
+                                                <button
+                                                    key={s.level}
+                                                    type="button"
+                                                    className="pf-summary-item is-link"
+                                                    aria-label={`${s.name}: ${counts[s.level]} film. Mostra nella sfera`}
+                                                    onClick={() => onGoToShell(s.level)}
+                                                >
+                                                    {content}
+                                                    <span className="pf-summary-arrow" aria-hidden="true">→</span>
+                                                </button>
+                                            ) : (
+                                                <div key={s.level} className="pf-summary-item">{content}</div>
+                                            );
+                                        })}
+                                    </nav>
+                                )}
+
+                                <div className="pf-tabs" role="tablist" aria-label="Sezioni del profilo">
+                                    {TABS.map((t, i) => (
+                                        <button
+                                            key={t.id}
+                                            id={`pf-tab-${t.id}`}
+                                            type="button"
+                                            role="tab"
+                                            className={`pf-tab ${tab === t.id ? 'is-on' : ''}`}
+                                            aria-selected={tab === t.id}
+                                            aria-controls={`pf-panel-${t.id}`}
+                                            tabIndex={tab === t.id ? 0 : -1}
+                                            onClick={() => setTab(t.id)}
+                                            onKeyDown={e => onTabKey(e, i)}
+                                        >
+                                            {tab === t.id && (
+                                                <motion.span
+                                                    layoutId="pf-tab-pill"
+                                                    className="pf-tab-pill"
+                                                    transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
+                                                />
+                                            )}
+                                            <span className="pf-tab-label">{t.label}</span>
+                                        </button>
+                                    ))}
                                 </div>
 
-                                {/* Streaming */}
-                                <div className="prf-section prf-anim-3">
-                                    <div className="prf-section-label">I tuoi servizi streaming</div>
-                                </div>
-                                <ProfileStreaming
-                                    activeServices={data.streamingServices}
-                                    onChange={handleStreamingChange}
-                                />
-
-                                {/* Dati Personali */}
-                                <div className="prf-section prf-anim-2">
-                                    <div className="prf-section-label">Dati Personali</div>
-                                </div>
-                                <div className="prf-demo-form prf-anim-2">
-                                    <div className="prf-demo-field">
-                                        <label htmlFor="prf-birth-date" className="prf-demo-label">Data di Nascita</label>
-                                        <input 
-                                            id="prf-birth-date"
-                                            type="date" 
-                                            value={data.birthDate || ''} 
-                                            onChange={async (e) => {
-                                                const val = e.target.value;
-                                                setData(prev => prev ? { ...prev, birthDate: val } : prev);
-                                                const { saveProfileMetadata } = await import('@/lib/actions/profile_actions');
-                                                await saveProfileMetadata(val, data.country, data.gender);
-                                            }}
-                                            style={{ 
-                                                border: 'none', background: 'transparent', padding: '0', 
-                                                fontFamily: 'var(--font-mono)', fontSize: '13px', outline: 'none' 
-                                            }}
+                                <motion.div
+                                    layoutScroll
+                                    className="pf-body"
+                                    role="tabpanel"
+                                    id={`pf-panel-${tab}`}
+                                    aria-labelledby={`pf-tab-${tab}`}
+                                >
+                                    {tab === 'gusti' && (
+                                        <>
+                                            <ProfilePillars pillars={data.pillars} onReorder={handlePillarReorder} onSave={track} />
+                                            <ProfileLovedFilms films={data.lovedFilms} />
+                                        </>
+                                    )}
+                                    {tab === 'streaming' && (
+                                        <ProfileStreaming
+                                            activeServices={data.streamingServices}
+                                            onChange={services => setData(prev => (prev ? { ...prev, streamingServices: services } : prev))}
+                                            onSave={track}
                                         />
-                                    </div>
-                                    <div className="prf-demo-field">
-                                        <label htmlFor="prf-gender" className="prf-demo-label">Genere</label>
-                                        <select 
-                                            id="prf-gender"
-                                            value={data.gender || 'Non specificato'} 
-                                            onChange={async (e) => {
-                                                const val = e.target.value;
-                                                setData(prev => prev ? { ...prev, gender: val } : prev);
-                                                const { saveProfileMetadata } = await import('@/lib/actions/profile_actions');
-                                                await saveProfileMetadata(data.birthDate, data.country, val);
-                                            }}
-                                            style={{ 
-                                                border: 'none', background: 'transparent', padding: '0', 
-                                                fontFamily: 'var(--font-mono)', fontSize: '13px', outline: 'none',
-                                                appearance: 'none', width: '100%' 
-                                            }}
-                                        >
-                                            {["Uomo", "Donna", "Altro", "Non specificato"].map(g => (
-                                                <option key={g} value={g}>{g}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="prf-demo-field">
-                                        <label htmlFor="prf-country" className="prf-demo-label">Stato</label>
-                                        <select 
-                                            id="prf-country"
-                                            value={data.country || ''} 
-                                            onChange={async (e) => {
-                                                const val = e.target.value;
-                                                setData(prev => prev ? { ...prev, country: val } : prev);
-                                                const { saveProfileMetadata } = await import('@/lib/actions/profile_actions');
-                                                await saveProfileMetadata(data.birthDate, val, data.gender);
-                                            }}
-                                            style={{ 
-                                                border: 'none', background: 'transparent', padding: '0', 
-                                                fontFamily: 'var(--font-mono)', fontSize: '13px', outline: 'none',
-                                                appearance: 'none', width: '100%' 
-                                            }}
-                                        >
-                                            <option value="">Non specificato</option>
-                                            {["Italia", "Stati Uniti", "Regno Unito", "Francia", "Germania", "Spagna", "Giappone", "Canada", "Australia", "Altro"].map(c => (
-                                                <option key={c} value={c}>{c}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
+                                    )}
+                                    {tab === 'account' && (
+                                        <ProfileAccount
+                                            birthDate={data.birthDate}
+                                            country={data.country}
+                                            gender={data.gender}
+                                            onChange={patch => setData(prev => (prev ? { ...prev, ...patch } : prev))}
+                                            onSave={track}
+                                            onRedoOnboarding={() => setConfirm('onboarding')}
+                                            onLogout={() => setConfirm('logout')}
+                                        />
+                                    )}
+                                </motion.div>
+                            </>
+                        )}
 
-                                {/* Loved Films */}
-                                <ProfileLovedFilms films={data.lovedFilms} />
-                            </div>
+                        <div className={`pf-status is-${save.kind}`} role="status" aria-live="polite">
+                            {save.kind !== 'idle' && <><span className="pf-status-dot" aria-hidden="true" />{save.message}</>}
                         </div>
 
-                        {/* ─── FOOTER (bottom bar, full width) ─── */}
-                        <div className="prf-footer">
-                            <button className="prf-btn-redo" onClick={() => setShowConfirm('onboarding')}>
-                                Rifai l&apos;onboarding
-                            </button>
-                            <button
-                                className="prf-btn-logout"
-                                onClick={handleLogout}
-                                disabled={isLoggingOut}
-                            >
-                                {isLoggingOut ? 'Uscita...' : 'Logout'}
-                            </button>
-                        </div>
-                    </>
-                )}
-                    </motion.div>
-                </div>
-            </>
-        );
-    }
+                        <AnimatePresence>
+                            {confirm && (
+                                <motion.div
+                                    key={confirm}
+                                    className="pf-confirm"
+                                    role="alertdialog"
+                                    aria-modal="true"
+                                    aria-labelledby="pf-confirm-title"
+                                    aria-describedby="pf-confirm-desc"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.15 }}
+                                    onAnimationComplete={() => panelRef.current?.querySelector<HTMLButtonElement>('.pf-confirm .pf-btn')?.focus()}
+                                >
+                                    <div className="pf-confirm-card">
+                                        <h3 id="pf-confirm-title" className="pf-confirm-title">
+                                            {confirm === 'onboarding' ? <>Rifare l’<em>onboarding</em>?</> : 'Vuoi uscire?'}
+                                        </h3>
+                                        <p id="pf-confirm-desc" className="pf-confirm-desc">
+                                            {confirm === 'onboarding'
+                                                ? 'I tuoi pilastri attuali verranno sostituiti con quelli nuovi. L’operazione non è reversibile.'
+                                                : 'Dovrai accedere di nuovo per entrare in NoZapp.'}
+                                        </p>
+                                        <div className="pf-confirm-row">
+                                            <button type="button" className="pf-btn" onClick={() => setConfirm(null)}>Annulla</button>
+                                            {confirm === 'onboarding' ? (
+                                                <button type="button" className="pf-btn pf-btn-primary" onClick={redoOnboarding}>Sì, ricomincia</button>
+                                            ) : (
+                                                <button type="button" className="pf-btn pf-btn-primary" onClick={confirmLogout} disabled={isLoggingOut}>
+                                                    {isLoggingOut ? 'Uscita…' : 'Sì, esci'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </motion.aside>
+                </>
+            )}
+        </AnimatePresence>
+    );
+}

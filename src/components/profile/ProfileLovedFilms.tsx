@@ -1,19 +1,12 @@
 "use client";
-import React, { useRef, useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { type LovedFilm } from '@/lib/actions/profile_actions';
 
 /**
- * PROFILE LOVED FILMS — TICKET CAROUSEL
- * ──────────────────────────────────────
- * Horizontal scrolling carousel of miniature cinema tickets.
- * Each ticket shows a film poster, tear line with punch-out notches,
- * title, director, year, and a heart icon.
- *
- * Features:
- * - Scroll snap for touch devices
- * - Drag-to-scroll for desktop (mouse events)
- * - Fade-edge pseudo-elements (CSS)
- * - Hidden if no films
+ * FILM CHE AMI — CAROSELLO DI BIGLIETTI
+ * -------------------------------------
+ * Film segnati con "Mi piace" (esclusi i pilastri). Scorrimento orizzontale con
+ * scroll snap (touch e trackpad) e trascinamento col mouse. Nascosto se vuoto.
  */
 
 interface ProfileLovedFilmsProps {
@@ -21,86 +14,59 @@ interface ProfileLovedFilmsProps {
 }
 
 export default function ProfileLovedFilms({ films }: ProfileLovedFilmsProps) {
-    const carouselRef = useRef<HTMLDivElement>(null);
-    const isDraggingRef = useRef(false);
-    const startXRef = useRef(0);
-    const scrollLeftRef = useRef(0);
+    const carouselRef = useRef<HTMLUListElement>(null);
+    const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
 
-    // ─── DRAG-TO-SCROLL (desktop) ────────────────────────────────
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    const onMouseDown = useCallback((e: React.MouseEvent) => {
         const el = carouselRef.current;
         if (!el) return;
-        isDraggingRef.current = true;
-        startXRef.current = e.pageX - el.offsetLeft;
-        scrollLeftRef.current = el.scrollLeft;
-        el.style.cursor = 'grabbing';
+        drag.current = { x: e.pageX, left: el.scrollLeft, moved: false };
     }, []);
-
-    const handleMouseMove = useCallback((e: React.MouseEvent) => {
-        if (!isDraggingRef.current) return;
-        e.preventDefault();
+    const onMouseMove = useCallback((e: React.MouseEvent) => {
         const el = carouselRef.current;
-        if (!el) return;
-        const x = e.pageX - el.offsetLeft;
-        el.scrollLeft = scrollLeftRef.current - (x - startXRef.current);
+        if (!drag.current || !el) return;
+        const dx = e.pageX - drag.current.x;
+        if (Math.abs(dx) > 3) drag.current.moved = true;
+        el.scrollLeft = drag.current.left - dx;
     }, []);
+    const onMouseUp = useCallback(() => { drag.current = null; }, []);
 
-    const handleMouseUp = useCallback(() => {
-        isDraggingRef.current = false;
-        if (carouselRef.current) carouselRef.current.style.cursor = 'grab';
-    }, []);
-
-    // Nessun film amato: niente sezione. Il return è dopo gli hook, che devono essere
-    // chiamati sempre nello stesso ordine (prima erano condizionali → errore di React)
+    // Il return è dopo gli hook, che vanno chiamati sempre nello stesso ordine
     if (films.length === 0) return null;
 
     return (
-        <>
-            <div className="prf-section prf-anim-4">
-                <div className="prf-section-label">Altri film amati</div>
-            </div>
-            <div className="prf-loved-wrap prf-anim-4">
-                <div
+        <section className="pf-section" aria-labelledby="pf-loved-title">
+            <h3 id="pf-loved-title" className="pf-section-title">Film che ami</h3>
+            <p className="pf-section-hint">I film a cui hai messo “Mi piace” nella sfera.</p>
+            <div className="pf-loved-wrap">
+                <ul
                     ref={carouselRef}
-                    className="prf-loved-carousel"
-                    onMouseDown={handleMouseDown}
-                    onMouseMove={handleMouseMove}
-                    onMouseUp={handleMouseUp}
-                    onMouseLeave={handleMouseUp}
+                    className="pf-loved"
+                    onMouseDown={onMouseDown}
+                    onMouseMove={onMouseMove}
+                    onMouseUp={onMouseUp}
+                    onMouseLeave={onMouseUp}
                 >
                     {films.map(film => (
-                        <div key={film.id} className="prf-ticket">
-                            {/* Poster strip */}
-                            <div className="prf-ticket-poster">
-                                <div
-                                    className="prf-ticket-poster-bg"
-                                    style={{
-                                        background: film.poster_url
-                                            ? `url(${film.poster_url}) center/cover`
-                                            : `linear-gradient(155deg, #1a0a2a 0%, #3a1055 100%)`
-                                    }}
-                                />
-                                <div className="prf-ticket-poster-overlay" />
+                        <li key={film.id} className="pf-ticket">
+                            <div
+                                className="pf-ticket-poster"
+                                aria-hidden="true"
+                                style={{
+                                    background: film.poster_url
+                                        ? `url(${film.poster_url}) center/cover`
+                                        : 'linear-gradient(155deg, #1a0a2a 0%, #3a1055 100%)'
+                                }}
+                            />
+                            <div className="pf-ticket-tear" aria-hidden="true"><span /></div>
+                            <div className="pf-ticket-body">
+                                <div className="pf-ticket-title">{film.title}</div>
+                                <div className="pf-ticket-meta">{film.director}{film.year ? ` · ${film.year}` : ''}</div>
                             </div>
-
-                            {/* Tear line with punch-out notches */}
-                            <div className="prf-ticket-tear">
-                                <div className="prf-ticket-dash" />
-                            </div>
-
-                            {/* Body */}
-                            <div className="prf-ticket-body">
-                                <div className="prf-ticket-title">{film.title}</div>
-                                <div className="prf-ticket-meta">{film.director}</div>
-                                <div className="prf-ticket-footer">
-                                    <div className="prf-ticket-year">{film.year}</div>
-                                    <div className="prf-ticket-heart">♥</div>
-                                </div>
-                            </div>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
             </div>
-        </>
+        </section>
     );
 }

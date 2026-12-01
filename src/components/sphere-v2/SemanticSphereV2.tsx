@@ -204,6 +204,18 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         };
     }, [selected]);
 
+    // Richiesta di cambio guscio dal pannello profilo (evento 'sphere-set-shell', detail 0|1|2)
+    useEffect(() => {
+        const onSetShell = (e: Event) => {
+            const s = Number((e as CustomEvent).detail);
+            if (s !== 0 && s !== 1 && s !== 2) return;
+            setSelected(null);
+            setActiveShell(s as ShellLevel);
+        };
+        window.addEventListener('sphere-set-shell', onSetShell);
+        return () => window.removeEventListener('sphere-set-shell', onSetShell);
+    }, []);
+
     // Esc chiude la scheda anche se il focus non è nella sfera
     useEffect(() => {
         if (selected === null) return;

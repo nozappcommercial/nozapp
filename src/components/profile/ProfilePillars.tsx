@@ -1,226 +1,152 @@
 "use client";
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Reorder, useDragControls } from 'framer-motion';
 import { reorderPillars, type PillarFilm } from '@/lib/actions/profile_actions';
 
 /**
- * PROFILE PILLARS
- * ───────────────
- * 3×2 grid of pillar film cards with dual interaction modes:
- * - Tap-to-swap (mobile-first): select → select target → animate swap
- * - Drag & drop (desktop): HTML5 native DnD with FLIP animation
- *
- * Both interactions trigger a FLIP (First, Last, Invert, Play) animation
- * for smooth visual transitions when cards change positions.
+ * PILASTRI DEL PROFILO
+ * --------------------
+ * Lista ordinata dei pilastri: il primo è il vertice, al centro della sfera.
+ * - Trascinamento dalla maniglia (mouse e touch) con Reorder di Motion.
+ * - Pulsanti ↑ ↓ per tastiera e screen reader.
+ * Ogni riordino aggiorna subito la lista (ottimistico) e salva in background;
+ * l'esito del salvataggio è mostrato dal pannello tramite onSave.
  */
 
 interface ProfilePillarsProps {
     pillars: PillarFilm[];
     onReorder: (pillars: PillarFilm[]) => void;
+    onSave: (task: Promise<unknown>, label?: string) => void;
 }
 
-export default function ProfilePillars({ pillars: initialPillars, onReorder }: ProfilePillarsProps) {
-    const [pillars, setPillars] = useState<PillarFilm[]>(initialPillars);
-    const [tapSelected, setTapSelected] = useState<number | null>(null);
-    const [dragSrcIdx, setDragSrcIdx] = useState<number | null>(null);
-    const [dragTgtIdx, setDragTgtIdx] = useState<number | null>(null);
-    const [isSwapping, setIsSwapping] = useState(false);
-    const [showFlash, setShowFlash] = useState(false);
-    const isDragClickRef = useRef(false);
-    const gridRef = useRef<HTMLDivElement>(null);
-    const cardRefsMap = useRef<Map<number, HTMLDivElement>>(new Map());
-    const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+const sameOrder = (a: PillarFilm[], b: PillarFilm[]) => a.length === b.length && a.every((p, i) => p.id === b[i].id);
 
-    // Sync with parent if pillars change externally
-    useEffect(() => {
-        setPillars(initialPillars);
-    }, [initialPillars]);
+export default function ProfilePillars({ pillars: initial, onReorder, onSave }: ProfilePillarsProps) {
+    const [pillars, setPillars] = useState(initial);
+    const [saved, setSaved] = useState(initial);
+    const [announce, setAnnounce] = useState('');
 
-    // ─── FLASH FEEDBACK ──────────────────────────────────────────
-    const triggerSaveFlash = useCallback(() => {
-        setShowFlash(true);
-        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
-        flashTimerRef.current = setTimeout(() => setShowFlash(false), 2400);
-    }, []);
+    // Riallinea se i dati arrivano di nuovo dal server (stato derivato, non effect)
+    const [source, setSource] = useState(initial);
+    if (initial !== source) {
+        setSource(initial);
+        if (!sameOrder(initial, pillars)) setPillars(initial);
+        setSaved(initial);
+    }
 
-    // ─── FLIP ANIMATION + SWAP ───────────────────────────────────
-    const swapCards = useCallback((a: number, b: number) => {
-        if (isSwapping || a === b) return;
-        setIsSwapping(true);
+    const commit = (next: PillarFilm[]) => {
+        if (sameOrder(next, saved)) return;
+        setSaved(next);
+        onReorder(next);
+        onSave(reorderPillars(next.map(p => p.id)), 'Ordine dei pilastri salvato');
+    };
 
-        // FLIP Phase 1: Snapshot current positions
-        const snapshots = new Map<number, DOMRect>();
-        cardRefsMap.current.forEach((el, filmId) => {
-            snapshots.set(filmId, el.getBoundingClientRect());
-        });
-
-        // Phase 2: Mutate data
-        const newPillars = [...pillars];
-        [newPillars[a], newPillars[b]] = [newPillars[b], newPillars[a]];
-        setPillars(newPillars);
-        setTapSelected(null);
-        setDragSrcIdx(null);
-        setDragTgtIdx(null);
-
-        // Notify parent immediately (optimistic)
-        onReorder(newPillars);
-
-        // Save to backend in background
-        reorderPillars(newPillars.map(p => p.id)).catch(err =>
-            console.error('[ProfilePillars] Save failed:', err)
-        );
-
-        // FLIP Phase 3-5: After React re-render, animate from old to new position
+    const move = (index: number, delta: number) => {
+        const target = index + delta;
+        if (target < 0 || target >= pillars.length) return;
+        const next = [...pillars];
+        [next[index], next[target]] = [next[target], next[index]];
+        setPillars(next);
+        commit(next);
+        setAnnounce(`${next[target].title}: posizione ${target + 1} di ${next.length}.`);
+        // Il focus segue il pulsante dello stesso film nella nuova posizione
         requestAnimationFrame(() => {
-            cardRefsMap.current.forEach((el, filmId) => {
-                const oldRect = snapshots.get(filmId);
-                if (!oldRect) return;
-                const newRect = el.getBoundingClientRect();
-                const dx = oldRect.left - newRect.left;
-                const dy = oldRect.top - newRect.top;
-                if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-
-                // Invert: place at old position instantly
-                el.style.transition = 'none';
-                el.style.transform = `translate(${dx}px, ${dy}px)`;
-
-                // Play: animate to new (zero) position
-                requestAnimationFrame(() => {
-                    el.style.transition = 'transform 0.42s cubic-bezier(0.34, 1.28, 0.64, 1)';
-                    el.style.transform = '';
-                    el.addEventListener('transitionend', function handler() {
-                        el.style.transition = '';
-                        el.removeEventListener('transitionend', handler);
-                        setIsSwapping(false);
-                    }, { once: true });
-                });
-            });
-
-            triggerSaveFlash();
+            const sel = `[data-pillar="${next[target].id}"] [data-move="${delta < 0 ? 'up' : 'down'}"]`;
+            const btn = document.querySelector<HTMLButtonElement>(sel);
+            (btn && !btn.disabled ? btn : document.querySelector<HTMLButtonElement>(`[data-pillar="${next[target].id}"] button:not(:disabled)`))?.focus();
         });
-    }, [pillars, isSwapping, onReorder, triggerSaveFlash]);
+    };
 
-    // ─── TAP HANDLER ─────────────────────────────────────────────
-    const handleTap = useCallback((idx: number) => {
-        if (isSwapping || isDragClickRef.current) return;
-        if (tapSelected === null) {
-            setTapSelected(idx);
-        } else if (tapSelected === idx) {
-            setTapSelected(null);
-        } else {
-            swapCards(tapSelected, idx);
-        }
-    }, [isSwapping, tapSelected, swapCards]);
+    if (pillars.length === 0) {
+        return <p className="pf-empty">Non hai ancora scelto i tuoi pilastri. Puoi farlo rifacendo l’onboarding dalla scheda Account.</p>;
+    }
 
-    // ─── DRAG HANDLERS ───────────────────────────────────────────
-    const handleDragStart = useCallback((e: React.DragEvent, idx: number) => {
-        if (isSwapping) { e.preventDefault(); return; }
-        setDragSrcIdx(idx);
-        isDragClickRef.current = false;
-        e.dataTransfer.effectAllowed = 'move';
-        // Defer the visual change so the drag image captures correctly
-        setTimeout(() => {
-            const el = cardRefsMap.current.get(pillars[idx].id);
-            if (el) el.classList.add('drag-src');
-        }, 0);
-    }, [isSwapping, pillars]);
-
-    const handleDragEnd = useCallback((idx: number) => {
-        const el = cardRefsMap.current.get(pillars[idx]?.id);
-        if (el) el.classList.remove('drag-src');
-        setDragSrcIdx(null);
-        setDragTgtIdx(null);
-        // Suppress click event after drag
-        isDragClickRef.current = true;
-        setTimeout(() => { isDragClickRef.current = false; }, 80);
-    }, [pillars]);
-
-    const handleDragEnter = useCallback((e: React.DragEvent, idx: number) => {
-        e.preventDefault();
-        if (dragSrcIdx !== null && dragSrcIdx !== idx) {
-            setDragTgtIdx(idx);
-        }
-    }, [dragSrcIdx]);
-
-    const handleDragOver = useCallback((e: React.DragEvent) => {
-        e.preventDefault();
-    }, []);
-
-    const handleDrop = useCallback((e: React.DragEvent, idx: number) => {
-        e.preventDefault();
-        isDragClickRef.current = true;
-        if (dragSrcIdx === null || dragSrcIdx === idx) return;
-        swapCards(dragSrcIdx, idx);
-    }, [dragSrcIdx, swapCards]);
-
-    // ─── CARD REF SETTER ─────────────────────────────────────────
-    const setCardRef = useCallback((filmId: number) => (el: HTMLDivElement | null) => {
-        if (el) cardRefsMap.current.set(filmId, el);
-        else cardRefsMap.current.delete(filmId);
-    }, []);
-
-    // ─── RENDER ──────────────────────────────────────────────────
     return (
-        <>
-            <div className="prf-pillars-grid" ref={gridRef}>
-                {pillars.map((film, i) => {
-                    const isTapSel = tapSelected === i;
-                    const isTapTgt = tapSelected !== null && tapSelected !== i;
-                    const isDragTgt = dragTgtIdx === i && dragSrcIdx !== i;
+        <section className="pf-section" aria-labelledby="pf-pillars-title">
+            <h3 id="pf-pillars-title" className="pf-section-title">I tuoi pilastri</h3>
+            <p className="pf-section-hint">
+                L’ordine conta: il primo è il <strong>vertice</strong>, al centro della tua sfera. Trascina dalla maniglia o usa le frecce.
+            </p>
+            <Reorder.Group
+                axis="y"
+                values={pillars}
+                onReorder={setPillars}
+                className="pf-pillars"
+                as="ol"
+            >
+                {pillars.map((film, i) => (
+                    <PillarRow
+                        key={film.id}
+                        film={film}
+                        index={i}
+                        total={pillars.length}
+                        onMove={move}
+                        onDragEnd={() => commit(pillars)}
+                    />
+                ))}
+            </Reorder.Group>
+            <div className="pf-visually-hidden" aria-live="polite">{announce}</div>
+        </section>
+    );
+}
 
-                    const overlayText = isTapSel
-                        ? '✕ annulla'
-                        : isTapTgt ? 'scambia qui →' : 'seleziona';
-
-                    let cardClass = 'prf-pillar-card';
-                    if (isTapSel) cardClass += ' tap-selected';
-                    else if (isTapTgt) cardClass += ' tap-target';
-                    if (isDragTgt) cardClass += ' drag-tgt';
-
-                    return (
-                        <div
-                            key={film.id}
-                            ref={setCardRef(film.id)}
-                            className={cardClass}
-                            draggable
-                            onClick={() => handleTap(i)}
-                            onDragStart={(e) => handleDragStart(e, i)}
-                            onDragEnd={() => handleDragEnd(i)}
-                            onDragEnter={(e) => handleDragEnter(e, i)}
-                            onDragOver={handleDragOver}
-                            onDrop={(e) => handleDrop(e, i)}
-                        >
-                            <div className={`prf-pillar-rank ${i === 0 ? 'vertex' : ''}`}>
-                                {i === 0 ? '▲ vertice' : `n° ${i + 1}`}
-                            </div>
-                            <div className="prf-pillar-poster">
-                                <div
-                                    className="prf-pillar-poster-bg"
-                                    style={{
-                                        background: film.poster_url
-                                            ? `url(${film.poster_url}) center/cover`
-                                            : `linear-gradient(155deg, #0d1b35 0%, #1a3a6b 55%, #0d1b35 100%)`
-                                    }}
-                                >
-                                    {!film.poster_url && (
-                                        <span className="prf-pillar-poster-title">{film.title}</span>
-                                    )}
-                                </div>
-                                <div className="prf-pillar-overlay">{overlayText}</div>
-                            </div>
-                            <div className="prf-pillar-name">{film.title}</div>
-                            <div className="prf-pillar-meta">{film.director} · {film.year}</div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Save flash feedback */}
-            <div className="prf-save-flash">
-                <div className={`prf-save-flash-inner ${showFlash ? 'visible' : ''}`}>
-                    <div className="prf-save-dot" />
-                    ordine salvato
-                </div>
-            </div>
-        </>
+function PillarRow({ film, index, total, onMove, onDragEnd }: {
+    film: PillarFilm;
+    index: number;
+    total: number;
+    onMove: (index: number, delta: number) => void;
+    onDragEnd: () => void;
+}) {
+    const controls = useDragControls();
+    const isVertex = index === 0;
+    return (
+        <Reorder.Item
+            value={film}
+            dragListener={false}
+            dragControls={controls}
+            onDragEnd={onDragEnd}
+            className={`pf-pillar ${isVertex ? 'is-vertex' : ''}`}
+            data-pillar={film.id}
+            whileDrag={{ scale: 1.02, boxShadow: '0 12px 30px rgba(22,10,12,0.16)' }}
+        >
+            <span className="pf-pillar-rank" aria-hidden="true">{index + 1}</span>
+            <span className="pf-pillar-poster" aria-hidden="true">
+                {film.poster_url
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={film.poster_url} alt="" loading="lazy" />
+                    : <span className="pf-pillar-poster-fallback" />}
+            </span>
+            <span className="pf-pillar-text">
+                {isVertex && <span className="pf-pillar-vertex">Vertice</span>}
+                <span className="pf-pillar-title">{film.title}</span>
+                <span className="pf-pillar-meta">{film.director}{film.year ? ` · ${film.year}` : ''}</span>
+            </span>
+            <span className="pf-pillar-actions">
+                <button
+                    type="button"
+                    className="pf-icon-btn"
+                    data-move="up"
+                    aria-label={`Sposta ${film.title} più in alto`}
+                    disabled={index === 0}
+                    onClick={() => onMove(index, -1)}
+                >↑</button>
+                <button
+                    type="button"
+                    className="pf-icon-btn"
+                    data-move="down"
+                    aria-label={`Sposta ${film.title} più in basso`}
+                    disabled={index === total - 1}
+                    onClick={() => onMove(index, 1)}
+                >↓</button>
+                <span
+                    className="pf-grip"
+                    aria-hidden="true"
+                    title="Trascina per riordinare"
+                    onPointerDown={e => { e.preventDefault(); controls.start(e); }}
+                >
+                    <svg width="14" height="14" viewBox="0 0 14 14"><g fill="currentColor"><circle cx="4" cy="3" r="1.3" /><circle cx="10" cy="3" r="1.3" /><circle cx="4" cy="7" r="1.3" /><circle cx="10" cy="7" r="1.3" /><circle cx="4" cy="11" r="1.3" /><circle cx="10" cy="11" r="1.3" /></g></svg>
+                </span>
+            </span>
+        </Reorder.Item>
     );
 }

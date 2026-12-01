@@ -1,31 +1,25 @@
 "use client";
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { saveStreamingServices } from '@/lib/actions/profile_actions';
 import { STREAMING_SERVICES, canonicalSubscriptions } from '@/lib/streaming-services';
 
 /**
- * PROFILE STREAMING
- * ─────────────────
- * 4-column grid of streaming service chips with toggle interaction.
- * Services come from the shared list in src/lib/streaming-services.ts (same as onboarding).
- * Uses real platform logos from /public/logos/.
- * Optimistic local state + debounced server save (800ms).
+ * SERVIZI STREAMING DEL PROFILO
+ * -----------------------------
+ * Griglia di interruttori (stessa lista dell'onboarding, src/lib/streaming-services.ts).
+ * Stato ottimistico, salvataggio raggruppato dopo 800 ms; l'esito lo mostra il pannello.
  */
 
 interface ProfileStreamingProps {
     activeServices: string[];
     onChange: (services: string[]) => void;
+    onSave: (task: Promise<unknown>, label?: string) => void;
 }
 
-
-
-export default function ProfileStreaming({ activeServices: initialServices, onChange }: ProfileStreamingProps) {
+export default function ProfileStreaming({ activeServices: initialServices, onChange, onSave }: ProfileStreamingProps) {
     const [active, setActive] = useState<Set<string>>(new Set(canonicalSubscriptions(initialServices)));
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const onChangeRef = useRef(onChange);
-
-    useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
     // Riallinea la selezione quando cambiano i dati in ingresso (stato derivato, non effect)
     const [source, setSource] = useState(initialServices);
@@ -34,53 +28,45 @@ export default function ProfileStreaming({ activeServices: initialServices, onCh
         setActive(new Set(canonicalSubscriptions(initialServices)));
     }
 
-    const handleToggle = useCallback((id: string) => {
-        setActive(prev => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
+    useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current); }, []);
 
-            const arr = Array.from(next);
-            queueMicrotask(() => onChangeRef.current(arr));
-
-            if (debounceRef.current) clearTimeout(debounceRef.current);
-            debounceRef.current = setTimeout(() => {
-                saveStreamingServices(arr).catch(err =>
-                    console.error('[ProfileStreaming] Save failed:', err)
-                );
-            }, 800);
-
-            return next;
-        });
-    }, []);
+    const toggle = (id: string) => {
+        const next = new Set(active);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        setActive(next);
+        const arr = Array.from(next);
+        onChange(arr);
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        debounceRef.current = setTimeout(() => onSave(saveStreamingServices(arr), 'Servizi streaming salvati'), 800);
+    };
 
     return (
-        <>
-            <div className="prf-stream-hint prf-anim-3">
-                Seleziona i servizi a cui sei abbonato
+        <section className="pf-section" aria-labelledby="pf-streaming-title">
+            <h3 id="pf-streaming-title" className="pf-section-title">I tuoi servizi streaming</h3>
+            <p className="pf-section-hint">
+                Seleziona quelli a cui sei abbonato: nelle schede dei film li vedrai evidenziati.
+                {active.size > 0 && <> <strong>{active.size} {active.size === 1 ? 'selezionato' : 'selezionati'}.</strong></>}
+            </p>
+            <div className="pf-streaming" role="group" aria-label="Servizi streaming">
+                {STREAMING_SERVICES.map(s => {
+                    const on = active.has(s.id);
+                    return (
+                        <button
+                            type="button"
+                            key={s.id}
+                            className={`pf-stream ${on ? 'is-on' : ''}`}
+                            aria-pressed={on}
+                            onClick={() => toggle(s.id)}
+                        >
+                            <span className="pf-stream-check" aria-hidden="true">✓</span>
+                            <span className="pf-stream-logo">
+                                <Image src={s.logo} alt="" width={56} height={28} className="pf-stream-logo-img" />
+                            </span>
+                            <span className="pf-stream-name">{s.name}</span>
+                        </button>
+                    );
+                })}
             </div>
-            <div className="prf-streaming-grid prf-anim-3">
-                {STREAMING_SERVICES.map(s => (
-                    <button
-                        type="button"
-                        key={s.id}
-                        className={`prf-stream-chip ${active.has(s.id) ? 'active' : ''}`}
-                        aria-pressed={active.has(s.id)}
-                        onClick={() => handleToggle(s.id)}
-                    >
-                        <div className="prf-stream-logo">
-                            <Image
-                                src={s.logo}
-                                alt={s.name}
-                                width={44}
-                                height={26}
-                                className="prf-stream-logo-img"
-                            />
-                        </div>
-                        <div className="prf-stream-name">{s.name}</div>
-                    </button>
-                ))}
-            </div>
-        </>
+        </section>
     );
 }

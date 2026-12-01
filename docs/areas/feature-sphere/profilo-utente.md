@@ -2,7 +2,7 @@
 titolo: "Profilo Utente"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 27-11-2026
+data-aggiornamento: 01-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -24,16 +24,25 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 
 **Props:** `{ nodes, edges, subscriptions }` (passate a `SemanticSphere`).
 
-### ProfileModal
+### ProfileModal (pannello profilo, ristrutturato il 01-12-2026)
 **Percorso:** `src/components/profile/ProfileModal.tsx`
-**Ruolo:** Contenitore del profilo (bottom-sheet trascinabile con Framer Motion).
+**Ruolo:** Pannello del profilo sopra la sfera.
 
-**Descrizione:** carica i dati con `getProfileData()` **solo quando il modale è aperto** (mai da chiuso). Se la pagina sta per essere lasciata (logout, "Rifai l'onboarding", `pagehide`) gli errori della Server Action vengono ignorati; altrimenti mostra un messaggio con "Riprova" invece dell'errore `[Profile] Failed to load` in console. Gestisce chiusura con `Esc`, logout e passa i dati ai sottocomponenti. Gli stili sono in `profile.css`: fondo del modale quasi opaco (0.97) e backdrop più coprente, così la sfera non traspare; le etichette della sfera sono nascoste mentre il modale è aperto. Paese con opzione "Non specificato" (non più "Italia" di default) ed etichette collegate agli input. L'avatar mostra le iniziali del nome (`displayName` da `users.display_name` o dai metadati di Supabase Auth), con l'email solo come ripiego; il nome compare sopra l'email. Il blocco "Dati personali" usa le classi `prf-demo-*` con i margini delle altre sezioni e una freccia visibile sui menu a tendina.
+**Descrizione:**
+- **Desktop:** pannello a destra largo 440px (la sfera resta visibile, come la scheda film della v2). **Mobile:** pannello dal basso a tutta altezza, da trascinare in giù per chiudere.
+- **Intestazione:** avatar con iniziali, nome, email, "Membro da".
+- **Riepilogo della sfera:** film per guscio (Pilastri, Affinità, Scoperta), calcolati da `SphereWithProfile` sui nodi mostrati, quindi coincidono con la sfera. Con la sfera v2 ogni numero è un pulsante: chiude il profilo e invia l'evento `sphere-set-shell` (detail 0/1/2), che `SemanticSphereV2` usa per cambiare guscio.
+- **Schede** (`role="tablist"`, frecce ←/→): **Gusti** (pilastri e film amati), **Streaming**, **Account** (dati personali, rifai onboarding, esci).
+- **Salvataggi:** tutti in background, con un solo avviso in basso ("Salvataggio…", "… salvati", "Non è stato possibile salvare"). Gli errori non passano più inosservati.
+- **Accessibilità:** `role="dialog"` con `aria-modal`, focus iniziale sul pulsante di chiusura, focus bloccato nel pannello (anche nelle conferme, `role="alertdialog"`) e restituito alla chiusura. Esc chiude la conferma o il pannello. Testo minimo 11px e grigi con contrasto ≥ 4.5:1.
+- I dati si caricano con `getProfileData()` solo a pannello aperto; se la pagina sta per essere lasciata (logout, rifai onboarding, `pagehide`) gli errori sono ignorati, altrimenti c'è "Riprova".
+- Stile in `profile.css` (prefisso `pf-`), con gli stessi valori della sfera v2: Cormorant + Fragment Mono, raggio 18.
 
 ### Sottocomponenti
-- **`ProfilePillars.tsx`** — card dei pilastri riordinabili con drag & drop (desktop) o tap per scambiare (mobile); al cambio chiama `reorderPillars` e mostra un flash di conferma.
-- **`ProfileLovedFilms.tsx`** — carosello orizzontale trascinabile dei film con interazione `liked`, esclusi i pilastri. Il `return null` senza film è dopo gli hook: prima gli `useCallback` erano condizionali e React andava in errore quando la lista passava da vuota a piena.
-- **`ProfileStreaming.tsx`** — toggle delle piattaforme dalla lista condivisa `src/lib/streaming-services.ts` (stessa dell'onboarding); al cambio chiama `saveStreamingServices`. I vecchi ID salvati (`Sky`, `MUBI`, `Apple TV+`) vengono normalizzati con `canonicalSubscriptions`.
+- **`ProfilePillars.tsx`**: lista ordinata dei pilastri (il primo è il vertice). Si riordina trascinando la maniglia (Reorder di Motion, mouse e touch) o con i pulsanti ↑/↓, che funzionano da tastiera e annunciano la nuova posizione. Al cambio chiama `reorderPillars`.
+- **`ProfileLovedFilms.tsx`**: carosello orizzontale a biglietti dei film con interazione `liked`, esclusi i pilastri. Nascosto se vuoto (il `return null` è dopo gli hook).
+- **`ProfileStreaming.tsx`**: griglia di interruttori dalla lista condivisa `src/lib/streaming-services.ts`, con spunta e logo a colori sui servizi attivi; salvataggio raggruppato dopo 800 ms con `saveStreamingServices`. I vecchi ID salvati sono normalizzati con `canonicalSubscriptions`.
+- **`ProfileAccount.tsx`**: data di nascita, genere e paese (salvati a ogni modifica con `saveProfileMetadata`), poi le azioni "Rifai l'onboarding" ed "Esci", entrambe con conferma.
 
 ### Server Actions del profilo
 **Percorso:** `src/lib/actions/profile_actions.ts`

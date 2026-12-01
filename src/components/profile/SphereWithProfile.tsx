@@ -1,8 +1,8 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import SemanticSphere, { type FilmNode, type FilmEdge } from '@/components/SemanticSphere';
-import ProfileModal from '@/components/profile/ProfileModal';
+import ProfileModal, { type ShellCounts } from '@/components/profile/ProfileModal';
 
 /**
  * SPHERE WITH PROFILE WRAPPER
@@ -28,6 +28,19 @@ interface SphereWithProfileProps {
 export default function SphereWithProfile({ nodes, edges, subscriptions, variant = 'v2' }: SphereWithProfileProps) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const isOpenRef = useRef(false);
+
+    // Film per guscio nella sfera mostrata: il riepilogo del profilo coincide con ciò che si vede
+    const shellCounts = useMemo<ShellCounts>(() => {
+        const c: ShellCounts = { 0: 0, 1: 0, 2: 0 };
+        nodes.forEach(n => { if (n.shell === 0 || n.shell === 1 || n.shell === 2) c[n.shell]++; });
+        return c;
+    }, [nodes]);
+
+    // Dal profilo (solo sfera v2): chiude il pannello e porta la sfera al guscio scelto
+    const goToShell = useCallback((shell: 0 | 1 | 2) => {
+        setIsProfileOpen(false);
+        window.dispatchEvent(new CustomEvent('sphere-set-shell', { detail: shell }));
+    }, []);
 
     // Keep ref in sync for the capture handler
     useEffect(() => { isOpenRef.current = isProfileOpen; }, [isProfileOpen]);
@@ -74,6 +87,8 @@ export default function SphereWithProfile({ nodes, edges, subscriptions, variant
             <ProfileModal
                 isOpen={isProfileOpen}
                 onClose={() => setIsProfileOpen(false)}
+                shellCounts={shellCounts}
+                onGoToShell={variant === 'v2' ? goToShell : undefined}
             />
         </>
     );
