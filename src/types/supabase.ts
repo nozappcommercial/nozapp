@@ -247,6 +247,63 @@ export interface Database {
                     updated_at?: string
                 }
             }
+            cinemas: {
+                // Da 20261202000000_cinemas.sql
+                Row: {
+                    id: string
+                    name: string
+                    lat: number
+                    lng: number
+                    address: string | null
+                    city: string | null
+                    province: string | null
+                    postcode: string | null
+                    website: string | null
+                    screens: number | null
+                    source: string
+                    provider_ids: Json
+                    active: boolean
+                    last_seen_at: string
+                    created_at: string
+                    updated_at: string
+                }
+                Insert: {
+                    id: string
+                    name: string
+                    lat: number
+                    lng: number
+                    address?: string | null
+                    city?: string | null
+                    province?: string | null
+                    postcode?: string | null
+                    website?: string | null
+                    screens?: number | null
+                    source?: string
+                    provider_ids?: Json
+                    active?: boolean
+                    last_seen_at?: string
+                    created_at?: string
+                    updated_at?: string
+                }
+                Update: {
+                    id?: string
+                    name?: string
+                    lat?: number
+                    lng?: number
+                    address?: string | null
+                    city?: string | null
+                    province?: string | null
+                    postcode?: string | null
+                    website?: string | null
+                    screens?: number | null
+                    source?: string
+                    provider_ids?: Json
+                    active?: boolean
+                    last_seen_at?: string
+                    created_at?: string
+                    updated_at?: string
+                }
+            }
             user_pillars: {
                 Row: {
                     id: string
