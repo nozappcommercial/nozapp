@@ -1,0 +1,61 @@
+import Image from 'next/image';
+import { Sparkles } from 'lucide-react';
+import type { NowPlayingMovie } from '@/lib/cinema/now-playing';
+import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
+
+const formatRelease = (date: string | null) => {
+    if (!date) return null;
+    const d = new Date(`${date}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return null;
+    return new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' }).format(d);
+};
+
+/** Griglia dei film in sala in Italia (TMDB), con il segno di quelli presenti nel catalogo nozapp */
+export default function NowPlayingGrid({ movies }: { movies: NowPlayingMovie[] }) {
+    return (
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
+            {movies.map(movie => {
+                const release = formatRelease(movie.releaseDate);
+                const showOriginal = movie.originalTitle && movie.originalTitle !== movie.title;
+                return (
+                    <li key={movie.tmdbId} className="flex flex-col">
+                        <div className="relative w-full aspect-[2/3] mb-3 overflow-hidden rounded border border-black/5 bg-black/5 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
+                            {movie.posterUrl ? (
+                                <Image
+                                    src={movie.posterUrl}
+                                    alt={`Locandina di ${movie.title}`}
+                                    fill
+                                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                                    className="object-cover"
+                                />
+                            ) : (
+                                <CoverPlaceholder />
+                            )}
+                            {movie.catalog && (
+                                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
+                                    <Sparkles size={10} aria-hidden /> Nella sfera
+                                </span>
+                            )}
+                        </div>
+                        <h3 className="text-lg leading-tight">{movie.title}</h3>
+                        {showOriginal && (
+                            <p className="text-sm italic opacity-50 leading-tight mt-0.5">{movie.originalTitle}</p>
+                        )}
+                        <p className="font-fragment text-[9px] uppercase tracking-[0.15em] text-[var(--ember)] opacity-80 mt-1.5">
+                            {release ? `In sala dal ${release}` : 'In sala'}
+                        </p>
+                        {movie.catalog && movie.catalog.themes.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                {movie.catalog.themes.slice(0, 2).map(theme => (
+                                    <span key={theme} className="font-fragment text-[7px] uppercase tracking-widest px-1.5 py-0.5 border border-[var(--cold-dim)] text-[var(--cold)]">
+                                        {theme}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
