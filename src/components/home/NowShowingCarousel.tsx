@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 interface CarouselMovie {
     id: string | number;
@@ -143,13 +144,19 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
     return (
         <section id="cinema" className="bg-[var(--bg)] text-[var(--text)] w-full py-20 px-8 md:px-16" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
             <div className="max-w-6xl mx-auto">
-                <header className="mb-12 flex items-end justify-between border-b border-black/5 pb-6">
+                <header className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-black/5 pb-6">
                     <div>
                         <h2 className="text-3xl md:text-4xl font-light mb-2">Ora al <em className="text-[var(--gold)] italic">Cinema</em></h2>
                         <p className="font-fragment text-[9px] tracking-widest uppercase opacity-60">
                             Proiezioni in sala · Uscite recenti
                         </p>
                     </div>
+                    <Link
+                        href="/cinema"
+                        className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[44px] font-fragment text-[10px] uppercase tracking-[0.25em] text-[var(--ember)] hover:text-[var(--gold)] transition-colors"
+                    >
+                        Trova un cinema vicino ⇢
+                    </Link>
                 </header>
 
                 {movies.length === 0 ? (
