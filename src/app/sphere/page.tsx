@@ -40,7 +40,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
     getPersonalizedGraph(),
     getPublishedArticles(),
     getCinemaMoviesPublic(),
-    getNowPlayingItaly() // in cache per 6 ore: nessuna chiamata TMDB in più per visita
+    // In cache per 6 ore; se la cache è vuota la sfera non aspetta TMDB più di 1,2 s
+    getNowPlayingItaly({ waitMs: 1200 })
   ]);
 
   const mock = mockCount > 0 ? generateMockGraph(mockCount) : null;

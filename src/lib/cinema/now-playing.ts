@@ -20,6 +20,11 @@ export const TMDB_NOTICE = 'This product uses the TMDB API but is not endorsed o
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const PAGES = 2; // 20 film per pagina
 const REVALIDATE_SECONDS = 6 * 60 * 60;
+/** Tempo massimo per una chiamata TMDB */
+const TMDB_TIMEOUT_MS = 4000;
+/** Dopo un errore non si riprova per questo tempo (per istanza): le pagine non pagano ogni volta l'attesa */
+const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+let lastFailureAt = 0;
 
 export interface NowPlayingMovie {
     tmdbId: number;
@@ -67,6 +72,7 @@ async function tmdbNowPlayingPage(key: string, page: number): Promise<TmdbNowPla
     const res = await fetch(url, {
         headers: { accept: 'application/json', ...(isBearer ? { authorization: `Bearer ${key}` } : {}) },
         cache: 'no-store', // la cache è quella di unstable_cache qui sotto
+        signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`TMDB now_playing ${res.status}`);
     return res.json();
@@ -165,15 +171,31 @@ const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-
     tags: ['cinema-now-playing'],
 });
 
-export async function getNowPlayingItaly(): Promise<NowPlayingResult> {
-    if (!config.TMDB_API_KEY) {
-        return { available: false, movies: [], dates: null };
-    }
-    try {
-        const data = await getCachedNowPlaying();
-        return { available: data.movies.length > 0, ...data };
-    } catch (e) {
-        console.error('Film in sala (TMDB) non disponibili', e);
-        return { available: false, movies: [], dates: null };
-    }
+const UNAVAILABLE: NowPlayingResult = { available: false, movies: [], dates: null };
+
+/**
+ * @param options.waitMs tempo massimo che la pagina aspetta (es. la sfera, dove i film
+ *   sono un di più): oltre si rende la pagina senza; il caricamento continua e riempie
+ *   la cache per le visite successive.
+ */
+export async function getNowPlayingItaly(options: { waitMs?: number } = {}): Promise<NowPlayingResult> {
+    if (!config.TMDB_API_KEY) return UNAVAILABLE;
+    if (Date.now() - lastFailureAt < FAILURE_BACKOFF_MS) return UNAVAILABLE;
+
+    const load = getCachedNowPlaying()
+        .then((data): NowPlayingResult => ({ available: data.movies.length > 0, ...data }))
+        .catch((e): NowPlayingResult => {
+            lastFailureAt = Date.now();
+            console.error('Film in sala (TMDB) non disponibili', e instanceof Error ? e.message : e);
+            return UNAVAILABLE;
+        });
+
+    if (!options.waitMs) return load;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<NowPlayingResult>(resolve => {
+        timer = setTimeout(() => resolve(UNAVAILABLE), options.waitMs);
+    });
+    const result = await Promise.race([load, timeout]);
+    clearTimeout(timer);
+    return result;
 }
