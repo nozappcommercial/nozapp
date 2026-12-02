@@ -87,7 +87,8 @@ export function elementToCinema(el: OverpassElement): CinemaRow | null {
     if (!name || typeof lat !== 'number' || typeof lng !== 'number') return null;
 
     const street = clean(tags['addr:street']);
-    const number = clean(tags['addr:housenumber']);
+    // OSM separa più civici con ";" ("30;32"): in pagina diventa "30-32"
+    const number = clean(tags['addr:housenumber'])?.replace(/\s*;\s*/g, '-') ?? null;
     const address = street ? (number ? `${street}, ${number}` : street) : clean(tags['addr:full']);
 
     return {

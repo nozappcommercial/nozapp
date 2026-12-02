@@ -19,12 +19,8 @@ import { ITALIAN_CITIES } from '@/lib/cinema/cities';
  * raggio → raggio allargato fino a 50 km; elenco non disponibile → messaggio e lista nazionale.
  */
 
-type Status =
-    | 'idle'
-    | 'locating'
-    | 'denied'
-    | 'unavailable'
-    | 'ready';
+/** Esito dell'ultima richiesta di posizione; i risultati già mostrati (es. per città) restano */
+type GeoError = 'denied' | 'unavailable' | null;
 
 type Origin = LatLng & { label: string; kind: 'device' | 'city' };
 
@@ -37,7 +33,8 @@ interface DirectoryResponse {
 }
 
 export default function CinemaFinder() {
-    const [status, setStatus] = useState<Status>('idle');
+    const [locating, setLocating] = useState(false);
+    const [geoError, setGeoError] = useState<GeoError>(null);
     const [origin, setOrigin] = useState<Origin | null>(null);
     const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
     const [directory, setDirectory] = useState<DirectoryCinema[] | null>(null);
@@ -69,27 +66,33 @@ export default function CinemaFinder() {
     const showResults = useCallback((next: Origin) => {
         setOrigin(next);
         setSelectedId(null);
-        setStatus('ready');
+        setGeoError(null);
         requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }, []);
 
     const locate = useCallback(() => {
         if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-            setStatus('unavailable');
+            setGeoError('unavailable');
             return;
         }
-        setStatus('locating');
+        setLocating(true);
+        setGeoError(null);
         void loadDirectory();
         navigator.geolocation.getCurrentPosition(
             pos => {
+                setLocating(false);
                 const p = { lat: roundCoord(pos.coords.latitude), lng: roundCoord(pos.coords.longitude) };
                 if (!isValidLatLng(p)) {
-                    setStatus('unavailable');
+                    setGeoError('unavailable');
                     return;
                 }
+                setCity('');
                 showResults({ ...p, label: 'la tua posizione', kind: 'device' });
             },
-            err => setStatus(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
+            err => {
+                setLocating(false);
+                setGeoError(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable');
+            },
             { enableHighAccuracy: false, timeout: 12000, maximumAge: 5 * 60 * 1000 },
         );
     }, [loadDirectory, showResults]);
@@ -113,7 +116,7 @@ export default function CinemaFinder() {
         return search.results.find(r => r.cinema.id === selectedId) ?? recommended;
     }, [search, selectedId, recommended]);
 
-    const loadingDirectory = status === 'ready' && directory === null && !directoryError;
+    const loadingDirectory = origin !== null && directory === null && !directoryError;
 
     return (
         <section aria-labelledby="cinema-vicino-title" className="space-y-8">
@@ -133,11 +136,11 @@ export default function CinemaFinder() {
                     <button
                         type="button"
                         onClick={locate}
-                        disabled={status === 'locating'}
+                        disabled={locating}
                         className="inline-flex items-center justify-center gap-3 rounded-full bg-[var(--ember)] text-white px-7 py-4 min-h-[52px] font-fragment text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--ember)]/90 disabled:opacity-60 transition-colors"
                     >
                         <LocateFixed size={16} strokeWidth={1.5} aria-hidden />
-                        {status === 'locating' ? 'Cerco la posizione…' : 'Usa la mia posizione'}
+                        {locating ? 'Cerco la posizione…' : 'Usa la mia posizione'}
                     </button>
 
                     <label className="flex items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.2em] opacity-80">
@@ -161,13 +164,13 @@ export default function CinemaFinder() {
                     non la inviamo ai nostri server e non la salviamo.
                 </p>
 
-                {status === 'denied' && (
+                {geoError === 'denied' && (
                     <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
                         Non hai concesso la posizione. Nessun problema: scegli una città qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
                 )}
-                {status === 'unavailable' && (
+                {geoError === 'unavailable' && (
                     <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
                         Non riesco a determinare la posizione su questo dispositivo. Scegli una città qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
@@ -176,7 +179,7 @@ export default function CinemaFinder() {
             </div>
 
             <div ref={resultsRef} className="scroll-mt-8" aria-live="polite">
-                {status === 'ready' && origin && (
+                {origin && (
                     <Results
                         origin={origin}
                         radiusKm={radiusKm}
@@ -223,14 +226,14 @@ function Results({
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Raggio di ricerca">
-                <span className="font-fragment text-[10px] uppercase tracking-[0.25em] opacity-60 mr-2">Entro</span>
+                <span className="font-fragment text-[10px] uppercase tracking-[0.25em] opacity-60 mr-1">Entro</span>
                 {RADII.map(r => (
                     <button
                         key={r}
                         type="button"
                         onClick={() => onRadius(r)}
                         aria-pressed={radiusKm === r}
-                        className={`min-h-[40px] min-w-[64px] rounded-full border px-4 font-fragment text-[11px] tracking-[0.1em] transition-colors ${
+                        className={`min-h-[40px] min-w-[52px] sm:min-w-[64px] rounded-full border px-3 sm:px-4 font-fragment text-[11px] tracking-[0.1em] transition-colors ${
                             radiusKm === r
                                 ? 'bg-[var(--text)] text-white border-[var(--text)]'
                                 : 'border-black/15 hover:border-black/40'
@@ -258,7 +261,7 @@ function Results({
                     {search.results.length > 1 && (
                         <div>
                             <h3 className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-60 mb-3">
-                                Altre sale entro {search.radiusKm} km · {search.results.length} in tutto
+                                {search.results.length} sale entro {search.radiusKm} km · tocca per sceglierne un’altra
                             </h3>
                             <ul className="divide-y divide-black/5 rounded-2xl border border-black/10 bg-white/50 overflow-hidden">
                                 {search.results.slice(0, MAX_LIST).map(r => (
@@ -300,13 +303,13 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
 
     return (
         <article className="rounded-[28px] bg-[var(--text)] text-white p-6 md:p-10 space-y-6">
-            <div className="flex flex-wrap items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.3em]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-fragment text-[10px] uppercase tracking-[0.3em]">
                 <span className="text-[var(--gold)]">{isRecommended ? 'Ti consigliamo' : 'Sala scelta'}</span>
-                <span className="opacity-50">·</span>
+                <span className="opacity-50 hidden sm:inline" aria-hidden>·</span>
                 <span className="opacity-70">{formatDistance(item.distanceKm)} {from}</span>
                 {c.screens && (
                     <>
-                        <span className="opacity-50">·</span>
+                        <span className="opacity-50 hidden sm:inline" aria-hidden>·</span>
                         <span className="opacity-70">{c.screens === 1 ? '1 sala' : `${c.screens} sale`}</span>
                     </>
                 )}

@@ -29,6 +29,13 @@ describe('elementToCinema', () => {
             province: 'MI', postcode: '20121', website: 'https://odeon.it/', screens: 5,
         });
     });
+    it('unisce più numeri civici separati da ";"', () => {
+        const el: OverpassElement = {
+            type: 'node', id: 6, lat: 1, lon: 1,
+            tags: { name: 'Centrale', 'addr:street': 'Via Torino', 'addr:housenumber': '30;32' },
+        };
+        expect(elementToCinema(el)?.address).toBe('Via Torino, 30-32');
+    });
     it('usa il centro per aree e relazioni', () => {
         const el: OverpassElement = { type: 'way', id: 2, center: { lat: 41.9, lon: 12.5 }, tags: { name: 'Multisala' } };
         expect(elementToCinema(el)).toMatchObject({ id: 'way/2', lat: 41.9, lng: 12.5, screens: null });
