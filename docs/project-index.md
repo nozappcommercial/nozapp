@@ -2,7 +2,7 @@
 titolo: "Project Index — nozapp"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 02-12-2026
 agente: scanner
 versione: 2
 ---
@@ -59,6 +59,17 @@ versione: 2
 - `src/app/actions/editorial.ts`, `editorial_edges.ts`, `cinema.ts` — Server Actions
 
 **Documentazione:** [[areas/feature-redazione/feature-redazione]]
+
+### Feature - Cinema
+> Pagina "Film al cinema": film in sala in Italia (TMDB) e cinema più vicino (sale OpenStreetMap), con la posizione calcolata solo nel browser.
+
+**File:**
+- `src/app/cinema/` — Pagina `/cinema`
+- `src/components/cinema/` — Ricerca della sala e griglia dei film in sala
+- `src/lib/cinema/` — Distanze, città, import OSM, cache elenco sale, TMDB, collegamento al catalogo
+- `src/app/api/cinema/directory/`, `src/app/api/admin/sync-cinemas/` — Elenco pubblico delle sale e import
+
+**Documentazione:** [[areas/feature-cinema/feature-cinema]]
 
 ### Feature - Amministrazione
 > Strumenti di gestione di sistema e monitoring dell'applicazione.

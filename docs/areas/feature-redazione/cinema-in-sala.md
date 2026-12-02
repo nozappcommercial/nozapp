@@ -2,7 +2,7 @@
 titolo: "Cinema in Sala"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 02-12-2026
 agente: relatore
 macroarea: feature-redazione
 ---
@@ -33,6 +33,8 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 
 **Descrizione:** i contenuti vengono triplicati e lo scroll avanza di 0,5 px per frame con `requestAnimationFrame`; superato un terzo della larghezza torna indietro di un terzo, creando un loop infinito. Lo scroll si ferma al passaggio del mouse.
 
+**Link a `/cinema`:** l'intestazione del carosello ha il link "Trova un cinema vicino ⇢" verso la pagina [[areas/feature-cinema/film-al-cinema]], dove gli stessi film compaiono come "Scelti dalla redazione".
+
 **Props:** `movies: { id: number; title; director; year; themes: string[]; poster?: string }[]` (in `/sphere/page.tsx` vengono passati al massimo 3 temi per film).
 
 ## Punti di attenzione
@@ -40,6 +42,7 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 - **Animazione continua**: il loop `requestAnimationFrame` gira anche fuori viewport e non rispetta `prefers-reduced-motion`.
 
 ## Vedi anche
+- [[areas/feature-cinema/feature-cinema]] — pagina "Film al cinema" (sale vicine e film in sala in Italia)
 - [[feature-redazione]] — torna alla panoramica dell'area
 - [[visualizzazione-articoli]] — l'altra sezione della home (`EditorialSection`)
 - [[areas/amministrazione/pannello-controllo-admin]] — gestione dal pannello

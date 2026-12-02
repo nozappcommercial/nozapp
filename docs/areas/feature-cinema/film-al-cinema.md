@@ -1,0 +1,115 @@
+---
+titolo: "Film al cinema"
+tipo: section
+data-creazione: 02-12-2026
+data-aggiornamento: 02-12-2026
+agente: relatore
+macroarea: feature-cinema
+---
+
+# Film al cinema
+
+## Panoramica
+`/cinema` risponde a due domande:
+- "cosa c'è in sala in Italia?", con TMDB;
+- "qual è il cinema più vicino?", con le sale di OpenStreetMap salvate in Supabase.
+
+La pagina è riservata agli utenti autenticati, come la sfera. La nav ad ancore della home è nascosta: la pagina ha il suo link "Torna alla Sfera".
+
+## Flusso
+
+1. L'utente preme **"Usa la mia posizione"**. La posizione non viene mai chiesta al caricamento della pagina.
+2. Il browser chiede il permesso (`navigator.geolocation.getCurrentPosition`, bassa precisione, timeout 12 s).
+3. Le coordinate vengono arrotondate a 2 decimali (~1 km) e tenute solo nello stato React.
+4. In parallelo il client scarica `GET /api/cinema/directory`, che è senza parametri e contiene tutte le sale attive.
+5. `findNearby` calcola le distanze nel browser.
+   - Raggio di default: 15 km; si può scegliere tra 5, 15, 30 e 50 km.
+   - Se il raggio scelto è vuoto, la ricerca si allarga a 15, 30 e 50 km e lo dice.
+6. `recommendCinema` sceglie la sala consigliata: la più vicina, ma se una sala con sito web è al massimo 2 km più lontana si preferisce quella, perché lì si leggono gli orari. Le altre sale (fino a 12) sono selezionabili.
+7. Scheda della sala:
+   - pulsanti "Orari sul sito del cinema" (o "Cerca gli orari") e "Indicazioni" (link a Google Maps costruito con nome e indirizzo della sala, mai con la posizione dell'utente);
+   - un riquadro dice che gli orari non sono ancora integrati.
+
+### Ripieghi
+| Situazione | Cosa vede l'utente |
+|---|---|
+| Permesso negato | Messaggio + "Scegli una città" (elenco statico in `cities.ts`, nessun geocoder) |
+| Geolocalizzazione assente, errore o timeout | Stesso messaggio, con il testo "non riesco a determinare la posizione" |
+| Nessuna sala entro 50 km | "Nessuna sala entro 50 km" + lista nazionale sotto |
+| Elenco sale non disponibile (tabella vuota, Supabase giù) | Messaggio + lista nazionale |
+| TMDB non configurato o in errore | Riquadro "programmazione nazionale non disponibile"; "Scelti dalla redazione" resta |
+
+La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_movies`) sono sempre visibili, con o senza posizione.
+
+## Privacy
+- Il server non riceve mai le coordinate: nessuna richiesta porta lat/lng, né in URL né nel body.
+- Fuori dal browser escono solo:
+  - la richiesta dell'elenco completo delle sale;
+  - i link che l'utente clicca: sito del cinema, Google Maps con nome e indirizzo della sala, ricerca orari.
+- Nessuna persistenza: niente `localStorage`, `sessionStorage` o cookie per la posizione.
+- La bozza in `/privacy` elenca la posizione approssimativa e le fonti dati (TMDB, OSM).
+
+## Dati e cache
+
+### Sale: tabella `cinemas`
+- Definita in `supabase/migrations/20261202000000_cinemas.sql`.
+- Colonne:
+  - `id`: id OSM, es. `node/123`;
+  - `name`, `lat`, `lng`, `address`, `city`, `province`, `postcode`, `website`, `screens`;
+  - `source`, `provider_ids` (jsonb, per la Fase 2), `active`, `last_seen_at`.
+- RLS: lettura pubblica delle sole sale `active`; scrive solo il service role.
+- Import: `GET /api/admin/sync-cinemas` con `Authorization: Bearer CRON_SECRET`.
+  - `?dryRun=1` restituisce solo i conteggi.
+  - Prova in ordine le istanze Overpass comunitarie `ovp.dresel.systems` e `overpass.private.coffee`, oppure `OVERPASS_URL`.
+  - Scarta le sale senza nome o dismesse e rimuove i doppioni (stesso nome entro 150 m).
+  - Fa l'upsert e poi disattiva le sale non più presenti.
+  - Sotto le 200 sale si ferma senza modificare nulla, perché la risposta è sospetta.
+  - A fine import invalida la cache dell'elenco (`revalidateTag('cinema-directory', 'max')`).
+- Ordine di grandezza (prova del 02-12-2026): 1.465 elementi OSM → **1.360 sale**, di cui 483 con sito web. Solo ~37% ha `addr:city`, per questo il ripiego usa le coordinate delle città e non il campo città.
+- **Non usare** `overpass-api.de`: la sua policy vieta l'uso da siti e app.
+- Frequenza consigliata: una volta al mese.
+
+### Elenco pubblico: `GET /api/cinema/directory`
+- `unstable_cache` per 24 h (tag `cinema-directory`).
+- `Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800`.
+- ~250 KB di JSON non compresso (~1.400 sale).
+- In caso di errore risponde `available: false` con `no-store`, così l'errore non resta in cache.
+
+### Film in sala: `src/lib/cinema/now-playing.ts`
+- TMDB `/movie/now_playing?region=IT&language=it-IT`, 2 pagine (~40 film).
+- `unstable_cache` per 6 h: circa 2 chiamate TMDB ogni 6 ore, a prescindere dal traffico. Gli errori non vengono messi in cache.
+- Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`).
+- Richiede `TMDB_API_KEY`, chiave v3 o token v4 `eyJ…`. Senza chiave la sezione mostra il ripiego.
+
+## Termini d'uso delle fonti
+- **OpenStreetMap (ODbL)**: in fondo alla pagina "Elenco delle sale © OpenStreetMap", con link a /copyright.
+- **TMDB**:
+  - attribuzione e frase obbligatoria (`TMDB_NOTICE`) in fondo alla pagina;
+  - **la licenza gratuita è solo non commerciale**: se NoZapp genera ricavi serve un accordo scritto con TMDB.
+- **Scraping di MYmovies/ComingSoon/circuiti escluso**:
+  - MYmovies lo vieta in modo esplicito (riserva TDM, art. 70-quater L. 633/1941);
+  - per gli altri vale il diritto sui generis sulle banche dati (art. 102-bis).
+
+## Messa in produzione
+1. Applicare la migrazione `20261202000000_cinemas.sql` su Supabase.
+2. Impostare `TMDB_API_KEY` su Vercel. `CRON_SECRET` esiste già.
+3. Lanciare una volta l'import:
+   `curl -H "Authorization: Bearer $CRON_SECRET" https://<dominio>/api/admin/sync-cinemas`
+   (prima, se si vuole, con `?dryRun=1`).
+4. Facoltativo: uno schedule mensile su quella rotta.
+
+## Fase 2: orari (non implementata)
+- Interfaccia `ShowtimesProvider` e una rotta `GET /api/cinema/[cinemaId]/showtimes?date=YYYY-MM-DD`: solo l'id della sala, mai le coordinate. Cache di 30–60 minuti per sala e giorno.
+- Candidato principale: **International Showtimes**. Ha una prova gratuita di 7 giorni per verificare la copertura italiana con `GET /v5/countries`; poi Basic 149 €/mese e Business 299 €/mese per mercato. Il caching è permesso.
+- Alternativa: **MovieGlu**, su preventivo. `cinemasNearby` richiede la posizione e non è cacheabile: usare la nostra `cinemas` e solo `cinemaShowTimes` per id.
+- Le sale del fornitore si collegano a quelle OSM in `cinemas.provider_ids`, per distanza (< 150 m) e somiglianza del nome.
+
+## Punti di attenzione
+- La lista TMDB indica le uscite recenti in Italia, non la programmazione effettiva delle sale vicine.
+- I dati OSM possono essere incompleti: sale mancanti o siti web vecchi.
+- `unstable_cache` è deprecato in Next 16 a favore di `use cache` (Cache Components, non attivo nel progetto): migrare insieme al resto del progetto.
+
+## Vedi anche
+- [[feature-cinema]] — panoramica dell'area
+- [[areas/feature-redazione/cinema-in-sala]] — selezione manuale della redazione
+- [[areas/infrastruttura/api-routes]] — le altre rotte API

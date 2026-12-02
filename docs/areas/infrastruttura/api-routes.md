@@ -2,7 +2,7 @@
 titolo: "API Routes"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 02-12-2026
 agente: relatore
 macroarea: infrastruttura
 ---
@@ -66,3 +66,13 @@ Ogni operazione è avvolta da `fetchWithRetry` (3 tentativi, 1,5 s) per gli erro
 - [[infrastruttura]] — torna alla panoramica dell'area
 - [[areas/feature-onboarding/configurazione-profilo-iniziale]] — chi chiama `/complete`
 - [[areas/architettura-core/configurazioni-globali]] — `CRON_SECRET`, `RAPIDAPI_KEY`
+
+<!-- Aggiunto il 02-12-2026 -->
+## Rotte di "Film al cinema"
+- **`GET /api/cinema/directory`** (`src/app/api/cinema/directory/route.ts`): elenco pubblico delle sale attive, senza parametri. Il browser calcola da sé le distanze, quindi la posizione dell'utente non arriva al server. Cache di 24 h, lato server e CDN.
+- **`GET /api/admin/sync-cinemas`** (`src/app/api/admin/sync-cinemas/route.ts`): import delle sale italiane da OpenStreetMap nella tabella `cinemas`.
+  - Richiede `Authorization: Bearer CRON_SECRET`.
+  - `?dryRun=1` restituisce solo i conteggi.
+
+Dettagli in [[areas/feature-cinema/film-al-cinema]].
+
