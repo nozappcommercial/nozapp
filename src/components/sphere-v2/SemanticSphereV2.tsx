@@ -186,7 +186,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         );
     }, [files, edges]);
 
-    useEffect(() => { engineRef.current?.setInteractions(interactions); }, [interactions]);
+    useEffect(() => {
+        engineRef.current?.setInteractions(interactions);
+        // La spunta dei film visti cambia la larghezza delle etichette
+        engineRef.current?.invalidateLabelSizes();
+    }, [interactions]);
 
     // Percorso → motore. Una tappa nuova "accende" il suo tratto e lo si annuncia
     const prevSteps = useRef<number | null>(null);
@@ -322,7 +326,12 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         ref={el => { labelRefs.current[i] = el; }}
                         className={`sv2-label sv2-label-s${f.shell}`}
                     >
-                        {f.title}
+                        <span className="sv2-label-title">
+                            {(interactions[f.id] === 'seen' || interactions[f.id] === 'liked') && (
+                                <span className="sv2-label-check" aria-hidden="true">✓</span>
+                            )}
+                            {f.title}
+                        </span>
                     </div>
                 ))}
             </div>

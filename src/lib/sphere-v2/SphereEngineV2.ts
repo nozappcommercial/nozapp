@@ -277,6 +277,7 @@ export class SphereEngineV2 {
             uEmber: { value: EMBER },
             uTime: { value: 0 },
             uPulse: { value: this.reducedMotion ? 0 : 1 },
+            uViewH: { value: 800 },
         };
         this.nodeMaterial = new THREE.ShaderMaterial({
             uniforms: this.uniforms,
@@ -419,7 +420,9 @@ export class SphereEngineV2 {
         if (this.texJourney) {
             const d = this.texJourney.data;
             for (let i = 0; i < this.n; i++) {
-                d[i * 4] = journey && (journey.stepOf.has(i) || journey.origins.includes(i)) ? 1 : 0;
+                // 1 = film visto (anche un pilastro segnato come visto), 0.5 = pilastro di partenza
+                const it = this.nodes[i]?.interaction;
+                d[i * 4] = it === 'seen' || it === 'liked' || journey?.stepOf.has(i) ? 1 : journey?.origins.includes(i) ? 0.5 : 0;
                 d[i * 4 + 1] = journey && journey.current === i ? 1 : 0;
                 d[i * 4 + 2] = this.journeyNext.has(i) ? 1 : 0;
                 d[i * 4 + 3] = 0;
@@ -538,6 +541,12 @@ export class SphereEngineV2 {
     }
 
     getShell() { return this.activeShell; }
+
+    /** Da chiamare quando cambia il testo delle etichette (es. spunta dei film visti) */
+    invalidateLabelSizes() {
+        this.labels.invalidateSizes();
+        this.dirty = true;
+    }
 
     /** Posizione a schermo (px nel contenitore) e visibilità di un nodo, per la navigazione da tastiera */
     getScreenInfo(i: number) {
@@ -913,6 +922,7 @@ export class SphereEngineV2 {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.pathMaterial?.resolution.set(w, h);
+        if (this.uniforms) this.uniforms.uViewH.value = h;
         this.nextMaterial?.resolution.set(w, h);
         this.labels.invalidateSizes();
         if (this.n) gsap.set(this.cam, { dist: this.shellDistance(this.activeShell) });

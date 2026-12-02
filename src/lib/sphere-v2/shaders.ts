@@ -7,7 +7,7 @@
  *   tStyle     rgb = colore,                w = raggio del nucleo
  *   tStateFrom x = enfasi, y = visibilità, z = scala, w = ritardo della transizione di stato
  *   tStateTo   x = enfasi, y = visibilità, z = scala
- *   tJourney   x = già percorso (pilastro o film visto), y = "Sei qui", z = prossima tappa
+ *   tJourney   x = 1 film visto (o piaciuto), 0.5 pilastro di partenza non segnato; y = "Sei qui"; z = prossima tappa
  * Le transizioni sono guidate da due soli uniform (uMoveT, uStateT) animati da GSAP:
  * nessuna animazione per nodo gestita in JavaScript. Le formule sono replicate in
  * SphereEngineV2.ts (posAt / stateAt) per il picking e le etichette: tenerle allineate.
@@ -87,12 +87,15 @@ uniform float uSelected;
 uniform float uFocus;
 uniform vec3 uPaper;
 uniform sampler2D tJourney;
+uniform float uViewH;
 attribute float aNode;
 varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
 varying vec3 vJourney;
+varying float vCorePx;
+varying vec3 vNodeColor;
 
 const float QUAD = 2.6; // il quad copre nucleo + alone (raggio del nucleo = 1 in vUv)
 
@@ -125,9 +128,12 @@ void main() {
     if (isSel) size *= 1.12;
     vec4 journey = texelFetch(tJourney, c, 0);
     vJourney = journey.xyz;
+    vNodeColor = style.rgb; // colore pieno del guscio (per la spunta dei film visti)
     if (journey.y > 0.5) size *= 1.12; // "Sei qui" un po' più grande
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    // Raggio del nucleo in px: la spunta dei film visti resta leggibile anche sui nodi piccoli
+    vCorePx = size * projectionMatrix[1][1] * uViewH * 0.5 / max(-mv.z, 0.05);
     mv.xy += position.xy * size * QUAD;
     gl_Position = projectionMatrix * mv;
 
@@ -146,14 +152,23 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
 varying vec3 vJourney;
+varying float vCorePx;
+varying vec3 vNodeColor;
 uniform vec3 uInk;
 uniform vec3 uGold;
 uniform vec3 uEmber;
 uniform float uTime;
 uniform float uPulse;
+uniform vec3 uPaper;
 
 float ringAt(float d, float r, float w, float aa) {
     return 1.0 - smoothstep(w - aa, w + aa, abs(d - r));
+}
+
+float sdSegment(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h);
 }
 
 void main() {
@@ -163,9 +178,23 @@ void main() {
     float glow = exp(-d * d * 0.85) * 0.22;
     float ring = vRing * ringAt(d, 1.5, 0.045, aa);
 
-    // Percorso: tappa compiuta (anello sottile), prossima tappa (anello tratteggiato che
-    // gira), "Sei qui" (anello che pulsa con alone dorato)
-    float visited = vJourney.x * ringAt(d, 1.25, 0.04, aa);
+    // Percorso: film visto (anello dorato come i tratti del percorso + spunta), pilastro di
+    // partenza (anello sottile), prossima tappa (anello tratteggiato che gira), "Sei qui"
+    // (anello che pulsa con alone dorato)
+    float seen = step(0.75, vJourney.x);
+    float origin = step(0.25, vJourney.x) * (1.0 - seen);
+    float visited = seen * ringAt(d, 1.3, 0.09, aa);
+    float originRing = origin * ringAt(d, 1.25, 0.04, aa);
+    // Spunta in basso a destra: almeno ~7px di raggio anche sui nodi piccoli
+    float br = clamp(7.0 / max(vCorePx, 1.0), 0.42, 0.95);
+    vec2 bc = vec2(0.9, -0.9);
+    float bd = length(vUv - bc);
+    float badge = seen * (1.0 - smoothstep(br - aa, br + aa, bd));
+    float outline = seen * ringAt(bd, br + 0.05, 0.06, aa) * (1.0 - badge);
+    vec2 q = (vUv - bc) / br;
+    float cm = min(sdSegment(q, vec2(-0.45, 0.02), vec2(-0.1, -0.34)), sdSegment(q, vec2(-0.1, -0.34), vec2(0.5, 0.34)));
+    float caa = aa / br;
+    float check = badge * (1.0 - smoothstep(0.13 - caa, 0.13 + caa, cm));
     float ang = atan(vUv.y, vUv.x);
     float dash = step(0.45, fract(ang / 6.2831853 * 10.0 + uTime * 0.12 * uPulse));
     float nextRing = vJourney.z * dash * ringAt(d, 1.62, 0.055, aa);
@@ -174,11 +203,16 @@ void main() {
     float halo = vJourney.y * exp(-(d - 1.0) * (d - 1.0) * 1.6) * 0.35;
 
     float a = max(max(core, glow), max(ring, max(max(visited, nextRing), max(here, halo))));
+    a = max(a, max(originRing, max(badge, outline)));
     vec3 col = mix(vColor, uGold, halo * (1.0 - core));
     col = mix(col, uInk, ring * (1.0 - core) * 0.85);
-    col = mix(col, uInk, visited * (1.0 - core) * 0.8);
+    col = mix(col, uGold, visited * (1.0 - core));
+    col = mix(col, uInk, originRing * (1.0 - core) * 0.8);
     col = mix(col, uGold, nextRing * (1.0 - core));
     col = mix(col, uEmber, here * (1.0 - core));
+    col = mix(col, uPaper, outline);
+    col = mix(col, vNodeColor, badge); // spunta del colore del nodo
+    col = mix(col, vec3(1.0), check);
     float alpha = a * vAlpha;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(col, alpha);

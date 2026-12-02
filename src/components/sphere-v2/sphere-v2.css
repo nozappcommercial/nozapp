@@ -94,6 +94,33 @@
     box-shadow: 0 4px 14px rgba(22, 10, 12, 0.14);
 }
 
+/* Film visto: spunta prima del titolo (come quella sul nodo) */
+.sv2-label-title {
+    display: inline; /* l'etichetta resta una riga con i puntini se il titolo è lungo */
+}
+
+.sv2-label-check {
+    margin-right: 5px;
+    vertical-align: -2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* La spunta ha il colore del guscio del film, come sul nodo */
+.sv2-label-s0 .sv2-label-check { background: var(--ember); }
+.sv2-label-s1 .sv2-label-check { background: var(--gold); }
+.sv2-label-s2 .sv2-label-check { background: var(--cold); }
+
 /* Percorso: "Sei qui" e "Prossima tappa" sopra il titolo */
 .sv2-label.is-here,
 .sv2-label.is-next {

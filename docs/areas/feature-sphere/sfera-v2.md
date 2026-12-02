@@ -56,6 +56,7 @@ La sfera è una mappa con un itinerario:
 - **Prossime tappe:** fino a 3 film collegati a "Sei qui", non visti né ignorati, per forza del collegamento e preferendo chi va verso l'esterno; tratteggio che scorre da "Sei qui", anello tratteggiato, etichetta "Prossima tappa". In un vicolo cieco si riparte dalle tappe precedenti.
 - Segnando "Visto" il film diventa la nuova tappa: il tratto si accende dal film di partenza verso il nuovo (1,4 s), compare l'avviso "Tappa n" con le prossime tappe (annunciato anche allo screen reader), "Sei qui" si sposta.
 - Tappe, "Sei qui" e prossime tappe sono visibili in ogni guscio. All'avvio la sfera si apre sul guscio che le contiene e si gira verso "Sei qui"; con un percorso non c'è rotazione automatica.
+- **Film visti:** anello dorato (come i tratti del percorso) e spunta in basso a destra del colore del guscio del film, almeno ~7px di raggio anche sui nodi piccoli; la stessa spunta colorata compare nell'etichetta. I pilastri non ancora segnati hanno un anello sottile color inchiostro.
 - Nella scheda: badge "Sei qui" / "Tappa n" / "Prossima tappa"; nei collegamenti le prossime tappe vengono prima e le tappe compiute mostrano "✓ tappa n".
 
 **Rotazione attorno al film selezionato:** con un film aperto, trascinando la sfera il centro di rotazione è il film (resta fermo, la sfera gli gira attorno: `applyRotation` compensa con la posizione del gruppo). Chiudendo la scheda o scegliendo un altro film la sfera torna al centro.
