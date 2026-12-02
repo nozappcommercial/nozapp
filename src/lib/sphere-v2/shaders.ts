@@ -71,6 +71,26 @@ vec3 nodeState(float i) {
     return mix(sf.xyz, st.xyz, localT(uStateT, sf.w));
 }
 
+uniform vec3 uShellR;   // raggi dei tre gusci
+uniform vec3 uShellVis; // quanto è visibile ogni guscio (0–1)
+
+/* Quanti gusci (superfici di vetro) si attraversano guardando il punto dalla camera:
+   un nodo dietro la superficie di un guscio si vede "attraverso" e diventa più velato */
+float layersAhead(vec3 localPos) {
+    vec3 c = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vec3 p = (modelViewMatrix * vec4(localPos, 1.0)).xyz;
+    float pp = dot(p, p), pc = dot(p, c), cc = dot(c, c);
+    float layers = 0.0;
+    for (int s = 0; s < 3; s++) {
+        float R = uShellR[s];
+        float disc = pc * pc - pp * (cc - R * R);
+        if (disc <= 0.0) continue;
+        float t1 = (pc - sqrt(disc)) / pp;
+        if (t1 > 0.0 && t1 < 0.985) layers += uShellVis[s];
+    }
+    return layers;
+}
+
 /* Quanto il punto è rivolto verso la camera: 1 davanti, -1 sul retro */
 float facingOf(vec3 localPos) {
     vec4 mv = modelViewMatrix * vec4(localPos, 1.0);
@@ -121,9 +141,15 @@ void main() {
 
     vec3 pos = nodePos(aNode);
     float facing = facingOf(pos);
-    // Film aperto e collegati restano nitidi anche ruotando la sfera attorno al film
-    // (il centro della sfera si sposta e il film risulterebbe "sul retro")
-    if (uSelected > -0.5 && st.x > 0.6) facing = max(facing, 0.8);
+    // Profondità: velatura per ogni guscio attraversato. Il film aperto resta sempre pieno
+    // (anche ruotandogli attorno); i suoi collegati mostrano la profondità ma restano leggibili
+    bool focusNode = uSelected > -0.5 && st.x > 0.6;
+    float layers = layersAhead(pos);
+    // "Sei qui" deve sempre farsi trovare: velatura ridotta anche dentro i gusci
+    if (texelFetch(tJourney, nodeCoord(aNode), 0).y > 0.5) layers *= 0.35;
+    if (isSel) { facing = max(facing, 0.8); layers = 0.0; }
+    else if (focusNode) { facing = max(facing, -0.3); layers *= 0.5; }
+    float haze = pow(0.68, layers);
     float depth = facing * 0.5 + 0.5;
 
     float size = style.w * scale * mix(0.7, 1.08, depth);
@@ -143,7 +169,9 @@ void main() {
     vUv = position.xy * QUAD;
     // Profondità: i nodi sul retro sfumano verso il colore della carta e diventano trasparenti
     vColor = mix(uPaper, style.rgb, mix(0.3, 1.0, depth) * mix(0.35, 1.0, emph));
-    vAlpha = vis * mix(0.14, 1.0, smoothstep(-0.65, 0.65, facing)) * mix(0.22, 1.0, emph);
+    vColor = mix(vColor, uPaper, (1.0 - haze) * 0.55);
+    vAlpha = vis * mix(0.14, 1.0, smoothstep(-0.65, 0.65, facing)) * mix(0.22, 1.0, emph) * mix(1.0, haze, 0.8);
+    if (focusNode) vAlpha = max(vAlpha, 0.5 * vis);
     vRing = isSel ? 1.0 : (isFocus ? 0.85 : (isHover ? 0.6 * uHoverT : 0.0));
     if (isSel || isFocus) vAlpha = max(vAlpha, vis);
 }
@@ -250,7 +278,9 @@ void main() {
     vec3 p = slerpDir(da, db, t) * mix(ra, rb, t) * (1.0 + sin(3.14159265 * t) * bulge);
 
     float facing = facingOf(p);
-    if (uSelected > -0.5 && min(sa.x, sb.x) > 0.6) facing = max(facing, 0.6);
+    float layersE = layersAhead(p);
+    if (uSelected > -0.5 && min(sa.x, sb.x) > 0.6) { facing = max(facing, 0.1); layersE *= 0.5; }
+    float hazeE = pow(0.7, layersE);
     int type = int(aMeta.x + 0.5);
     float mask = type == 0 ? uTypeMask.x : (type == 1 ? uTypeMask.y : uTypeMask.z);
     float base = type == 0 ? 0.34 : (type == 1 ? 0.28 : 0.2);
@@ -266,9 +296,10 @@ void main() {
     if (touchesHover) alpha = mix(alpha, max(alpha, 0.7), uHoverT);
     else alpha *= mix(1.0, 0.45, uHoverT);
 
-    alpha *= vis * mix(0.08, 1.0, smoothstep(-0.7, 0.55, facing));
+    alpha *= vis * mix(0.08, 1.0, smoothstep(-0.7, 0.55, facing)) * mix(1.0, hazeE, 0.8);
     vAlpha = alpha;
     vColor = mix(uPaper, uTypeColor[type], mix(0.45, 1.0, facing * 0.5 + 0.5));
+    vColor = mix(vColor, uPaper, (1.0 - hazeE) * 0.5);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
@@ -280,5 +311,42 @@ varying float vAlpha;
 void main() {
     if (vAlpha < 0.004) discard;
     gl_FragColor = vec4(vColor, vAlpha);
+}
+`;
+
+/* Guscio come sfera di vetro: un quad rivolto alla camera nel centro della sfera; per ogni
+   pixel si calcola la distanza del raggio dal centro → bordo netto, alone interno, velo leggero */
+export const SHELL_VERTEX = /* glsl */ `
+uniform float uR;
+varying vec3 vView;
+varying vec3 vCenter;
+void main() {
+    vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 v = c;
+    v.xy += position.xy * uR * 1.5;
+    vView = v.xyz;
+    vCenter = c.xyz;
+    gl_Position = projectionMatrix * v;
+}
+`;
+
+export const SHELL_FRAGMENT = /* glsl */ `
+uniform float uR;
+uniform vec3 uColor;
+uniform float uAlpha;
+varying vec3 vView;
+varying vec3 vCenter;
+void main() {
+    vec3 dir = normalize(vView);
+    float b = dot(dir, vCenter);
+    float d2 = dot(vCenter, vCenter) - b * b;
+    float x = sqrt(max(d2, 0.0)) / uR; // 0 al centro, 1 sul bordo della sfera
+    float aa = max(fwidth(x) * 1.5, 1e-4);
+    float inside = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, x);
+    float rim = smoothstep(0.78, 1.0, x) * inside;
+    float edge = 1.0 - smoothstep(0.0, aa * 2.0, abs(x - 1.0));
+    float a = (inside * 0.022 + rim * 0.07 + edge * 0.3) * uAlpha;
+    if (a < 0.002) discard;
+    gl_FragColor = vec4(uColor, a);
 }
 `;

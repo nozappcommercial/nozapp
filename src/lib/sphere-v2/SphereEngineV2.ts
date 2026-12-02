@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { computeSphereLayout, focusLayout, hash01, separateDirections, SHELL_RADII } from './layout';
 import { computeRelevance, LABEL_RELEVANCE_THRESHOLD, nodeSize, restingLabelBudget } from './relevance';
-import { DELAY_MAX, EDGE_FRAGMENT, EDGE_VERTEX, NODE_FRAGMENT, NODE_VERTEX, TEX_W } from './shaders';
+import { DELAY_MAX, EDGE_FRAGMENT, EDGE_VERTEX, NODE_FRAGMENT, NODE_VERTEX, SHELL_FRAGMENT, SHELL_VERTEX, TEX_W } from './shaders';
 import { LabelLayer, type LabelFrame } from './labels';
 import type { Journey } from './journey';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -218,6 +218,13 @@ export class SphereEngineV2 {
     private nextMaterial: LineMaterial;
     private arcTmp = [0, 0, 0];
 
+    // Gusci come sfere di vetro concentriche (bordo nel colore del guscio)
+    private shellMeshes: THREE.Mesh[] = [];
+    private shellAlpha: { value: number }[] = [];
+    private shellTween: gsap.core.Tween | null = null;
+    /** Effetti di profondità (gusci di vetro e foschia per strati): disattivabili dall'utente */
+    private depthOn = true;
+
     // Movimento della sfera e camera
     private angularVel = new THREE.Vector3();
     private autoFactor = 0;
@@ -280,6 +287,8 @@ export class SphereEngineV2 {
             uTime: { value: 0 },
             uPulse: { value: this.reducedMotion ? 0 : 1 },
             uViewH: { value: 800 },
+            uShellR: { value: new THREE.Vector3(SHELL_RADII[0], SHELL_RADII[1], SHELL_RADII[2]) },
+            uShellVis: { value: new THREE.Vector3(1, 0, 0) },
         };
         this.nodeMaterial = new THREE.ShaderMaterial({
             uniforms: this.uniforms,
@@ -313,6 +322,24 @@ export class SphereEngineV2 {
         this.nextMesh.renderOrder = 1.6;
         this.nextMesh.visible = false;
         this.group.add(this.nextMesh);
+
+        SHELL_RADII.forEach((r, s) => {
+            const alpha = { value: s === 0 ? 1 : 0 };
+            const mat = new THREE.ShaderMaterial({
+                uniforms: { uR: { value: r }, uColor: { value: new THREE.Color(...SHELL_RGB[s]) }, uAlpha: alpha },
+                vertexShader: SHELL_VERTEX,
+                fragmentShader: SHELL_FRAGMENT,
+                transparent: true,
+                depthTest: false,
+                depthWrite: false,
+            });
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+            mesh.frustumCulled = false;
+            mesh.renderOrder = 0.5 - s * 0.01; // il guscio esterno sotto quelli interni
+            this.group.add(mesh);
+            this.shellMeshes.push(mesh);
+            this.shellAlpha.push(alpha);
+        });
 
         this.canvas.style.touchAction = 'none';
         this.canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -396,6 +423,7 @@ export class SphereEngineV2 {
         this.startState(first ? 1.5 : 0.8, cascade, true);
         this.uniforms.uSelected.value = this.selected ?? -1;
         this.cam.dist = this.shellDistance(this.activeShell);
+        this.updateShellLayers(first ? 1.2 : 0.5);
         this.dirty = true;
     }
 
@@ -463,6 +491,7 @@ export class SphereEngineV2 {
             return clamp((1 - (this.frame.facing[i] * 0.5 + 0.5)) * 0.3 + hash01(this.nodes[i].id, 3) * 0.15, 0, DELAY_MAX);
         });
         this.tweenCamera({ dist: this.shellDistance(s) }, 1.0);
+        this.updateShellLayers(1.0);
         this.restingOrder = this.computeRestingOrder();
     }
 
@@ -482,10 +511,11 @@ export class SphereEngineV2 {
             return clamp((1 - d) * 0.25, 0, DELAY_MAX * 0.6);
         });
         this.startState(0.6);
+        this.updateShellLayers(0.6);
         if (i !== null) {
             this.recenter(1.2);
             this.rotateToFront(i, 1.2);
-            this.tweenCamera({ focusMul: 0.92 }, 1.2);
+            this.tweenCamera({ focusMul: 0.97 }, 1.2);
         } else {
             this.recenter(1.0);
             this.tweenCamera({ focusMul: 1 }, 1.0);
@@ -544,6 +574,13 @@ export class SphereEngineV2 {
 
     getShell() { return this.activeShell; }
 
+    /** Attiva o disattiva gusci di vetro e foschia per strati */
+    setDepthEffects(on: boolean) {
+        if (on === this.depthOn) return;
+        this.depthOn = on;
+        this.updateShellLayers(0.4);
+    }
+
     /** Da chiamare quando cambia il testo delle etichette (es. spunta dei film visti) */
     invalidateLabelSizes() {
         this.labels.invalidateSizes();
@@ -590,6 +627,8 @@ export class SphereEngineV2 {
         this.canvas.removeEventListener('wheel', this.onWheel);
         document.body.classList.remove('dragging');
         this.disposeGpuData();
+        this.shellTween?.kill();
+        this.shellMeshes.forEach(m => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
         this.pathGeometry.dispose();
         this.pathMaterial.dispose();
         this.nextGeometry.dispose();
@@ -739,10 +778,10 @@ export class SphereEngineV2 {
         const angRadius = new Float32Array(this.n);
         for (let i = 0; i < this.n; i++) {
             let r: number = SHELL_RADII[this.nodes[i].shell] ?? SHELL_RADII[2];
-            // Con un film aperto i collegati vanno alla sua stessa distanza dal centro: stanno
-            // tutti su una sfera, così la separazione minima vale anche per loro (niente
-            // nodi che si coprono perché a profondità diverse)
-            if (sel !== null && this.selectedNeighbors.has(i)) r = rSel;
+            // Con un film aperto i collegati si avvicinano nella direzione ma restano sul proprio
+            // guscio (appena un po' verso quello del film): la concentricità resta leggibile,
+            // i Scoperta stanno "sopra" gli Affinità che stanno sopra i Pilastri
+            if (sel !== null && this.selectedNeighbors.has(i)) r = r + (rSel - r) * 0.15;
             radii[i] = r;
             // Ingombro del nodo visto dal centro: nucleo + anelli (visto, prossima tappa, selezione)
             angRadius[i] = ((this.sizes[i] || 0.03) * (i === sel ? 1.9 : 1.55)) / r;
@@ -928,7 +967,8 @@ export class SphereEngineV2 {
         const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
         const aspect = this.width / this.height;
         // Margine verticale per header e pannelli; in verticale (mobile) conta la larghezza
-        return Math.max((r * 1.32) / tanH, (r * 1.18) / (tanH * aspect));
+        // Margine generoso: la sfera intera (anche il bordo del guscio) resta nello schermo
+        return Math.max((r * 1.55) / tanH, (r * 1.32) / (tanH * aspect));
     }
 
     private resize() {
@@ -1102,6 +1142,35 @@ export class SphereEngineV2 {
         this.group.position.copy(world).sub(local.applyQuaternion(this.group.quaternion));
     }
 
+    /**
+     * Gusci visibili come sfere di vetro (fino a quello attivo) e foschia per strati.
+     * Con un film aperto i gusci si attenuano un po' per non disturbare il gruppo.
+     */
+    private updateShellLayers(duration: number) {
+        // Gusci mostrati: fino a quello attivo e, con un film aperto, fino al più esterno dei suoi collegati
+        let outer = this.activeShell;
+        if (this.selected !== null) {
+            outer = Math.max(outer, this.nodes[this.selected]?.shell ?? 0);
+            this.selectedNeighbors.forEach(j => { outer = Math.max(outer, this.nodes[j]?.shell ?? 0); });
+        }
+        const target = SHELL_RADII.map((_, s) => (this.depthOn && s <= outer ? (this.selected !== null ? 0.55 : 1) : 0));
+        const vis = this.uniforms.uShellVis.value as THREE.Vector3;
+        this.shellTween?.kill();
+        const proxy = { a0: this.shellAlpha[0].value, a1: this.shellAlpha[1].value, a2: this.shellAlpha[2].value };
+        const apply = () => {
+            this.shellAlpha[0].value = proxy.a0; this.shellAlpha[1].value = proxy.a1; this.shellAlpha[2].value = proxy.a2;
+            vis.set(proxy.a0, proxy.a1, proxy.a2);
+            this.dirty = true;
+        };
+        if (this.reducedMotion || duration <= 0) {
+            proxy.a0 = target[0]; proxy.a1 = target[1]; proxy.a2 = target[2];
+            apply();
+            return;
+        }
+        this.shellTween = gsap.to(proxy, { a0: target[0], a1: target[1], a2: target[2], duration, ease: 'power2.inOut', onUpdate: apply });
+        this.extendAnim(duration);
+    }
+
     /** Riporta il centro della sfera al centro della scena (dopo una rotazione attorno a un film) */
     private recenter(duration: number) {
         this.recenterTween?.kill();
@@ -1233,7 +1302,10 @@ export class SphereEngineV2 {
             let facing = clamp(v.z / r, -1, 1); // rispetto al centro della sfera
             // Film aperto e collegati: sempre nitidi e sopra gli altri (come nello shader)
             const focus = this.selected !== null && this.stateTarget[i * 3] > 0.6;
-            if (focus) facing = Math.max(facing, 0.8);
+            // Come nello shader: il film aperto è sempre "davanti"; i collegati mostrano la
+            // profondità ma restano cliccabili e con l'etichetta leggibile
+            if (i === this.selected) facing = Math.max(facing, 0.8);
+            else if (focus) facing = Math.max(facing, 0.35);
             this.frame.facing[i] = facing;
             v.add(this.group.position);
             this.worldZ[i] = v.z;

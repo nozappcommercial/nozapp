@@ -65,6 +65,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     const [focusIndex, setFocusIndex] = useState<number | null>(null);
     const [edgeTypes, setEdgeTypes] = useState<Set<string>>(() => new Set(ALL_EDGE_TYPES));
     const [query, setQuery] = useState('');
+    // Profondità (gusci di vetro e velature): preferenza ricordata su questo dispositivo
+    const [depth, setDepth] = useState(() => {
+        try { return localStorage.getItem('nozapp.sphere.depth') !== 'off'; } catch { return true; }
+    });
     const [sheetInset, setSheetInset] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const [interactionError, setInteractionError] = useState<string | null>(null);
@@ -213,6 +217,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     useEffect(() => { engineRef.current?.setKeyboardFocus(focusIndex); }, [focusIndex]);
     useEffect(() => { engineRef.current?.setQuery(matches); }, [matches]);
     useEffect(() => { engineRef.current?.setReducedMotion(reducedMotion); }, [reducedMotion]);
+    useEffect(() => {
+        engineRef.current?.setDepthEffects(depth);
+        try { localStorage.setItem('nozapp.sphere.depth', depth ? 'on' : 'off'); } catch { /* storage non disponibile */ }
+    }, [depth]);
 
     const edgeTypesInit = useRef(true);
     useEffect(() => {
@@ -401,6 +409,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     matchCount={matches ? matches.size : null}
                     reducedMotion={reducedMotion}
                     isMobile={isMobile}
+                    depth={depth}
+                    onToggleDepth={() => setDepth(d => !d)}
                 />
             )}
 

@@ -401,6 +401,20 @@
     opacity: 1;
 }
 
+/* Interruttore profondità: tre cerchi concentrici (pieni quando è attivo) */
+.sv2-depth-icon {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    box-shadow: inset 0 0 0 2px transparent, inset 0 0 0 3.5px currentColor;
+    opacity: 0.45;
+}
+
+.sv2-depth-chip.is-on .sv2-depth-icon {
+    opacity: 1;
+}
+
 .sv2-search {
     position: relative;
     display: flex;
@@ -839,6 +853,13 @@
     .sv2-chip {
         height: 30px;
         padding: 0 10px;
+    }
+
+    /* Tre tipi di collegamento + Profondità: vanno a capo invece di uscire dallo schermo */
+    .sv2-chips {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     .sv2-shells {

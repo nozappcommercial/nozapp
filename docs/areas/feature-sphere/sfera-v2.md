@@ -47,6 +47,13 @@ Il layout calcola una **direzione** per ogni film; il raggio dipende solo dal gu
 
 Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra proiezione, ordinamento, etichette e render, sincronizzazione GPU inclusa.
 
+### Profondità e concentricità
+- **Gusci come sfere di vetro** (`SHELL_VERTEX/FRAGMENT`): per ogni guscio mostrato un quad rivolto alla camera disegna bordo, alone interno e velo leggero nel colore del guscio (rosso, oro, blu). Si vedono fino al guscio attivo e, con un film aperto, fino al più esterno dei suoi collegati (più tenui).
+- **Foschia per strati** (`layersAhead` nello shader): per ogni nodo e arco si contano le superfici dei gusci attraversate dal raggio della camera; ogni strato vela il nodo (alpha ×0,68 e colore verso la carta). Il film aperto non viene mai velato, i collegati per metà, "Sei qui" poco.
+- Con un film aperto i collegati restano sul proprio guscio (appena spostati verso quello del film): i Scoperta stanno "sopra" gli Affinità, che stanno sopra i Pilastri.
+- **Interruttore "Profondità"** nei comandi della sfera: spento toglie gusci e foschia (`setDepthEffects`); preferenza in `localStorage` (`nozapp.sphere.depth`).
+- Inquadratura con margine ampio (raggio × 1,55 in verticale, × 1,32 in orizzontale) e zoom leggero (0,97) all'apertura di un film.
+
 ### Percorso dell'utente (roadmap)
 **Percorso:** `src/lib/sphere-v2/journey.ts` (`computeJourney`, con test)
 

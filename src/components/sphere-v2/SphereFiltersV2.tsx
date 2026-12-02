@@ -14,6 +14,9 @@ interface SphereFiltersV2Props {
     matchCount: number | null;
     reducedMotion: boolean;
     isMobile: boolean;
+    /** Effetti di profondità (gusci di vetro e foschia) */
+    depth: boolean;
+    onToggleDepth: () => void;
 }
 
 /**
@@ -32,7 +35,7 @@ interface SphereFiltersV2Props {
  */
 export default function SphereFiltersV2({
     activeShell, onShellChange, shellCounts, edgeTypes, onToggleType,
-    query, onQueryChange, matchCount, reducedMotion, isMobile,
+    query, onQueryChange, matchCount, reducedMotion, isMobile, depth, onToggleDepth,
 }: SphereFiltersV2Props) {
     const [open, setOpen] = useState(false);
     // Su mobile i comandi sono fissi sullo schermo: visibili solo con la sfera in vista
@@ -206,6 +209,16 @@ export default function SphereFiltersV2({
                                         </button>
                                     );
                                 })}
+                                <button
+                                    type="button"
+                                    className={`sv2-chip sv2-depth-chip ${depth ? 'is-on' : ''}`}
+                                    aria-pressed={depth}
+                                    title={depth ? 'Disattiva la profondità (gusci e velature)' : 'Attiva la profondità (gusci e velature)'}
+                                    onClick={onToggleDepth}
+                                >
+                                    <span className="sv2-depth-icon" aria-hidden="true" />
+                                    Profondità
+                                </button>
                             </div>
                             <div className={`sv2-search ${matchCount !== null ? 'has-count' : ''}`}>
                                 <label htmlFor="sv2-search-input" className="sv2-visually-hidden">Cerca nella sfera</label>
