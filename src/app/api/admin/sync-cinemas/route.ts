@@ -13,8 +13,13 @@ import {
 /**
  * SYNC DELLE SALE DA OPENSTREETMAP → tabella `cinemas`
  * ----------------------------------------------------
- * GET /api/admin/sync-cinemas            (Authorization: Bearer CRON_SECRET)
- * GET /api/admin/sync-cinemas?dryRun=1   solo conteggi, nessuna scrittura
+ * Tutte le chiamate richiedono `Authorization: Bearer CRON_SECRET`; `?dryRun=1` = solo conteggi.
+ *
+ * GET  /api/admin/sync-cinemas   il server scarica da Overpass e importa.
+ * POST /api/admin/sync-cinemas   il body è la risposta JSON di Overpass ({ "elements": [...] }),
+ *                                scaricata altrove: serve perché le istanze Overpass pubbliche
+ *                                possono rifiutare le richieste dai data center di Vercel
+ *                                (comandi in docs/areas/feature-cinema/film-al-cinema.md).
  *
  * Da lanciare a mano o con uno schedule mensile: le sale cambiano di rado e la
  * policy delle istanze Overpass pubbliche chiede richieste poco frequenti.
@@ -27,7 +32,8 @@ export const maxDuration = 300;
 const MIN_EXPECTED_CINEMAS = 200;
 const BATCH_SIZE = 500;
 
-export async function GET(req: Request) {
+/** null se autorizzato, altrimenti la risposta d'errore */
+function checkAuth(req: Request): NextResponse | null {
   const CRON_SECRET = config.CRON_SECRET;
   if (!CRON_SECRET) {
     console.error("❌ CRON_SECRET mancante: sync delle sale annullato.");
@@ -36,14 +42,19 @@ export async function GET(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
   }
+  return null;
+}
 
-  const dryRun = new URL(req.url).searchParams.get("dryRun") === "1";
+const isDryRun = (req: Request) => new URL(req.url).searchParams.get("dryRun") === "1";
+
+export async function GET(req: Request) {
+  const denied = checkAuth(req);
+  if (denied) return denied;
+
   const overpassUrls = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : [...DEFAULT_OVERPASS_URLS];
-  const runStartedAt = new Date().toISOString();
+  const failures: string[] = [];
 
-  // 1. Overpass: prima istanza che risponde
-  let elements: OverpassElement[] | null = null;
-  let overpassUsed: string | null = null;
+  // Overpass: prima istanza che risponde
   for (const url of overpassUrls) {
     try {
       const res = await fetch(url, {
@@ -55,27 +66,50 @@ export async function GET(req: Request) {
         },
         body: new URLSearchParams({ data: ITALY_CINEMAS_QUERY }).toString(),
         cache: "no-store",
-        signal: AbortSignal.timeout(200_000),
+        signal: AbortSignal.timeout(120_000),
       });
       if (!res.ok) {
-        console.error(`Overpass ${url} ha risposto ${res.status}`);
+        failures.push(`${url}: HTTP ${res.status}`);
         continue;
       }
       const json = (await res.json()) as { elements?: OverpassElement[] };
-      elements = json.elements ?? [];
-      overpassUsed = url;
-      break;
+      return importCinemas(json.elements ?? [], url, isDryRun(req));
     } catch (e) {
-      console.error(`Overpass ${url} non raggiungibile`, e);
+      failures.push(`${url}: ${e instanceof Error ? e.name : "errore"}`);
     }
   }
-  if (!elements) {
-    return NextResponse.json({ error: "Nessuna istanza Overpass disponibile" }, { status: 502 });
-  }
+  console.error("Nessuna istanza Overpass disponibile", failures);
+  return NextResponse.json(
+    {
+      error: "Nessuna istanza Overpass disponibile",
+      failures,
+      hint: "Scarica i dati dal tuo computer e inviali con POST (vedi docs/areas/feature-cinema/film-al-cinema.md)",
+    },
+    { status: 502 },
+  );
+}
 
+export async function POST(req: Request) {
+  const denied = checkAuth(req);
+  if (denied) return denied;
+
+  let body: { elements?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Body non valido: serve la risposta JSON di Overpass" }, { status: 400 });
+  }
+  if (!Array.isArray(body.elements)) {
+    return NextResponse.json({ error: "Body non valido: manca l'array \"elements\"" }, { status: 400 });
+  }
+  return importCinemas(body.elements as OverpassElement[], "upload", isDryRun(req));
+}
+
+async function importCinemas(elements: OverpassElement[], source: string, dryRun: boolean) {
+  const runStartedAt = new Date().toISOString();
   const cinemas = parseOverpassCinemas(elements);
   const summary = {
-    overpass: overpassUsed,
+    overpass: source,
     elements: elements.length,
     cinemas: cinemas.length,
     withWebsite: cinemas.filter(c => c.website).length,
@@ -87,12 +121,12 @@ export async function GET(req: Request) {
   }
   if (cinemas.length < MIN_EXPECTED_CINEMAS) {
     return NextResponse.json(
-      { error: "Risposta Overpass sospetta: troppe poche sale, nessuna modifica", ...summary },
+      { error: "Dati Overpass sospetti: troppe poche sale, nessuna modifica", ...summary },
       { status: 502 },
     );
   }
 
-  // 2. Upsert a blocchi
+  // 1. Upsert a blocchi
   const supabase = createAdminClient();
   for (let i = 0; i < cinemas.length; i += BATCH_SIZE) {
     const batch = cinemas.slice(i, i + BATCH_SIZE).map(c => ({
@@ -108,7 +142,7 @@ export async function GET(req: Request) {
     }
   }
 
-  // 3. Disattiva le sale che non sono più in OSM
+  // 2. Disattiva le sale che non sono più in OSM
   const { data: deactivated, error: deactivateError } = await supabase
     .from("cinemas")
     .update({ active: false })

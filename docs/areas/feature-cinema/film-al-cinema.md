@@ -58,7 +58,8 @@ La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_
   - `name`, `lat`, `lng`, `address`, `city`, `province`, `postcode`, `website`, `screens`;
   - `source`, `provider_ids` (jsonb, per la Fase 2), `active`, `last_seen_at`.
 - RLS: lettura pubblica delle sole sale `active`; scrive solo il service role.
-- Import: `GET /api/admin/sync-cinemas` con `Authorization: Bearer CRON_SECRET`.
+- Import: `/api/admin/sync-cinemas` con `Authorization: Bearer CRON_SECRET`.
+  - `GET`: il server scarica da Overpass; `POST`: riceve i dati Overpass già scaricati (vedi sotto).
   - `?dryRun=1` restituisce solo i conteggi.
   - Prova in ordine le istanze Overpass comunitarie `ovp.dresel.systems` e `overpass.private.coffee`, oppure `OVERPASS_URL`.
   - Scarta le sale senza nome o dismesse e rimuove i doppioni (stesso nome entro 150 m).
@@ -90,13 +91,26 @@ La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_
   - MYmovies lo vieta in modo esplicito (riserva TDM, art. 70-quater L. 633/1941);
   - per gli altri vale il diritto sui generis sulle banche dati (art. 102-bis).
 
-## Messa in produzione
-1. Applicare la migrazione `20261202000000_cinemas.sql` su Supabase.
-2. Impostare `TMDB_API_KEY` su Vercel. `CRON_SECRET` esiste già.
-3. Lanciare una volta l'import:
-   `curl -H "Authorization: Bearer $CRON_SECRET" https://<dominio>/api/admin/sync-cinemas`
-   (prima, se si vuole, con `?dryRun=1`).
-4. Facoltativo: uno schedule mensile su quella rotta.
+## Messa in produzione e aggiornamento mensile
+1. Migrazione `20261202000000_cinemas.sql` applicata (02-12-2026).
+2. `TMDB_API_KEY` e `CRON_SECRET` impostate su Vercel (Production) (02-12-2026).
+3. Primo import fatto il 02-12-2026: 1.360 sale.
+
+**Aggiornare le sale (una volta al mese).** Le istanze Overpass pubbliche possono rifiutare le richieste che partono da Vercel: il 02-12-2026 la `GET` ha risposto "Nessuna istanza Overpass disponibile". La strada affidabile è scaricare i dati dal proprio computer e inviarli alla rotta con `POST`.
+
+```bash
+# CRON_SECRET in una variabile della shell (non resta nella cronologia)
+read -s "SECRET?Incolla CRON_SECRET: "
+# 1. scarica le sale italiane da OpenStreetMap (~450 KB, 30-90 s)
+curl -s -A "nozapp-cinema-sync/1.0" -o cinema-osm.json --data-urlencode 'data=[out:json][timeout:180];area["ISO3166-1"="IT"][admin_level=2]->.it;nwr["amenity"="cinema"](area.it);out center tags;' https://ovp.dresel.systems/api/interpreter
+# 2. prova (solo conteggi), poi import vero
+curl -X POST -H "Authorization: Bearer $SECRET" -H "Content-Type: application/json" --data-binary @cinema-osm.json "https://nozapp.vercel.app/api/admin/sync-cinemas?dryRun=1"
+curl -X POST -H "Authorization: Bearer $SECRET" -H "Content-Type: application/json" --data-binary @cinema-osm.json "https://nozapp.vercel.app/api/admin/sync-cinemas"
+```
+
+Resta disponibile anche la `GET` della stessa rotta: il server scarica da solo, se le istanze Overpass rispondono a Vercel. In caso di errore, nella risposta `failures` dice quale istanza ha fallito e perché.
+
+**Cache:** un elenco vuoto (import non ancora fatto) o una lista TMDB vuota **non** vengono messi in cache, così si vedono i dati appena l'import è fatto.
 
 ## Fase 2: orari (non implementata)
 - Interfaccia `ShowtimesProvider` e una rotta `GET /api/cinema/[cinemaId]/showtimes?date=YYYY-MM-DD`: solo l'id della sala, mai le coordinate. Cache di 30–60 minuti per sala e giorno.
