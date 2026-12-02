@@ -24,6 +24,8 @@ export interface FilmNode {
     poster?: string[];
     poster_url?: string | null;
     interaction?: 'seen' | 'liked' | 'ignored';
+    /** Data dell'interazione (ISO): ordine delle tappe del percorso nella sfera v2 */
+    interaction_at?: string | null;
     streaming_providers?: StreamingProvider[] | null;
 }
 

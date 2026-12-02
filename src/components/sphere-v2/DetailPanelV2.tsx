@@ -27,6 +27,12 @@ interface DetailPanelV2Props {
     onClose: (returnFocus: boolean) => void;
     /** Altezza visibile del bottom sheet su mobile (px), per spostare la sfera */
     onSheetInset: (px: number) => void;
+    /** Percorso: numero di tappa del film (se visto), "Sei qui", prossima tappa */
+    journeyStep?: number | null;
+    isHere?: boolean;
+    isNextStep?: boolean;
+    nextSteps?: number[];
+    visited?: ReadonlyMap<number, number>;
 }
 
 const EASE = [0.2, 0, 0.2, 1] as const;
@@ -134,7 +140,12 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                                 : <div className="sv2-poster-fallback" style={{ background: `linear-gradient(160deg, ${(film.poster ?? ['#ccc', '#aaa']).join(', ')})` }} />}
                         </div>
                         <div className="sv2-panel-titles">
-                            <div className="sv2-eyebrow"><span className="sv2-dot" />{SHELL_NAMES[film.shell] ?? ''}</div>
+                            <div className="sv2-eyebrow">
+                                <span className="sv2-dot" />{SHELL_NAMES[film.shell] ?? ''}
+                                {props.isHere && <span className="sv2-journey-badge is-here">Sei qui</span>}
+                                {!props.isHere && props.journeyStep ? <span className="sv2-journey-badge">Tappa {props.journeyStep}</span> : null}
+                                {props.isNextStep && <span className="sv2-journey-badge is-next">Prossima tappa</span>}
+                            </div>
                             <h2 className="sv2-title" title={film.title}>{film.title}</h2>
                             <div className="sv2-meta">{film.dir}{film.year ? ` · ${film.year}` : ''}</div>
                         </div>
@@ -169,7 +180,11 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                                                 <button type="button" className="sv2-conn" onClick={() => props.onSelectIndex(c.index)}>
                                                     <span className="sv2-conn-dot" style={{ background: SHELL_DOT[c.film.shell] ?? SHELL_DOT[2] }} aria-hidden="true" />
                                                     <span className="sv2-conn-title">{c.film.title}</span>
-                                                    <span className={`sv2-conn-type t-${c.type}`}>{edgeTypeLabel(c.type)}</span>
+                                                    {props.nextSteps?.includes(c.index)
+                                                        ? <span className="sv2-conn-type is-next">prossima tappa</span>
+                                                        : props.visited?.has(c.index)
+                                                            ? <span className="sv2-conn-type is-visited">✓ tappa {props.visited.get(c.index)}</span>
+                                                            : <span className={`sv2-conn-type t-${c.type}`}>{edgeTypeLabel(c.type)}</span>}
                                                     {c.label && <span className="sv2-conn-label">{c.label}</span>}
                                                 </button>
                                             </li>

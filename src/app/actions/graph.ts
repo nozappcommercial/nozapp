@@ -64,12 +64,15 @@ export async function getPersonalizedGraph() {
     // We load seen/liked/ignored status upfront to color nodes correctly.
     const { data: interactionRecords } = await supabase
         .from('user_film_interactions')
-        .select('film_id, interaction_type')
+        .select('film_id, interaction_type, updated_at')
         .eq('user_id', user.id);
 
     const interactionsMap = new Map<number, string>();
+    // Quando è stata registrata l'interazione: serve a ricostruire l'ordine del percorso nella sfera
+    const interactionAtMap = new Map<number, string>();
     interactionRecords?.forEach(rec => {
         interactionsMap.set(rec.film_id, rec.interaction_type);
+        if (rec.updated_at) interactionAtMap.set(rec.film_id, rec.updated_at);
     });
 
     // 3. FETCH SHELL 0 (Pillars)
@@ -116,6 +119,7 @@ export async function getPersonalizedGraph() {
             poster_url: f.poster_url,
             poster: SHELL_POSTER_COLORS[0],
             interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
+            interaction_at: interactionAtMap.get(f.id) ?? null,
             streaming_providers: f.streaming_providers
         });
         return f.id;
@@ -161,6 +165,7 @@ export async function getPersonalizedGraph() {
                         poster_url: f.poster_url,
                         poster: SHELL_POSTER_COLORS[1],
                         interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
+            interaction_at: interactionAtMap.get(f.id) ?? null,
                         streaming_providers: f.streaming_providers
                     });
                 }
@@ -209,6 +214,7 @@ export async function getPersonalizedGraph() {
                             poster_url: f.poster_url,
                             poster: SHELL_POSTER_COLORS[2],
                             interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
+            interaction_at: interactionAtMap.get(f.id) ?? null,
                             streaming_providers: f.streaming_providers
                         });
                     }

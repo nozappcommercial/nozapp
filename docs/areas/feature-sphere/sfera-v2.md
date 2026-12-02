@@ -46,6 +46,20 @@ Il layout calcola una **direzione** per ogni film; il raggio dipende solo dal gu
 
 Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra proiezione, ordinamento, etichette e render, sincronizzazione GPU inclusa.
 
+### Percorso dell'utente (roadmap)
+**Percorso:** `src/lib/sphere-v2/journey.ts` (`computeJourney`, con test)
+
+La sfera è una mappa con un itinerario:
+- **Partenza:** i Pilastri.
+- **Tappe:** i film segnati "Visto" o "Mi piace" (una sola interazione per film; "Mi piace" implica la visione), in ordine di `user_film_interactions.updated_at` (passato da `graph.ts` come `interaction_at`). Ogni tappa è raggiunta dal film già percorso più recente a cui è collegata: quel collegamento è un **tratto del percorso**, disegnato in oro e spesso (LineSegments2 di three, larghezza in px). Una tappa senza collegamenti con il percorso apre un nuovo ramo.
+- **Sei qui:** l'ultima tappa (o il pilastro al vertice): anello che pulsa con alone, etichetta "Sei qui" e pulsante in alto a sinistra che apre la scheda.
+- **Prossime tappe:** fino a 3 film collegati a "Sei qui", non visti né ignorati, per forza del collegamento e preferendo chi va verso l'esterno; tratteggio che scorre da "Sei qui", anello tratteggiato, etichetta "Prossima tappa". In un vicolo cieco si riparte dalle tappe precedenti.
+- Segnando "Visto" il film diventa la nuova tappa: il tratto si accende dal film di partenza verso il nuovo (1,4 s), compare l'avviso "Tappa n" con le prossime tappe (annunciato anche allo screen reader), "Sei qui" si sposta.
+- Tappe, "Sei qui" e prossime tappe sono visibili in ogni guscio. All'avvio la sfera si apre sul guscio che le contiene e si gira verso "Sei qui"; con un percorso non c'è rotazione automatica.
+- Nella scheda: badge "Sei qui" / "Tappa n" / "Prossima tappa"; nei collegamenti le prossime tappe vengono prima e le tappe compiute mostrano "✓ tappa n".
+
+**Rotazione attorno al film selezionato:** con un film aperto, trascinando la sfera il centro di rotazione è il film (resta fermo, la sfera gli gira attorno: `applyRotation` compensa con la posizione del gruppo). Chiudendo la scheda o scegliendo un altro film la sfera torna al centro.
+
 ### Componenti React
 **Percorso:** `src/components/sphere-v2/`
 - `SemanticSphereV2.tsx`: stato dell'interfaccia (guscio, selezione, focus, filtri, ricerca, interazioni ottimistiche) e collegamento al motore. Nessun id globale nel DOM.

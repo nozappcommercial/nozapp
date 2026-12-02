@@ -7,6 +7,7 @@
  *   tStyle     rgb = colore,                w = raggio del nucleo
  *   tStateFrom x = enfasi, y = visibilità, z = scala, w = ritardo della transizione di stato
  *   tStateTo   x = enfasi, y = visibilità, z = scala
+ *   tJourney   x = già percorso (pilastro o film visto), y = "Sei qui", z = prossima tappa
  * Le transizioni sono guidate da due soli uniform (uMoveT, uStateT) animati da GSAP:
  * nessuna animazione per nodo gestita in JavaScript. Le formule sono replicate in
  * SphereEngineV2.ts (posAt / stateAt) per il picking e le etichette: tenerle allineate.
@@ -85,11 +86,13 @@ uniform float uHoverT;
 uniform float uSelected;
 uniform float uFocus;
 uniform vec3 uPaper;
+uniform sampler2D tJourney;
 attribute float aNode;
 varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
+varying vec3 vJourney;
 
 const float QUAD = 2.6; // il quad copre nucleo + alone (raggio del nucleo = 1 in vUv)
 
@@ -120,6 +123,9 @@ void main() {
     float size = style.w * scale * mix(0.7, 1.08, depth);
     if (isHover) size *= mix(1.0, 1.25, uHoverT);
     if (isSel) size *= 1.12;
+    vec4 journey = texelFetch(tJourney, c, 0);
+    vJourney = journey.xyz;
+    if (journey.y > 0.5) size *= 1.12; // "Sei qui" un po' più grande
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     mv.xy += position.xy * size * QUAD;
@@ -139,16 +145,40 @@ varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
+varying vec3 vJourney;
 uniform vec3 uInk;
+uniform vec3 uGold;
+uniform vec3 uEmber;
+uniform float uTime;
+uniform float uPulse;
+
+float ringAt(float d, float r, float w, float aa) {
+    return 1.0 - smoothstep(w - aa, w + aa, abs(d - r));
+}
 
 void main() {
     float d = length(vUv);
     float aa = max(fwidth(d), 1e-4);
     float core = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, d);
     float glow = exp(-d * d * 0.85) * 0.22;
-    float ring = vRing * (1.0 - smoothstep(0.045 - aa, 0.045 + aa, abs(d - 1.5)));
-    float a = max(max(core, glow), ring);
-    vec3 col = mix(vColor, uInk, ring * (1.0 - core) * 0.85);
+    float ring = vRing * ringAt(d, 1.5, 0.045, aa);
+
+    // Percorso: tappa compiuta (anello sottile), prossima tappa (anello tratteggiato che
+    // gira), "Sei qui" (anello che pulsa con alone dorato)
+    float visited = vJourney.x * ringAt(d, 1.25, 0.04, aa);
+    float ang = atan(vUv.y, vUv.x);
+    float dash = step(0.45, fract(ang / 6.2831853 * 10.0 + uTime * 0.12 * uPulse));
+    float nextRing = vJourney.z * dash * ringAt(d, 1.62, 0.055, aa);
+    float pulse = (0.5 + 0.5 * sin(uTime * 2.2)) * uPulse;
+    float here = vJourney.y * ringAt(d, mix(1.7, 2.2, pulse), 0.07, aa) * mix(1.0, 0.35, pulse);
+    float halo = vJourney.y * exp(-(d - 1.0) * (d - 1.0) * 1.6) * 0.35;
+
+    float a = max(max(core, glow), max(ring, max(max(visited, nextRing), max(here, halo))));
+    vec3 col = mix(vColor, uGold, halo * (1.0 - core));
+    col = mix(col, uInk, ring * (1.0 - core) * 0.85);
+    col = mix(col, uInk, visited * (1.0 - core) * 0.8);
+    col = mix(col, uGold, nextRing * (1.0 - core));
+    col = mix(col, uEmber, here * (1.0 - core));
     float alpha = a * vAlpha;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(col, alpha);

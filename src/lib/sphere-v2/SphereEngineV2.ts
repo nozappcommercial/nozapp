@@ -4,6 +4,10 @@ import { computeSphereLayout, focusLayout, hash01, SHELL_RADII } from './layout'
 import { computeRelevance, LABEL_RELEVANCE_THRESHOLD, nodeSize, restingLabelBudget } from './relevance';
 import { DELAY_MAX, EDGE_FRAGMENT, EDGE_VERTEX, NODE_FRAGMENT, NODE_VERTEX, TEX_W } from './shaders';
 import { LabelLayer, type LabelFrame } from './labels';
+import type { Journey } from './journey';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 /**
  * MOTORE DELLA SFERA SEMANTICA V2
@@ -59,6 +63,9 @@ const IGNORED_RGB: [number, number, number] = [0.6, 0.58, 0.55];
 const PAPER = new THREE.Color(0.945, 0.925, 0.88);
 const INK = new THREE.Color(22 / 255, 10 / 255, 12 / 255);
 const TYPE_INDEX: Record<string, number> = { thematic: 0, stylistic: 1, contrast: 2 };
+const GOLD = new THREE.Color(181 / 255, 140 / 255, 42 / 255);
+const EMBER = new THREE.Color(120 / 255, 39 / 255, 46 / 255);
+const PATH_SEGMENTS = 18;
 const EDGE_SEGMENTS = 20;
 const FOV = 42;
 const ROT_PER_PX = 0.0055;
@@ -167,6 +174,7 @@ export class SphereEngineV2 {
     private texStyle: Tex | null = null;
     private texStateFrom: Tex | null = null;
     private texStateTo: Tex | null = null;
+    private texJourney: Tex | null = null;
     private nodeGeometry: THREE.InstancedBufferGeometry | null = null;
     private nodeOrder: THREE.InstancedBufferAttribute | null = null;
     private nodeMesh: THREE.Mesh | null = null;
@@ -189,6 +197,24 @@ export class SphereEngineV2 {
     private v = new THREE.Vector3();
     private q = new THREE.Quaternion();
     private axis = new THREE.Vector3();
+    private pivotLocal = new THREE.Vector3();
+    private pivotWorld = new THREE.Vector3();
+    private recenterTween: gsap.core.Tween | null = null;
+
+    // Percorso dell'utente
+    private journey: Journey | null = null;
+    private journeyNodes = new Set<number>();
+    private journeyNext = new Set<number>();
+    private journeyOriented = false;
+    private reveal = { step: -1, t: 1 };
+    private revealTween: gsap.core.Tween | null = null;
+    private pathMesh: LineSegments2;
+    private pathGeometry: LineSegmentsGeometry;
+    private pathMaterial: LineMaterial;
+    private nextMesh: LineSegments2;
+    private nextGeometry: LineSegmentsGeometry;
+    private nextMaterial: LineMaterial;
+    private arcTmp = [0, 0, 0];
 
     // Movimento della sfera e camera
     private angularVel = new THREE.Vector3();
@@ -246,6 +272,11 @@ export class SphereEngineV2 {
             uInk: { value: INK },
             uTypeMask: { value: new THREE.Vector3(1, 1, 1) },
             uTypeColor: { value: SHELL_RGB.map(c => new THREE.Color(c[0], c[1], c[2])) },
+            tJourney: { value: null },
+            uGold: { value: GOLD },
+            uEmber: { value: EMBER },
+            uTime: { value: 0 },
+            uPulse: { value: this.reducedMotion ? 0 : 1 },
         };
         this.nodeMaterial = new THREE.ShaderMaterial({
             uniforms: this.uniforms,
@@ -263,6 +294,22 @@ export class SphereEngineV2 {
             depthWrite: false,
             depthTest: false,
         });
+
+        // Tratti del percorso (linee spesse in px) e verso le prossime tappe (tratteggiate)
+        this.pathGeometry = new LineSegmentsGeometry();
+        this.pathMaterial = new LineMaterial({ linewidth: 3.5, vertexColors: true, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+        this.pathMesh = new LineSegments2(this.pathGeometry, this.pathMaterial);
+        this.pathMesh.frustumCulled = false;
+        this.pathMesh.renderOrder = 1.5;
+        this.pathMesh.visible = false;
+        this.group.add(this.pathMesh);
+        this.nextGeometry = new LineSegmentsGeometry();
+        this.nextMaterial = new LineMaterial({ linewidth: 2, vertexColors: true, transparent: true, opacity: 0.9, dashed: true, dashSize: 0.045, gapSize: 0.035, depthTest: false, depthWrite: false });
+        this.nextMesh = new LineSegments2(this.nextGeometry, this.nextMaterial);
+        this.nextMesh.frustumCulled = false;
+        this.nextMesh.renderOrder = 1.6;
+        this.nextMesh.visible = false;
+        this.group.add(this.nextMesh);
 
         this.canvas.style.touchAction = 'none';
         this.canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -361,6 +408,44 @@ export class SphereEngineV2 {
         this.startState(0.5);
     }
 
+    /**
+     * Percorso dell'utente: tappe compiute, "Sei qui" e prossime tappe.
+     * revealStep: la tappa appena raggiunta, il cui tratto si "accende" con un'animazione.
+     */
+    setJourney(journey: Journey | null, opts: { revealStep?: number } = {}) {
+        this.journey = journey;
+        this.journeyNodes = new Set(journey ? [...journey.origins, ...journey.steps, ...(journey.current !== null ? [journey.current] : [])] : []);
+        this.journeyNext = new Set(journey?.next ?? []);
+        if (this.texJourney) {
+            const d = this.texJourney.data;
+            for (let i = 0; i < this.n; i++) {
+                d[i * 4] = journey && (journey.stepOf.has(i) || journey.origins.includes(i)) ? 1 : 0;
+                d[i * 4 + 1] = journey && journey.current === i ? 1 : 0;
+                d[i * 4 + 2] = this.journeyNext.has(i) ? 1 : 0;
+                d[i * 4 + 3] = 0;
+            }
+            this.texJourney.tex.needsUpdate = true;
+        }
+        this.revealTween?.kill();
+        if (opts.revealStep && !this.reducedMotion) {
+            this.reveal = { step: opts.revealStep, t: 0 };
+            this.revealTween = gsap.to(this.reveal, { t: 1, duration: 1.4, ease: 'power2.inOut', delay: 0.15 });
+            this.extendAnim(1.6);
+        } else {
+            this.reveal = { step: -1, t: 1 };
+        }
+        if (this.n) {
+            this.computeStateTargets();
+            this.startState(0.5);
+        }
+        // La prima volta la sfera si gira verso "Sei qui": l'utente vede subito dove si trova
+        if (!this.journeyOriented && journey?.current != null && this.selected === null && this.n) {
+            this.journeyOriented = true;
+            this.rotateToFront(journey.current, this.reducedMotion ? 0 : 1.6);
+        }
+        this.dirty = true;
+    }
+
     setShell(shell: number) {
         const s = clamp(Math.round(shell), 0, SHELL_RADII.length - 1);
         if (s === this.activeShell) return;
@@ -393,9 +478,11 @@ export class SphereEngineV2 {
         });
         this.startState(0.6);
         if (i !== null) {
+            this.recenter(1.2);
             this.rotateToFront(i, 1.2);
             this.tweenCamera({ focusMul: 0.92 }, 1.2);
         } else {
+            this.recenter(1.0);
             this.tweenCamera({ focusMul: 1 }, 1.0);
         }
         this.touch();
@@ -446,6 +533,7 @@ export class SphereEngineV2 {
     setReducedMotion(reduced: boolean) {
         this.reducedMotion = reduced;
         if (reduced) { this.angularVel.set(0, 0, 0); this.autoFactor = 0; }
+        this.uniforms.uPulse.value = reduced ? 0 : 1;
         this.dirty = true;
     }
 
@@ -479,7 +567,7 @@ export class SphereEngineV2 {
     dispose() {
         this.disposed = true;
         gsap.ticker.remove(this.tick);
-        [this.rotTween, this.moveTween, this.stateTween, this.hoverTween, this.camTween, this.zoomTween, this.maskTween].forEach(t => t?.kill());
+        [this.rotTween, this.moveTween, this.stateTween, this.hoverTween, this.camTween, this.zoomTween, this.maskTween, this.recenterTween].forEach(t => t?.kill());
         if (this.wheelTimer) clearTimeout(this.wheelTimer);
         this.resizeObserver.disconnect();
         this.intersectionObserver.disconnect();
@@ -491,6 +579,11 @@ export class SphereEngineV2 {
         this.canvas.removeEventListener('wheel', this.onWheel);
         document.body.classList.remove('dragging');
         this.disposeGpuData();
+        this.pathGeometry.dispose();
+        this.pathMaterial.dispose();
+        this.nextGeometry.dispose();
+        this.nextMaterial.dispose();
+        this.revealTween?.kill();
         this.nodeMaterial.dispose();
         this.edgeMaterial.dispose();
         this.renderer.dispose();
@@ -509,11 +602,13 @@ export class SphereEngineV2 {
             this.texStyle = makeTexture(rows);
             this.texStateFrom = makeTexture(rows);
             this.texStateTo = makeTexture(rows);
+            this.texJourney = makeTexture(rows);
             this.uniforms.tPosFrom.value = this.texPosFrom.tex;
             this.uniforms.tPosTo.value = this.texPosTo.tex;
             this.uniforms.tStyle.value = this.texStyle.tex;
             this.uniforms.tStateFrom.value = this.texStateFrom.tex;
             this.uniforms.tStateTo.value = this.texStateTo.tex;
+            this.uniforms.tJourney.value = this.texJourney.tex;
 
             this.localPos = new Float32Array(n * 3);
             this.curState = new Float32Array(n * 3);
@@ -544,7 +639,7 @@ export class SphereEngineV2 {
     }
 
     private disposeGpuData() {
-        [this.texPosFrom, this.texPosTo, this.texStyle, this.texStateFrom, this.texStateTo].forEach(t => t?.tex.dispose());
+        [this.texPosFrom, this.texPosTo, this.texStyle, this.texStateFrom, this.texStateTo, this.texJourney].forEach(t => t?.tex.dispose());
         if (this.nodeMesh) this.group.remove(this.nodeMesh);
         this.nodeGeometry?.dispose();
         if (this.edgeMesh) this.group.remove(this.edgeMesh);
@@ -650,6 +745,13 @@ export class SphereEngineV2 {
             } else if (this.matches) {
                 if (this.matches.has(i)) { vis = 1; emph = 1; scale = Math.max(scale, 0.85); }
                 else emph = 0.15;
+            }
+            // Il percorso resta sempre leggibile: tappe, "Sei qui" e prossime tappe sono visibili
+            // in ogni guscio (senza selezione né ricerca anche ben evidenti)
+            if (this.journeyNodes.has(i) || this.journeyNext.has(i)) {
+                vis = 1;
+                scale = Math.max(scale, 0.85);
+                if (this.selected === null && !this.matches) emph = Math.max(emph, 0.9);
             }
             if (this.nodes[i].interaction === 'ignored') emph *= 0.6;
             if (vis === 0) scale = 0.3;
@@ -810,6 +912,8 @@ export class SphereEngineV2 {
         this.renderer.setSize(w, h, false);
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
+        this.pathMaterial?.resolution.set(w, h);
+        this.nextMaterial?.resolution.set(w, h);
         this.labels.invalidateSizes();
         if (this.n) gsap.set(this.cam, { dist: this.shellDistance(this.activeShell) });
         this.restingOrder = this.computeRestingOrder();
@@ -825,7 +929,7 @@ export class SphereEngineV2 {
 
     private onPointerDown = (e: PointerEvent) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        this.canvas.setPointerCapture(e.pointerId);
+        try { this.canvas.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato: si prosegue senza cattura */ }
         const p = this.localXY(e);
         this.pointers.set(e.pointerId, p);
         if (this.pointers.size === 1) {
@@ -945,11 +1049,36 @@ export class SphereEngineV2 {
         const angle = len * ROT_PER_PX;
         this.axis.set(dy / len, dx / len, 0);
         this.q.setFromAxisAngle(this.axis, angle);
-        this.group.quaternion.premultiply(this.q);
+        this.applyRotation(this.q);
         // Velocità angolare (rad/s) per l'inerzia, con un po' di smorzamento del rumore
         const speed = angle / dt;
         this.angularVel.lerp(this.v.copy(this.axis).multiplyScalar(speed), 0.5);
         if (this.angularVel.length() > 9) this.angularVel.setLength(9);
+    }
+
+    /**
+     * Ruota la sfera. Con un film selezionato il centro di rotazione è il film: resta
+     * fermo dov'è e il resto della sfera gli gira attorno (la posizione del gruppo
+     * compensa la rotazione). Senza selezione si ruota attorno al centro della sfera.
+     */
+    private applyRotation(q: THREE.Quaternion) {
+        const pivot = this.selected;
+        if (pivot === null) {
+            this.group.quaternion.premultiply(q);
+            return;
+        }
+        const local = this.pivotLocal.fromArray(this.localPos, pivot * 3);
+        const world = this.pivotWorld.copy(local).applyQuaternion(this.group.quaternion).add(this.group.position);
+        this.group.quaternion.premultiply(q);
+        this.group.position.copy(world).sub(local.applyQuaternion(this.group.quaternion));
+    }
+
+    /** Riporta il centro della sfera al centro della scena (dopo una rotazione attorno a un film) */
+    private recenter(duration: number) {
+        this.recenterTween?.kill();
+        if (this.reducedMotion || duration <= 0) { this.group.position.set(0, 0, 0); this.dirty = true; return; }
+        this.recenterTween = gsap.to(this.group.position, { x: 0, y: 0, z: 0, duration, ease: 'power3.inOut' });
+        this.extendAnim(duration);
     }
 
     /** Nodo più vicino al punto (px), tra quelli visibili e rivolti verso la camera */
@@ -980,18 +1109,27 @@ export class SphereEngineV2 {
             const speed = this.angularVel.length();
             if (speed > 0.002 && !this.reducedMotion) {
                 this.axis.copy(this.angularVel).divideScalar(speed);
-                this.group.quaternion.premultiply(this.q.setFromAxisAngle(this.axis, speed * dt));
+                this.applyRotation(this.q.setFromAxisAngle(this.axis, speed * dt));
                 this.angularVel.multiplyScalar(Math.exp(-dt * INERTIA_DAMPING));
                 this.dirty = true;
             } else {
                 this.angularVel.set(0, 0, 0);
             }
         }
+        // Con un percorso la sfera è una mappa: resta ferma su "Sei qui" invece di girare da sola
         const wantAuto = !this.reducedMotion && this.selected === null && this.hovered === null && this.focused === null
-            && this.pointers.size === 0 && !this.rotTween && now - this.lastInteraction > 1800;
+            && this.pointers.size === 0 && !this.rotTween && now - this.lastInteraction > 1800
+            && (this.journey?.current ?? null) === null;
         this.autoFactor += ((wantAuto ? 1 : 0) - this.autoFactor) * Math.min(1, dt * 1.2);
         if (this.autoFactor > 0.002) {
             this.group.quaternion.premultiply(this.q.setFromAxisAngle(Y_AXIS, AUTO_SPEED * this.autoFactor * dt));
+            this.dirty = true;
+        }
+
+        // Percorso animato: "Sei qui" pulsa, il tratteggio verso le prossime tappe scorre
+        if (!this.reducedMotion && this.journey && (this.journey.current !== null || this.journeyNext.size)) {
+            this.uniforms.uTime.value += dt;
+            this.nextMaterial.dashOffset -= dt * 0.08;
             this.dirty = true;
         }
 
@@ -1000,6 +1138,7 @@ export class SphereEngineV2 {
 
         this.updateCamera();
         this.updateFrame();
+        this.updatePath();
         if (this.hoverPoint && this.pointers.size === 0) {
             this.setHovered(this.pick(this.hoverPoint.x, this.hoverPoint.y, 'mouse'));
         }
@@ -1018,6 +1157,8 @@ export class SphereEngineV2 {
             panelRight: this.panelRight,
             panelBottom: this.panelBottom,
             headerSafe: this.width <= 768 ? 64 : 84,
+            here: this.journey?.current ?? null,
+            next: this.journeyNext,
         });
         this.renderer.render(this.scene, this.camera);
     };
@@ -1060,8 +1201,9 @@ export class SphereEngineV2 {
             const v = this.v.fromArray(this.localPos, i * 3);
             const r = v.length() || 1e-5;
             v.applyQuaternion(qx);
+            this.frame.facing[i] = clamp(v.z / r, -1, 1); // rispetto al centro della sfera
+            v.add(this.group.position);
             this.worldZ[i] = v.z;
-            this.frame.facing[i] = clamp(v.z / r, -1, 1);
             v.project(this.camera);
             this.frame.sx[i] = (v.x * 0.5 + 0.5) * this.width;
             this.frame.sy[i] = (-v.y * 0.5 + 0.5) * this.height;
@@ -1070,6 +1212,86 @@ export class SphereEngineV2 {
             this.frame.radiusPx[i] = (worldSize * proj[5] * halfH) / Math.max(camZ - this.worldZ[i], 0.05);
             this.frame.vis[i] = this.curState[i * 3 + 1];
             this.frame.emph[i] = this.curState[i * 3];
+        }
+    }
+
+    /** Punto t (0–1) dell'arco tra i nodi a e b, in coordinate del gruppo (come nello shader degli archi) */
+    private arcPoint(a: number, b: number, t: number, out: number[]) {
+        const L = this.localPos;
+        const ra = Math.hypot(L[a * 3], L[a * 3 + 1], L[a * 3 + 2]) || 1e-5;
+        const rb = Math.hypot(L[b * 3], L[b * 3 + 1], L[b * 3 + 2]) || 1e-5;
+        const ax = L[a * 3] / ra, ay = L[a * 3 + 1] / ra, az = L[a * 3 + 2] / ra;
+        const bx = L[b * 3] / rb, by = L[b * 3 + 1] / rb, bz = L[b * 3 + 2] / rb;
+        const ang = Math.acos(clamp(ax * bx + ay * by + az * bz, -1, 1));
+        const bulge = Math.min(0.16, 0.03 + ang * 0.05);
+        slerpDir(ax, ay, az, bx, by, bz, t, out);
+        const r = (ra + (rb - ra) * t) * (1 + Math.sin(Math.PI * t) * bulge) * 1.004;
+        out[0] *= r; out[1] *= r; out[2] *= r;
+    }
+
+    /** Colore di un punto del percorso: sul retro della sfera sfuma verso la carta */
+    private pathColor(x: number, y: number, z: number, base: THREE.Color, out: number[], k: number) {
+        const v = this.v.set(x, y, z);
+        const r = v.length() || 1e-5;
+        v.applyQuaternion(this.group.quaternion);
+        const facing = clamp(v.z / r, -1, 1);
+        const f = Math.min(1, Math.max(0, (facing + 0.7) / 1.2));
+        const m = 0.25 + 0.75 * f * f * (3 - 2 * f);
+        out[k] = PAPER.r + (base.r - PAPER.r) * m;
+        out[k + 1] = PAPER.g + (base.g - PAPER.g) * m;
+        out[k + 2] = PAPER.b + (base.b - PAPER.b) * m;
+    }
+
+    /** Ricostruisce le linee del percorso (poche decine di segmenti: costo trascurabile) */
+    private updatePath() {
+        const j = this.journey;
+        const segs = j?.segments.filter(s => s.from < this.n && s.to < this.n) ?? [];
+        const pos: number[] = [], col: number[] = [];
+        const p0 = [0, 0, 0], p1 = [0, 0, 0];
+        for (const s of segs) {
+            // La tappa appena raggiunta si "accende" dal film di partenza verso il nuovo
+            const limit = s.step === this.reveal.step ? this.reveal.t : 1;
+            const pieces = Math.max(1, Math.ceil(PATH_SEGMENTS * limit));
+            for (let k = 0; k < pieces; k++) {
+                const t0 = k / PATH_SEGMENTS, t1 = Math.min((k + 1) / PATH_SEGMENTS, limit);
+                if (t1 <= t0) break;
+                this.arcPoint(s.from, s.to, t0, p0);
+                this.arcPoint(s.from, s.to, t1, p1);
+                pos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+                const c = col.length;
+                col.push(0, 0, 0, 0, 0, 0);
+                this.pathColor(p0[0], p0[1], p0[2], GOLD, col, c);
+                this.pathColor(p1[0], p1[1], p1[2], GOLD, col, c + 3);
+            }
+        }
+        this.pathMesh.visible = pos.length > 0;
+        if (pos.length) {
+            this.pathGeometry.setPositions(pos);
+            this.pathGeometry.setColors(col);
+        }
+
+        // Verso le prossime tappe: tratteggio da "Sei qui"
+        const npos: number[] = [], ncol: number[] = [];
+        const cur = j?.current ?? null;
+        if (cur !== null && cur < this.n) {
+            this.journeyNext.forEach(nx => {
+                if (nx >= this.n || !this.adjacency[cur]?.has(nx)) return;
+                for (let k = 0; k < PATH_SEGMENTS; k++) {
+                    this.arcPoint(cur, nx, k / PATH_SEGMENTS, p0);
+                    this.arcPoint(cur, nx, (k + 1) / PATH_SEGMENTS, p1);
+                    npos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+                    const c = ncol.length;
+                    ncol.push(0, 0, 0, 0, 0, 0);
+                    this.pathColor(p0[0], p0[1], p0[2], EMBER, ncol, c);
+                    this.pathColor(p1[0], p1[1], p1[2], EMBER, ncol, c + 3);
+                }
+            });
+        }
+        this.nextMesh.visible = npos.length > 0;
+        if (npos.length) {
+            this.nextGeometry.setPositions(npos);
+            this.nextGeometry.setColors(ncol);
+            this.nextMesh.computeLineDistances();
         }
     }
 

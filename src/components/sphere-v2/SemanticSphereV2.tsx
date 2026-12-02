@@ -1,12 +1,13 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import '../sphere.css';
 import './sphere-v2.css';
 import type { FilmEdge, FilmNode } from '../SemanticSphere';
 import type { ShellLevel } from '../sphere/ShellNavigator';
 import { upsertMovieInteraction, type InteractionType } from '@/app/actions/movies';
 import { SphereEngineV2 } from '@/lib/sphere-v2/SphereEngineV2';
+import { computeJourney } from '@/lib/sphere-v2/journey';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import SphereFiltersV2 from './SphereFiltersV2';
 import SphereA11yNav from './SphereA11yNav';
@@ -42,6 +43,13 @@ function interactionsFromFiles(files: FilmNode[]): Record<number, InteractionTyp
     return map;
 }
 
+/** Quando è stata registrata ogni interazione (ms): ordine delle tappe del percorso */
+function interactionTimesFromFiles(files: FilmNode[]): Record<number, number> {
+    const map: Record<number, number> = {};
+    files.forEach(f => { if (f.interaction_at) map[f.id] = Date.parse(f.interaction_at) || 0; });
+    return map;
+}
+
 export default function SemanticSphereV2({ files = [], edges = [], userSubscriptions = [], hideLabels = false }: SemanticSphereV2Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -64,10 +72,12 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
 
     // Interazioni (visto / mi piace / ignora), riallineate quando arrivano nuovi dati
     const [interactions, setInteractions] = useState(() => interactionsFromFiles(files));
+    const [interactionTimes, setInteractionTimes] = useState(() => interactionTimesFromFiles(files));
     const [dataSource, setDataSource] = useState(files);
     if (files !== dataSource) {
         setDataSource(files);
         setInteractions(interactionsFromFiles(files));
+        setInteractionTimes(interactionTimesFromFiles(files));
         // Gli indici cambiano con i dati: selezione e focus non sono più validi
         setSelected(null);
         setFocusIndex(null);
@@ -98,6 +108,22 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         return set;
     }, [query, searchIndex]);
 
+    // ── Percorso: tappe (film visti), "Sei qui", prossime tappe ──
+    const journey = useMemo(() => computeJourney(
+        files.map(f => ({ shell: f.shell, interaction: interactions[f.id] ?? null, interactionAt: interactionTimes[f.id] ?? null })),
+        edges
+    ), [files, edges, interactions, interactionTimes]);
+    const [journeyToast, setJourneyToast] = useState<{ step: number; title: string; next: string[] } | null>(null);
+    // All'avvio la sfera si apre sul guscio che contiene "Sei qui" e le prossime tappe,
+    // così il percorso è inquadrato (stato derivato durante il render, una volta sola)
+    const [journeyFramed, setJourneyFramed] = useState(false);
+    if (!journeyFramed && journey.current !== null && files[journey.current]) {
+        setJourneyFramed(true);
+        const target = Math.max(files[journey.current].shell, ...journey.next.map(i => files[i]?.shell ?? 0));
+        if (target !== activeShell) setActiveShell(Math.min(2, target) as ShellLevel);
+    }
+    const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
     const connections: PanelConnection[] = useMemo(() => {
         if (selected === null) return [];
         return edges
@@ -107,8 +133,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 return { index: other, film: files[other], type: e.type, label: e.label };
             })
             .filter(c => c.film)
-            .sort((a, b) => a.film.shell - b.film.shell || (b.film.title < a.film.title ? 1 : -1));
-    }, [selected, edges, files, edgeTypes]);
+            // Prima le prossime tappe del percorso, poi per guscio e titolo
+            .sort((a, b) => Number(journey.next.includes(b.index)) - Number(journey.next.includes(a.index))
+                || a.film.shell - b.film.shell || (b.film.title < a.film.title ? 1 : -1));
+    }, [selected, edges, files, edgeTypes, journey]);
 
     /** Nodi raggiungibili da tastiera: quelli visibili nella sfera adesso */
     const a11yOptions = useMemo(() => {
@@ -159,6 +187,23 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [files, edges]);
 
     useEffect(() => { engineRef.current?.setInteractions(interactions); }, [interactions]);
+
+    // Percorso → motore. Una tappa nuova "accende" il suo tratto e lo si annuncia
+    const prevSteps = useRef<number | null>(null);
+    useEffect(() => {
+        const before = prevSteps.current;
+        prevSteps.current = journey.steps.length;
+        const grew = before !== null && journey.steps.length > before;
+        engineRef.current?.setJourney(journey, grew ? { revealStep: journey.steps.length } : {});
+        if (!grew || journey.current === null) return;
+        const title = files[journey.current]?.title ?? '';
+        const next = journey.next.map(i => files[i]?.title).filter(Boolean) as string[];
+        setJourneyToast({ step: journey.steps.length, title, next });
+        setAnnouncement(`Tappa ${journey.steps.length} raggiunta: ${title}.${next.length ? ` Prossime tappe: ${next.join(', ')}.` : ''}`);
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setJourneyToast(null), 5000);
+    }, [journey, files]);
+    useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
     useEffect(() => { engineRef.current?.setShell(activeShell); }, [activeShell]);
     useEffect(() => { engineRef.current?.select(selected); }, [selected]);
     useEffect(() => { engineRef.current?.setKeyboardFocus(focusIndex); }, [focusIndex]);
@@ -235,11 +280,14 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         const newType = currentType === type ? null : type;
         setInteractionError(null);
         setInteractions(prev => ({ ...prev, [filmId]: newType || undefined }));
+        const previousTime = interactionTimes[filmId];
+        setInteractionTimes(prev => ({ ...prev, [filmId]: Date.now() }));
         try {
             await upsertMovieInteraction(filmId, newType);
         } catch (err) {
             console.error('Failed to update interaction', err);
             setInteractions(prev => ({ ...prev, [filmId]: currentType }));
+            setInteractionTimes(prev => ({ ...prev, [filmId]: previousTime }));
             setInteractionError('Non è stato possibile salvare la tua scelta. Riprova.');
             if (errorTimer.current) clearTimeout(errorTimer.current);
             errorTimer.current = setTimeout(() => setInteractionError(null), 4000);
@@ -292,6 +340,45 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     PAG ↑↓ · cambia guscio &nbsp;·&nbsp; ESC · chiudi
                 </div>
             </header>
+
+            {/* Dove sei nel percorso: un tocco riporta la sfera su "Sei qui" */}
+            {!hideLabels && selected === null && journey.current !== null && files[journey.current] && (
+                <button
+                    type="button"
+                    className="sv2-here-chip"
+                    onClick={() => setSelected(journey.current)}
+                    aria-label={`Sei qui: ${files[journey.current].title}. ${journey.steps.length} ${journey.steps.length === 1 ? 'tappa' : 'tappe'} percorse. Apri la scheda`}
+                >
+                    <span className="sv2-here-dot" aria-hidden="true" />
+                    <span className="sv2-here-text">
+                        <span className="sv2-here-label">Sei qui</span>
+                        <span className="sv2-here-title">{files[journey.current].title}</span>
+                    </span>
+                    <span className="sv2-here-steps" aria-hidden="true">
+                        {journey.steps.length ? `${journey.steps.length} ${journey.steps.length === 1 ? 'tappa' : 'tappe'}` : 'partenza'}
+                    </span>
+                </button>
+            )}
+
+            <AnimatePresence>
+                {journeyToast && (
+                    <motion.div
+                        key={`toast-${journeyToast.step}`}
+                        className="sv2-journey-toast"
+                        role="status"
+                        initial={{ opacity: 0, y: reducedMotion ? 0 : -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reducedMotion ? 0.12 : 0.35 }}
+                    >
+                        <span className="sv2-journey-toast-step">Tappa {journeyToast.step}</span>
+                        <span className="sv2-journey-toast-title">{journeyToast.title}</span>
+                        {journeyToast.next.length > 0 && (
+                            <span className="sv2-journey-toast-next">Prossime: {journeyToast.next.join(' · ')}</span>
+                        )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {!hideLabels && (
                 <SphereFiltersV2
@@ -357,6 +444,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         onSelectIndex={setSelected}
                         onClose={closePanel}
                         onSheetInset={onSheetInset}
+                        journeyStep={journey.stepOf.get(selected!) ?? null}
+                        isHere={journey.current === selected}
+                        isNextStep={journey.next.includes(selected!)}
+                        nextSteps={journey.next}
+                        visited={journey.stepOf}
                     />
                 )}
             </AnimatePresence>

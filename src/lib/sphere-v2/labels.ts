@@ -37,6 +37,9 @@ export interface LabelContext {
     panelRight: number;
     panelBottom: number;
     headerSafe: number;
+    /** Percorso: posizione attuale ("Sei qui") e prossime tappe */
+    here?: number | null;
+    next?: ReadonlySet<number>;
 }
 
 interface Candidate {
@@ -111,7 +114,9 @@ export class LabelLayer {
 
         add(ctx.selected, 5);
         add(ctx.focused, 4.5);
+        add(ctx.here ?? null, 4.2);
         add(ctx.hovered, 4);
+        ctx.next?.forEach(i => add(i, 3.2 + ctx.relevance[i] * 0.2));
         ctx.related.forEach(i => add(i, 2.5 + ctx.relevance[i] * 0.4));
         if (ctx.matches) {
             let k = 0;
@@ -142,6 +147,13 @@ export class LabelLayer {
         for (const c of cands) {
             const el = els[c.i];
             if (!el) continue;
+            // Percorso: "Sei qui" e "Prossima tappa" cambiano la misura dell'etichetta
+            const here = c.i === ctx.here, next = !here && !!ctx.next?.has(c.i);
+            if (el.classList.contains('is-here') !== here || el.classList.contains('is-next') !== next) {
+                el.classList.toggle('is-here', here);
+                el.classList.toggle('is-next', next);
+                this.widths[c.i] = -1;
+            }
             if (this.widths[c.i] < 0) {
                 this.widths[c.i] = el.offsetWidth;
                 this.heights[c.i] = el.offsetHeight;
