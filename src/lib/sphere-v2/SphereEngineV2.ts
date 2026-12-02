@@ -192,6 +192,8 @@ export class SphereEngineV2 {
         radiusPx: new Float32Array(0), vis: new Float32Array(0), emph: new Float32Array(0),
     };
     private worldZ: Float32Array = new Float32Array(0);
+    /** Chiave di ordinamento: profondità, con film aperto e collegati sempre per ultimi (sopra) */
+    private sortZ: Float32Array = new Float32Array(0);
     private order: number[] = [];
     private tmp3 = [0, 0, 0];
     private v = new THREE.Vector3();
@@ -624,6 +626,7 @@ export class SphereEngineV2 {
             this.targetPos = new Float32Array(n * 3);
             this.stateTarget = new Float32Array(n * 3);
             this.worldZ = new Float32Array(n);
+            this.sortZ = new Float32Array(n);
             this.frame = {
                 sx: new Float32Array(n), sy: new Float32Array(n), facing: new Float32Array(n),
                 radiusPx: new Float32Array(n), vis: new Float32Array(n), emph: new Float32Array(n),
@@ -1227,9 +1230,14 @@ export class SphereEngineV2 {
             const v = this.v.fromArray(this.localPos, i * 3);
             const r = v.length() || 1e-5;
             v.applyQuaternion(qx);
-            this.frame.facing[i] = clamp(v.z / r, -1, 1); // rispetto al centro della sfera
+            let facing = clamp(v.z / r, -1, 1); // rispetto al centro della sfera
+            // Film aperto e collegati: sempre nitidi e sopra gli altri (come nello shader)
+            const focus = this.selected !== null && this.stateTarget[i * 3] > 0.6;
+            if (focus) facing = Math.max(facing, 0.8);
+            this.frame.facing[i] = facing;
             v.add(this.group.position);
             this.worldZ[i] = v.z;
+            this.sortZ[i] = v.z + (focus ? 1000 : 0) + (i === this.selected ? 1000 : 0);
             v.project(this.camera);
             this.frame.sx[i] = (v.x * 0.5 + 0.5) * this.width;
             this.frame.sy[i] = (-v.y * 0.5 + 0.5) * this.height;
@@ -1323,7 +1331,7 @@ export class SphereEngineV2 {
 
     /** Ordina i nodi dal più lontano al più vicino (le trasparenze si sovrappongono bene) */
     private sortByDepth() {
-        const ord = this.order, z = this.worldZ;
+        const ord = this.order, z = this.sortZ;
         // Insertion sort: tra un frame e l'altro l'ordine cambia poco, quindi è quasi O(n)
         for (let i = 1; i < ord.length; i++) {
             const cur = ord[i];

@@ -121,6 +121,9 @@ void main() {
 
     vec3 pos = nodePos(aNode);
     float facing = facingOf(pos);
+    // Film aperto e collegati restano nitidi anche ruotando la sfera attorno al film
+    // (il centro della sfera si sposta e il film risulterebbe "sul retro")
+    if (uSelected > -0.5 && st.x > 0.6) facing = max(facing, 0.8);
     float depth = facing * 0.5 + 0.5;
 
     float size = style.w * scale * mix(0.7, 1.08, depth);
@@ -247,6 +250,7 @@ void main() {
     vec3 p = slerpDir(da, db, t) * mix(ra, rb, t) * (1.0 + sin(3.14159265 * t) * bulge);
 
     float facing = facingOf(p);
+    if (uSelected > -0.5 && min(sa.x, sb.x) > 0.6) facing = max(facing, 0.6);
     int type = int(aMeta.x + 0.5);
     float mask = type == 0 ? uTypeMask.x : (type == 1 ? uTypeMask.y : uTypeMask.z);
     float base = type == 0 ? 0.34 : (type == 1 ? 0.28 : 0.2);

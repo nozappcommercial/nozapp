@@ -62,6 +62,7 @@ export class LabelLayer {
     private shown = new Uint8Array(0);
     private candidates: Candidate[] = [];
     private placed: { l: number; r: number; t: number; b: number }[] = [];
+    private obstacles: { i: number; x: number; y: number; r: number }[] = [];
 
     constructor(private getElements: () => (HTMLElement | null)[]) {}
 
@@ -117,7 +118,13 @@ export class LabelLayer {
         add(ctx.here ?? null, 4.2);
         add(ctx.hovered, 4);
         ctx.next?.forEach(i => add(i, 3.2 + ctx.relevance[i] * 0.2));
-        ctx.related.forEach(i => add(i, 2.5 + ctx.relevance[i] * 0.4));
+        // Collegati: con un film aperto solo i più rilevanti (gli altri al passaggio del mouse),
+        // così le etichette non coprono il gruppo di nodi attorno al film
+        const relatedCap = ctx.selected !== null ? (ctx.width <= 768 ? 4 : 7) : 12;
+        Array.from(ctx.related)
+            .sort((a, b) => ctx.relevance[b] - ctx.relevance[a])
+            .slice(0, relatedCap)
+            .forEach(i => add(i, 2.5 + ctx.relevance[i] * 0.4));
         if (ctx.matches) {
             let k = 0;
             for (const i of Array.from(ctx.matches).sort((a, b) => ctx.relevance[b] - ctx.relevance[a])) {
@@ -144,6 +151,26 @@ export class LabelLayer {
         const margin = 8, pad = 3;
         const nowShown = new Set<number>();
 
+        // Ostacoli: i nodi visibili ed evidenziati. Un'etichetta non deve coprirli, altrimenti
+        // non si vede (né si centra col dito) il nodo che sta sotto
+        const obstacles = this.obstacles;
+        obstacles.length = 0;
+        for (let i = 0; i < frame.sx.length; i++) {
+            if (frame.vis[i] < 0.5 || frame.emph[i] < 0.5 || frame.facing[i] < -0.2) continue;
+            const x = frame.sx[i], y = frame.sy[i];
+            if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
+            obstacles.push({ i, x, y, r: Math.max(frame.radiusPx[i], 4) * 1.45 + 2 });
+        }
+        const hitsNode = (l: number, t: number, r: number, b: number, own: number) => obstacles.some(o => {
+            if (o.i === own) return false;
+            const cx = Math.max(l, Math.min(o.x, r)), cy = Math.max(t, Math.min(o.y, b));
+            return (o.x - cx) * (o.x - cx) + (o.y - cy) * (o.y - cy) < o.r * o.r;
+        });
+        const hitsLabel = (l: number, t: number, r: number, b: number) =>
+            placed.some(o => l < o.r && r > o.l && t < o.b && b > o.t);
+        const selX = ctx.selected !== null ? frame.sx[ctx.selected] : 0;
+        const selY = ctx.selected !== null ? frame.sy[ctx.selected] : 0;
+
         for (const c of cands) {
             const el = els[c.i];
             if (!el) continue;
@@ -163,22 +190,55 @@ export class LabelLayer {
             const w = this.widths[c.i] * scale, h = this.heights[c.i] * scale;
             const sx = frame.sx[c.i], sy = frame.sy[c.i];
             if (c.prio < 5 && (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20)) continue;
+            const R = Math.min(frame.radiusPx[c.i], 60) * 1.3 + 6;
 
-            const x = Math.min(Math.max(sx, w / 2 + margin), W - w / 2 - margin);
-            const bottom = Math.max(sy - Math.min(frame.radiusPx[c.i], 60) - 6, h + margin);
-            const top = bottom - h;
-            if (c.prio < 4 && top < ctx.headerSafe) continue;
-            if (c.prio < 5 && ctx.panelRight > 0 && x + w / 2 > W - ctx.panelRight) continue;
-            // Scheda dal basso (mobile): nessuna etichetta sotto o sopra la scheda, nemmeno del selezionato
-            if (ctx.panelBottom > 0 && (bottom > H - ctx.panelBottom || top < 0)) continue;
+            // Posizioni possibili (centro dell'etichetta). Attorno a un film aperto si parte
+            // dal lato esterno, lontano dal film; altrimenti sopra, sotto, a destra, a sinistra
+            const options: [number, number][] = [];
+            if (ctx.selected !== null && c.i !== ctx.selected) {
+                let dx = sx - selX, dy = sy - selY;
+                const dl = Math.hypot(dx, dy);
+                if (dl > 1) {
+                    dx /= dl; dy /= dl;
+                    options.push([sx + dx * (R + w / 2), sy + dy * (R + h / 2)]);
+                }
+            }
+            options.push([sx, sy - R - h / 2], [sx, sy + R + h / 2], [sx + R + w / 2, sy], [sx - R - w / 2, sy]);
+            // Etichette importanti (film aperto, "Sei qui"…): se il gruppo attorno è fitto,
+            // si allontanano sopra o sotto finché trovano spazio libero
+            if (c.prio >= 4) {
+                for (let k = 1; k <= 6; k++) {
+                    options.push([sx, sy - R - h / 2 - k * 16], [sx, sy + R + h / 2 + k * 16]);
+                }
+            }
 
-            const rect = { l: x - w / 2 - pad, r: x + w / 2 + pad, t: top - pad, b: bottom + pad };
-            if (c.prio < 4 && placed.some(o => rect.l < o.r && rect.r > o.l && rect.t < o.b && rect.b > o.t)) continue;
-            placed.push(rect);
+            type Box = { cx: number; cy: number; l: number; t: number; r: number; b: number };
+            let chosen: Box | null = null;
+            let fallback: Box | null = null;
+            for (const [ox, oy] of options) {
+                const cx = Math.min(Math.max(ox, w / 2 + margin), W - w / 2 - margin);
+                const cy = oy;
+                const l = cx - w / 2, r = cx + w / 2, t = cy - h / 2, b = cy + h / 2;
+                if (t < margin || b > H - margin) continue;
+                if (c.prio < 4 && t < ctx.headerSafe) continue;
+                if (c.prio < 5 && ctx.panelRight > 0 && r > W - ctx.panelRight) continue;
+                // Scheda dal basso (mobile): nessuna etichetta sotto o sopra la scheda, nemmeno del selezionato
+                if (ctx.panelBottom > 0 && (b > H - ctx.panelBottom || t < 0)) continue;
+                const box: Box = { cx, cy, l, t, r, b };
+                if (!fallback) fallback = box;
+                if (hitsLabel(l - pad, t - pad, r + pad, b + pad)) continue;
+                if (hitsNode(l, t, r, b, c.i)) continue;
+                chosen = box;
+                break;
+            }
+            // Le etichette importanti (selezionato, focus, "Sei qui", hover) si mostrano comunque
+            if (!chosen && c.prio >= 4) chosen = fallback;
+            if (!chosen) continue;
+            placed.push({ l: chosen.l - pad, r: chosen.r + pad, t: chosen.t - pad, b: chosen.b + pad });
             nowShown.add(c.i);
 
             const blur = c.prio >= 4 || f > 0.3 ? 0 : Math.min(2, Math.round((0.3 - f) * 8) / 2);
-            const transform = `translate3d(${x.toFixed(1)}px, ${bottom.toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+            const transform = `translate3d(${chosen.cx.toFixed(1)}px, ${chosen.cy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
             const opacity = c.op.toFixed(2);
             const filter = blur > 0 ? `blur(${blur}px)` : 'none';
             if (this.lastTransform[c.i] !== transform) { el.style.transform = transform; this.lastTransform[c.i] = transform; }
