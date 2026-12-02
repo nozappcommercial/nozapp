@@ -4,8 +4,8 @@
  * Trasforma la sfera da "punti sparsi" a una mappa con un itinerario:
  * - Partenza: i Pilastri (i film che l'utente ama, al centro della sfera).
  * - Tappe: i film segnati come visti (o "mi piace", che implica la visione), in
- *   ordine di tempo. Ogni tappa è raggiunta da un film già percorso a cui è
- *   collegata: quel collegamento diventa un tratto del percorso (illuminato).
+ *   ordine di tempo. Tratti del percorso (illuminati): tutti i collegamenti tra una
+ *   tappa e un altro film già percorso (un'altra tappa o un pilastro).
  * - "Sei qui": l'ultima tappa (o il pilastro al vertice, se non c'è ancora nessuna tappa).
  * - Prossime tappe: i film collegati a "Sei qui" non ancora visti né ignorati,
  *   ordinati per forza del collegamento e preferendo chi porta verso l'esterno
@@ -29,7 +29,7 @@ export interface JourneyEdge {
 export interface JourneySegment {
     from: number;
     to: number;
-    /** Numero della tappa raggiunta con questo tratto (1 = prima tappa) */
+    /** Tappa che ha acceso il tratto (la più recente dei due capi; 1 = prima tappa) */
     step: number;
 }
 
@@ -40,7 +40,7 @@ export interface Journey {
     steps: number[];
     /** indice nodo → numero di tappa (1-based) */
     stepOf: Map<number, number>;
-    /** Tratti percorsi (da un film già percorso alla tappa successiva) */
+    /** Tratti percorsi: collegamenti tra una tappa e un altro film percorso */
     segments: JourneySegment[];
     /** Posizione attuale ("Sei qui") */
     current: number | null;
@@ -69,24 +69,16 @@ export function computeJourney(nodes: JourneyNode[], edges: JourneyEdge[], maxNe
 
     const stepOf = new Map<number, number>();
     const reached = new Set<number>(origins);
-    const order = new Map<number, number>(); // per scegliere il genitore più recente
-    origins.forEach(o => order.set(o, -1));
     const segments: JourneySegment[] = [];
 
+    // Ogni nuova tappa accende tutti i suoi collegamenti con ciò che è già percorso
+    // (tappe precedenti e pilastri); senza collegamenti è un nuovo ramo
     steps.forEach((s, k) => {
         stepOf.set(s, k + 1);
-        // Da dove ci si è arrivati: la tappa precedente più recente collegata, altrimenti
-        // il pilastro col collegamento più forte; senza collegamenti è un nuovo ramo
-        let parent: number | null = null;
-        let best = -Infinity;
-        adj[s].forEach((w, j) => {
-            if (!reached.has(j)) return;
-            const score = (order.get(j) ?? -1) * 10 + w;
-            if (score > best) { best = score; parent = j; }
+        Array.from(adj[s].keys()).sort((a, b) => a - b).forEach(j => {
+            if (reached.has(j)) segments.push({ from: j, to: s, step: k + 1 });
         });
-        if (parent !== null) segments.push({ from: parent, to: s, step: k + 1 });
         reached.add(s);
-        order.set(s, k);
     });
 
     const current = steps.length ? steps[steps.length - 1] : (origins[0] ?? null);

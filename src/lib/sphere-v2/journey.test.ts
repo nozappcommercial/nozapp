@@ -39,6 +39,21 @@ describe('computeJourney', () => {
         expect(j.current).toBe(4);
     });
 
+    it('illumina tutti i collegamenti tra film percorsi, non solo un filo', () => {
+        // 1 e 3 visti, entrambi collegati al pilastro; 3 visto dopo 1
+        const j = computeJourney(nodes({
+            1: { interaction: 'seen', interactionAt: 1 },
+            3: { interaction: 'seen', interactionAt: 2 },
+            4: { interaction: 'seen', interactionAt: 3 },
+        }), [...edges, { from: 1, to: 3, weight: 1 }]);
+        expect(j.segments).toEqual([
+            { from: 0, to: 1, step: 1 },
+            { from: 0, to: 3, step: 2 },
+            { from: 1, to: 3, step: 2 },
+            { from: 3, to: 4, step: 3 },
+        ]);
+    });
+
     it('in un vicolo cieco riparte dalle tappe precedenti; i film ignorati non sono suggeriti', () => {
         const j = computeJourney(nodes({
             3: { interaction: 'seen', interactionAt: 1 },

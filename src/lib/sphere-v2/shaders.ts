@@ -209,7 +209,7 @@ void main() {
     float glow = exp(-d * d * 0.85) * 0.22;
     float ring = vRing * ringAt(d, 1.5, 0.045, aa);
 
-    // Percorso: film visto (anello dorato come i tratti del percorso + spunta), pilastro di
+    // Percorso: film visto (anello e spunta nel colore del guscio), pilastro di
     // partenza (anello sottile), prossima tappa (anello tratteggiato che gira), "Sei qui"
     // (anello che pulsa con alone dorato)
     float seen = step(0.75, vJourney.x);
@@ -237,7 +237,8 @@ void main() {
     a = max(a, max(originRing, max(badge, outline)));
     vec3 col = mix(vColor, uGold, halo * (1.0 - core));
     col = mix(col, uInk, ring * (1.0 - core) * 0.85);
-    col = mix(col, uGold, visited * (1.0 - core));
+    // Anello del film visto nel colore del suo guscio (un filo più scuro del nucleo)
+    col = mix(col, mix(vNodeColor, uInk, 0.18), visited * (1.0 - core));
     col = mix(col, uInk, originRing * (1.0 - core) * 0.8);
     col = mix(col, uGold, nextRing * (1.0 - core));
     col = mix(col, uEmber, here * (1.0 - core));
