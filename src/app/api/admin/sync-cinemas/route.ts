@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { config } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { CINEMA_DIRECTORY_TAG } from "@/lib/cinema/directory";
 import {
   DEFAULT_OVERPASS_URLS,
   ITALY_CINEMAS_QUERY,
@@ -117,6 +119,9 @@ export async function GET(req: Request) {
   if (deactivateError) {
     console.error("Disattivazione sale obsolete fallita", deactivateError);
   }
+
+  // L'elenco pubblico (/api/cinema/directory) si rigenera alla prossima richiesta
+  revalidateTag(CINEMA_DIRECTORY_TAG, "max");
 
   return NextResponse.json({
     message: `Importate ${cinemas.length} sale.`,
