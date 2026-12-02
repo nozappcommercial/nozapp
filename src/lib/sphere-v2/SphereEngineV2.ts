@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { computeSphereLayout, focusLayout, hash01, SHELL_RADII } from './layout';
+import { computeSphereLayout, focusLayout, hash01, separateDirections, SHELL_RADII } from './layout';
 import { computeRelevance, LABEL_RELEVANCE_THRESHOLD, nodeSize, restingLabelBudget } from './relevance';
 import { DELAY_MAX, EDGE_FRAGMENT, EDGE_VERTEX, NODE_FRAGMENT, NODE_VERTEX, TEX_W } from './shaders';
 import { LabelLayer, type LabelFrame } from './labels';
@@ -723,14 +723,30 @@ export class SphereEngineV2 {
         this.group.quaternion.premultiply(this.q.setFromAxisAngle(this.axis.set(1, 0, 0), 0.18));
     }
 
-    /** Posizioni di arrivo: layout di base, con i correlati del nodo selezionato avvicinati */
+    /**
+     * Posizioni di arrivo: layout di base (con i correlati del nodo selezionato avvicinati),
+     * poi separazione minima tra i nodi perché non si sovrappongano, né nello stesso guscio
+     * né tra gusci diversi visti di fronte. Il film selezionato resta fermo.
+     */
     private computeTargets() {
         const sel = this.selected;
-        const dirs = sel !== null ? focusLayout(this.baseDirs, sel, this.selectedNeighbors, 0.42) : this.baseDirs;
+        const focused = sel !== null ? focusLayout(this.baseDirs, sel, this.selectedNeighbors, 0.42) : this.baseDirs;
         const rSel = sel !== null ? SHELL_RADII[this.nodes[sel].shell] ?? 1 : 0;
+        const radii = new Float32Array(this.n);
+        const angRadius = new Float32Array(this.n);
         for (let i = 0; i < this.n; i++) {
             let r: number = SHELL_RADII[this.nodes[i].shell] ?? SHELL_RADII[2];
-            if (sel !== null && this.selectedNeighbors.has(i)) r = r + (rSel - r) * 0.45;
+            // Con un film aperto i collegati vanno alla sua stessa distanza dal centro: stanno
+            // tutti su una sfera, così la separazione minima vale anche per loro (niente
+            // nodi che si coprono perché a profondità diverse)
+            if (sel !== null && this.selectedNeighbors.has(i)) r = rSel;
+            radii[i] = r;
+            // Ingombro del nodo visto dal centro: nucleo + anelli (visto, prossima tappa, selezione)
+            angRadius[i] = ((this.sizes[i] || 0.03) * (i === sel ? 1.9 : 1.55)) / r;
+        }
+        const dirs = separateDirections(focused, angRadius, { pinned: sel, iterations: 40 });
+        for (let i = 0; i < this.n; i++) {
+            const r = radii[i];
             this.targetPos[i * 3] = dirs[i * 3] * r;
             this.targetPos[i * 3 + 1] = dirs[i * 3 + 1] * r;
             this.targetPos[i * 3 + 2] = dirs[i * 3 + 2] * r;

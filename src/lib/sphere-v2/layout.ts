@@ -313,3 +313,68 @@ export function focusLayout(dirs: Float32Array, selected: number, neighbors: Ite
     }
     return out;
 }
+
+/**
+ * Separazione minima tra i nodi: ogni coppia deve distare (in angolo, visto dal centro
+ * della sfera) almeno angRadius[i] + angRadius[j]. Le coppie troppo vicine si allontanano
+ * lungo la superficie, metà spostamento a testa (tutto sull'altro se uno è fermo).
+ * Vale anche tra gusci diversi: visti di fronte, due nodi nella stessa direzione si
+ * coprono. `pinned` non si muove (es. il film selezionato). O(n²) per iterazione.
+ */
+export function separateDirections(
+    dirs: Float32Array,
+    angRadius: ArrayLike<number>,
+    options: { pinned?: number | null; iterations?: number; active?: (i: number) => boolean } = {}
+): Float32Array {
+    const out = new Float32Array(dirs);
+    const n = out.length / 3;
+    const iterations = options.iterations ?? 30;
+    const pinned = options.pinned ?? null;
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) if (!options.active || options.active(i)) idx.push(i);
+
+    const push = (i: number, ox: number, oy: number, oz: number, amount: number) => {
+        // Sposta i lontano dalla direzione o, lungo il cerchio massimo
+        const ax = out[i * 3], ay = out[i * 3 + 1], az = out[i * 3 + 2];
+        const dot = ax * ox + ay * oy + az * oz;
+        let tx = ax * dot - ox, ty = ay * dot - oy, tz = az * dot - oz;
+        let tl = Math.hypot(tx, ty, tz);
+        if (tl < 1e-6) {
+            // Direzioni coincidenti: verso deterministico perpendicolare
+            tx = hash01(i, 21) - 0.5; ty = hash01(i, 22) - 0.5; tz = hash01(i, 23) - 0.5;
+            const d2 = tx * ax + ty * ay + tz * az;
+            tx -= ax * d2; ty -= ay * d2; tz -= az * d2;
+            tl = Math.hypot(tx, ty, tz) || 1;
+        }
+        tx /= tl; ty /= tl; tz /= tl;
+        const c = Math.cos(amount), s = Math.sin(amount);
+        let nx = ax * c + tx * s, ny = ay * c + ty * s, nz = az * c + tz * s;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        out[i * 3] = nx; out[i * 3 + 1] = ny; out[i * 3 + 2] = nz;
+    };
+
+    for (let it = 0; it < iterations; it++) {
+        let moved = false;
+        for (let a = 0; a < idx.length; a++) {
+            const i = idx[a];
+            for (let b = a + 1; b < idx.length; b++) {
+                const j = idx[b];
+                const min = angRadius[i] + angRadius[j];
+                const dot = out[i * 3] * out[j * 3] + out[i * 3 + 1] * out[j * 3 + 1] + out[i * 3 + 2] * out[j * 3 + 2];
+                if (dot < Math.cos(min)) continue; // già abbastanza lontani
+                const ang = Math.acos(Math.min(1, Math.max(-1, dot)));
+                const deficit = (min - ang) * 1.02;
+                if (deficit <= 1e-6) continue;
+                const ix = out[i * 3], iy = out[i * 3 + 1], iz = out[i * 3 + 2];
+                const jx = out[j * 3], jy = out[j * 3 + 1], jz = out[j * 3 + 2];
+                if (i === pinned) push(j, ix, iy, iz, deficit);
+                else if (j === pinned) push(i, jx, jy, jz, deficit);
+                else { push(i, jx, jy, jz, deficit / 2); push(j, ix, iy, iz, deficit / 2); }
+                moved = true;
+            }
+        }
+        if (!moved) break;
+    }
+    return out;
+}

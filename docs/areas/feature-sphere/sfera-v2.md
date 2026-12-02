@@ -28,7 +28,8 @@ Il layout calcola una **direzione** per ogni film; il raggio dipende solo dal gu
 - Partenza: spirale di Fibonacci per i Pilastri; gli altri nodi partono dalla direzione media dei vicini nei gusci interni.
 - Forze (d3-force-3d): collegamenti editoriali con forza da tipo (`thematic` > `stylistic` > `contrast`) e da `weight` (ora passato al client da `graph.ts`), legami deboli per tag simili (Jaccard ≥ 0.4, max 2 per nodo), repulsione forte nello stesso guscio e debole tra gusci. Dopo ogni passo i punti sono riproiettati sulla sfera.
 - Deterministico; con `previous` riparte dalle direzioni attuali (filtri e nuovi dati spostano i nodi invece di farli riapparire).
-- `focusLayout` avvicina i collegati al nodo selezionato.
+- `focusLayout` avvicina i collegati al nodo selezionato; con un film aperto i collegati vanno alla sua stessa distanza dal centro.
+- `separateDirections` (applicata dal motore a ogni nuovo layout, con il film selezionato fermo) impone una distanza angolare minima tra ogni coppia di nodi, pari alla somma dei loro ingombri (nucleo + anelli), anche tra gusci diversi. Misura con 300 nodi di prova: 0 sovrapposizioni tra i nodi in evidenza con un film aperto (fino a 30 collegati) e in Scoperta; possono restarne rare tra gusci diversi viste di sbieco (dipendono dal punto di vista).
 
 **Rilevanza** (`relevance.ts`): punteggio 0–1 da guscio, collegamenti pesati e interazioni. Decide la dimensione del nodo e quali etichette restano visibili a riposo (al massimo 10 su desktop, 6 su tablet, 4 su telefono).
 

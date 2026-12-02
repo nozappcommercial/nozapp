@@ -104,3 +104,30 @@ describe('computeRelevance', () => {
         expect(nodeSize(1)).toBeGreaterThan(nodeSize(0));
     });
 });
+
+import { separateDirections } from './layout';
+
+describe('separateDirections', () => {
+    it('allontana i nodi troppo vicini fino alla distanza minima e lascia fermo quello bloccato', () => {
+        // 30 nodi tutti quasi nella stessa direzione
+        const n = 30;
+        const dirs = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+            const x = (i % 6) * 0.01, y = Math.floor(i / 6) * 0.01;
+            const l = Math.hypot(x, y, 1);
+            dirs.set([x / l, y / l, 1 / l], i * 3);
+        }
+        const ang = new Float32Array(n).fill(0.06);
+        const out = separateDirections(dirs, ang, { pinned: 0, iterations: 80 });
+        let worst = Infinity;
+        for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) worst = Math.min(worst, angleBetween(out, a, b));
+        expect(worst).toBeGreaterThan(0.12 * 0.97);
+        expect(Array.from(out.slice(0, 3))).toEqual(Array.from(dirs.slice(0, 3)));
+        for (let i = 0; i < n; i++) expect(Math.hypot(out[i * 3], out[i * 3 + 1], out[i * 3 + 2])).toBeCloseTo(1, 5);
+    });
+
+    it('non tocca nodi già distanti', () => {
+        const dirs = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+        expect(Array.from(separateDirections(dirs, [0.1, 0.1, 0.1]))).toEqual(Array.from(dirs));
+    });
+});
