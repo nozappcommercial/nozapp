@@ -24,7 +24,7 @@ export async function GET() {
   }
 
   return NextResponse.json(
-    { ...directory, available: directory.cinemas.length > 0 },
+    { ...directory, available: true },
     {
       headers: {
         // Un'ora sul browser, un giorno sulla CDN, poi ancora una settimana "stale" mentre si rigenera

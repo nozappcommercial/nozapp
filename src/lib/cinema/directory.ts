@@ -47,15 +47,17 @@ async function loadDirectory(): Promise<{ cinemas: DirectoryCinema[]; updatedAt:
         }
         if (!data || data.length < PAGE) break;
     }
+    // Elenco vuoto (import non ancora fatto): errore, così non resta in cache per 24 ore
+    if (cinemas.length === 0) throw new Error('cinemas: tabella vuota');
     return { cinemas, updatedAt };
 }
 
-const getCachedDirectory = unstable_cache(loadDirectory, ['cinema-directory-v1'], {
+const getCachedDirectory = unstable_cache(loadDirectory, ['cinema-directory-v2'], {
     revalidate: 86400,
     tags: [CINEMA_DIRECTORY_TAG],
 });
 
-/** null se l'elenco non è disponibile (tabella non migrata, Supabase irraggiungibile) */
+/** null se l'elenco non è disponibile (tabella non migrata o vuota, Supabase irraggiungibile) */
 export async function getCinemaDirectory(): Promise<{ cinemas: DirectoryCinema[]; updatedAt: string | null } | null> {
     try {
         return await getCachedDirectory();

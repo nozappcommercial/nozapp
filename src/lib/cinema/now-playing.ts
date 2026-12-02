@@ -152,12 +152,15 @@ async function loadNowPlaying(): Promise<Omit<NowPlayingResult, 'available'>> {
         };
     });
 
+    // Lista vuota: errore, così non resta in cache per 6 ore
+    if (movies.length === 0) throw new Error('TMDB now_playing: nessun film');
+
     const d = pages[0]?.dates;
     return { movies, dates: d?.minimum && d?.maximum ? { from: d.minimum, to: d.maximum } : null };
 }
 
 // Un errore non viene messo in cache: alla richiesta successiva si riprova
-const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v1'], {
+const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v2'], {
     revalidate: REVALIDATE_SECONDS,
     tags: ['cinema-now-playing'],
 });
