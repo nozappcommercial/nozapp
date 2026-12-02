@@ -3,14 +3,7 @@ import { useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-interface CarouselMovie {
-    id: string | number;
-    title: string;
-    director: string;
-    year: number;
-    themes: string[];
-    poster?: string;
-}
+import type { CarouselMovie } from "@/lib/cinema/carousel";
 
 interface NowShowingCarouselProps {
     movies: CarouselMovie[];
@@ -208,6 +201,11 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                                             />
                                         )}
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-50 group-hover:opacity-90 transition-opacity duration-400" />
+                                        {movie.inSphere && (
+                                            <span className="absolute top-2 left-2 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[7px] uppercase tracking-[0.15em]">
+                                                Nella sfera
+                                            </span>
+                                        )}
                                     </div>
 
                                     {/* Info */}
@@ -216,7 +214,9 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                                             {movie.title}
                                         </h3>
                                         <div className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mb-2">
-                                            {movie.director} <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>
+                                            {movie.director
+                                                ? <>{movie.director}{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>
+                                                : <>In sala{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>}
                                         </div>
 
                                         {/* Themes tags */}

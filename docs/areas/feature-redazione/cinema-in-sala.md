@@ -10,7 +10,11 @@ macroarea: feature-redazione
 # Cinema in Sala
 
 ## Panoramica
-Sezione "in programmazione" della pagina `/sphere`: un carosello di film in sala gestiti a mano dalla redazione nel pannello admin, con scadenza automatica.
+Sezione "in programmazione" della pagina `/sphere`: un carosello di film in sala.
+- **In testa** ci sono i film scelti a mano dalla redazione nel pannello admin, con scadenza automatica.
+- **Dopo** ci sono i film in sala in Italia presi da TMDB (dal 02-12-2026), senza doppioni e solo con la locandina. Così il carosello non resta vuoto quando la redazione non ha film attivi.
+- I film TMDB presenti anche nel catalogo hanno il badge "Nella sfera".
+- L'unione si fa in `buildCarouselMovies` (`src/lib/cinema/carousel.ts`, con test), al massimo 18 film. Vedi [[areas/feature-cinema/film-al-cinema]].
 
 ## Analisi tecnica
 
@@ -35,7 +39,7 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 
 **Link a `/cinema`:** l'intestazione del carosello ha il link "Trova un cinema vicino ⇢" verso la pagina [[areas/feature-cinema/film-al-cinema]], dove gli stessi film compaiono come "Scelti dalla redazione".
 
-**Props:** `movies: { id: number; title; director; year; themes: string[]; poster?: string }[]` (in `/sphere/page.tsx` vengono passati al massimo 3 temi per film).
+**Props:** `movies: CarouselMovie[]` (`src/lib/cinema/carousel.ts`): `id`, `title`, `director?` (assente per i film TMDB, che mostrano "In sala"), `year`, `themes` (al massimo 3), `poster?`, `inSphere?`.
 
 ## Punti di attenzione
 - **ID non validi**: in `src/app/sphere/page.tsx` l'id numerico è calcolato come `Number(m.id.split('-')[0])` da un UUID: per la maggior parte degli UUID (che contengono lettere) il risultato è `NaN`, con chiavi React duplicate. Meglio passare l'UUID come stringa.

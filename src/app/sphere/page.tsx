@@ -3,6 +3,8 @@ export const dynamic = 'force-dynamic';
 import { getPersonalizedGraph } from "@/app/actions/graph";
 import { getPublishedArticles } from "@/app/actions/editorial";
 import { getCinemaMoviesPublic } from "@/app/actions/cinema";
+import { getNowPlayingItaly } from "@/lib/cinema/now-playing";
+import { buildCarouselMovies } from "@/lib/cinema/carousel";
 import SphereWithProfile from "@/components/profile/SphereWithProfile";
 import SphereScrollSnap from "@/components/sphere/SphereScrollSnap";
 import EditorialSection from "@/components/home/EditorialSection";
@@ -34,10 +36,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
   // Removed forced admin redirect to allow admins to view the public sphere
   // Admin access will be handled via a dedicated entry point in the header
 
-  const [graph, articles, cinemaMoviesData] = await Promise.all([
+  const [graph, articles, cinemaMoviesData, nowPlaying] = await Promise.all([
     getPersonalizedGraph(),
     getPublishedArticles(),
-    getCinemaMoviesPublic()
+    getCinemaMoviesPublic(),
+    getNowPlayingItaly() // in cache per 6 ore: nessuna chiamata TMDB in più per visita
   ]);
 
   const mock = mockCount > 0 ? generateMockGraph(mockCount) : null;
@@ -67,16 +70,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
   // Capped edges as fallback if DB edges are too sparse or for consistency
   const cappedEdges = mock ? edges : edges.slice(0, 150);
 
-  // 3. CAROUSEL MOVIES (Fetch from manual admin management)
-  const carouselMovies = (cinemaMoviesData || []).map((m: CinemaMovie) => ({
+  // 3. CAROSELLO: prima i film della redazione, poi i film in sala in Italia (TMDB)
+  const editorialPicks = (cinemaMoviesData || []).map((m: CinemaMovie) => ({
     id: m.id, // uuid: usato come key dal carosello (prima Number(uuid) dava NaN)
     title: m.title,
     director: m.director,
     year: m.year,
-    themes: m.themes.slice(0, 3), 
+    themes: m.themes,
     // Solo URL su host consentiti da next.config.mjs, altrimenti /_next/image risponde 400
     poster: safeImageSrc(m.poster_url, 'cinema') || undefined
   }));
+  const carouselMovies = buildCarouselMovies(editorialPicks, nowPlaying.movies);
 
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">
