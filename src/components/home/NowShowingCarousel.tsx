@@ -19,56 +19,100 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
     }, []);
 
     // ─── Autoscroll ────────────────────────────────────────────
+    // L'elenco è ripetuto 3 volte e la posizione resta nella copia centrale, così si
+    // scorre a mano in entrambe le direzioni e il giro infinito non si vede.
+    // Mentre l'utente tocca o scorre (anche per inerzia, su iOS dura dopo aver staccato
+    // il dito) l'autoscroll non scrive scrollLeft: prima le due spinte si contendevano
+    // la posizione a ogni frame e il carosello tremava.
     useEffect(() => {
         const el = scrollRef.current;
         if (!el || movies.length === 0) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        let animationId: number;
-        let isHovering = false;
-        let scrollPos = el.scrollLeft;
+        // px al secondo, indipendente dai frame (gli iPhone Pro vanno a 120 Hz)
+        const SPEED_PX_PER_S = 30;
+        const RESUME_AFTER_MS = 2500; // pausa dopo l'ultimo scorrimento a mano
 
-        const scrollStep = () => {
-            if (!isHovering && el) {
-                scrollPos += 0.5;
+        let animationId = 0;
+        let hovering = false;
+        let touching = false;
+        let visible = true;
+        let lastUserScrollAt = 0;
+        let scrollPos = 0;
+        let lastFrameAt = 0;
+        // Ultimo valore scritto dall'autoscroll (-1 = in pausa): uno scroll diverso è dell'utente
+        let written = -1;
 
-                // Infinite loop logic: the content is duplicated 3 times.
-                // When we scroll past the first 1/3, we instantly jump back to 0.
-                const oneThirdWidth = el.scrollWidth / 3;
+        // Larghezza di una copia dell'elenco: distanza tra la prima card e la sua ripetizione
+        const period = () => {
+            const first = cardsRef.current[0];
+            const repeat = cardsRef.current[movies.length];
+            return first && repeat ? repeat.offsetLeft - first.offsetLeft : 0;
+        };
+        const wrap = (pos: number) => {
+            const p = period();
+            if (p <= 0) return pos;
+            while (pos >= 2 * p) pos -= p;
+            while (pos < p) pos += p;
+            return pos;
+        };
 
-                if (scrollPos >= oneThirdWidth) {
-                    scrollPos -= oneThirdWidth;
-                }
+        // Posizione iniziale nella copia centrale; segnata come nostra, così non conta come scroll dell'utente
+        el.scrollLeft = wrap(el.scrollLeft);
+        scrollPos = el.scrollLeft;
+        written = scrollPos;
 
+        const step = (now: number) => {
+            // Dopo una pausa lunga (scheda in background) non si recupera tutto in un colpo
+            const dt = lastFrameAt ? Math.min(now - lastFrameAt, 50) : 0;
+            lastFrameAt = now;
+            const paused = hovering || touching || !visible || now - lastUserScrollAt < RESUME_AFTER_MS;
+            if (paused) {
+                written = -1;
+            } else {
+                // Alla ripresa si parte da dove l'utente ha lasciato
+                scrollPos = wrap((written < 0 ? el.scrollLeft : scrollPos) + (SPEED_PX_PER_S * dt) / 1000);
                 el.scrollLeft = scrollPos;
+                written = el.scrollLeft;
             }
-            animationId = requestAnimationFrame(scrollStep);
+            animationId = requestAnimationFrame(step);
+        };
+        animationId = requestAnimationFrame(step);
+
+        const onScroll = () => {
+            if (written >= 0 && Math.abs(el.scrollLeft - written) <= 2) return; // scroll nostro
+            lastUserScrollAt = performance.now();
+            written = -1;
+        };
+        // Solo il mouse vero: su iOS un tocco simula mouseenter senza mai il mouseleave
+        const onPointerEnter = (e: PointerEvent) => { if (e.pointerType === "mouse") hovering = true; };
+        const onPointerLeave = (e: PointerEvent) => { if (e.pointerType === "mouse") hovering = false; };
+        const onTouchStart = () => { touching = true; };
+        const onTouchEnd = () => {
+            touching = false;
+            lastUserScrollAt = performance.now();
         };
 
-        animationId = requestAnimationFrame(scrollStep);
+        // Fuori schermo non serve scorrere (e non si disturba lo scorrimento della pagina)
+        const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+        visibility.observe(el);
 
-        const handleMouseEnter = () => { isHovering = true; };
-        const handleMouseLeave = () => {
-            isHovering = false;
-            if (el) scrollPos = el.scrollLeft;
-        };
-
-        const handleTouchStart = () => { isHovering = true; };
-        const handleTouchEnd = () => {
-            isHovering = false;
-            if (el) scrollPos = el.scrollLeft;
-        };
-
-        el.addEventListener("mouseenter", handleMouseEnter);
-        el.addEventListener("mouseleave", handleMouseLeave);
-        el.addEventListener("touchstart", handleTouchStart, { passive: true });
-        el.addEventListener("touchend", handleTouchEnd, { passive: true });
+        el.addEventListener("scroll", onScroll, { passive: true });
+        el.addEventListener("pointerenter", onPointerEnter);
+        el.addEventListener("pointerleave", onPointerLeave);
+        el.addEventListener("touchstart", onTouchStart, { passive: true });
+        el.addEventListener("touchend", onTouchEnd, { passive: true });
+        el.addEventListener("touchcancel", onTouchEnd, { passive: true });
 
         return () => {
             cancelAnimationFrame(animationId);
-            el.removeEventListener("mouseenter", handleMouseEnter);
-            el.removeEventListener("mouseleave", handleMouseLeave);
-            el.removeEventListener("touchstart", handleTouchStart);
-            el.removeEventListener("touchend", handleTouchEnd);
+            visibility.disconnect();
+            el.removeEventListener("scroll", onScroll);
+            el.removeEventListener("pointerenter", onPointerEnter);
+            el.removeEventListener("pointerleave", onPointerLeave);
+            el.removeEventListener("touchstart", onTouchStart);
+            el.removeEventListener("touchend", onTouchEnd);
+            el.removeEventListener("touchcancel", onTouchEnd);
         };
     }, [movies]);
 
@@ -174,7 +218,8 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                         <div
                             ref={scrollRef}
                             className="flex overflow-x-auto gap-6 pb-10 pt-4 px-8"
-                            style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}
+                            // overscroll contain: lo scorrimento orizzontale non attiva il "torna indietro" di iOS
+                            style={{ msOverflowStyle: 'none', scrollbarWidth: 'none', overscrollBehaviorX: 'contain' }}
                         >
                             {[...movies, ...movies, ...movies].map((movie, idx) => (
                                 <div

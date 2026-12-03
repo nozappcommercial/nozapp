@@ -35,7 +35,17 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 **Percorso:** `src/components/home/NowShowingCarousel.tsx`
 **Ruolo:** Carosello orizzontale a scorrimento automatico.
 
-**Descrizione:** i contenuti vengono triplicati e lo scroll avanza di 0,5 px per frame con `requestAnimationFrame`; superato un terzo della larghezza torna indietro di un terzo, creando un loop infinito. Lo scroll si ferma al passaggio del mouse.
+**Descrizione:**
+- I contenuti vengono triplicati e la posizione resta nella copia centrale: si scorre a mano in entrambe le direzioni e il giro infinito non si vede. La larghezza di una copia si misura tra la prima card e la sua ripetizione.
+- L'autoscroll avanza di 30 px al secondo con `requestAnimationFrame`, a velocità indipendente dai frame: gli schermi a 120 Hz non lo raddoppiano.
+- Si ferma:
+  - al passaggio del mouse (solo mouse vero: su iOS un tocco simula `mouseenter` senza `mouseleave`);
+  - mentre il dito tocca il carosello;
+  - per 2,5 s dopo l'ultimo scorrimento fatto dall'utente, inerzia compresa;
+  - quando il carosello è fuori schermo;
+  - del tutto con `prefers-reduced-motion`.
+- Gli scroll dell'utente si distinguono da quelli dell'autoscroll confrontando `scrollLeft` con l'ultimo valore scritto.
+- Fino al 03-12-2026 l'autoscroll ripartiva appena si staccava il dito, mentre l'inerzia di iOS continuava a muovere il carosello: le due spinte si contendevano la posizione e il carosello tremava.
 
 **Link a `/cinema`:** l'intestazione del carosello ha il link "Trova un cinema vicino ⇢" verso la pagina [[areas/feature-cinema/film-al-cinema]], dove gli stessi film compaiono come "Scelti dalla redazione".
 
@@ -43,7 +53,6 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 
 ## Punti di attenzione
 - **ID non validi**: in `src/app/sphere/page.tsx` l'id numerico è calcolato come `Number(m.id.split('-')[0])` da un UUID: per la maggior parte degli UUID (che contengono lettere) il risultato è `NaN`, con chiavi React duplicate. Meglio passare l'UUID come stringa.
-- **Animazione continua**: il loop `requestAnimationFrame` gira anche fuori viewport e non rispetta `prefers-reduced-motion`.
 
 ## Vedi anche
 - [[areas/feature-cinema/feature-cinema]] — pagina "Film al cinema" (sale vicine e film in sala in Italia)
