@@ -158,6 +158,42 @@ export default function AdminUsersPage() {
         }
     }, [otpCode, roleMutation]);
 
+    /** Selettore del ruolo ed eliminazione: uguali in tabella (desktop) e nelle schede (mobile) */
+    const renderRoleControls = (user: DashboardUser, compact = false) => (
+        <div className="flex items-center gap-4">
+            <select
+                value={user.role}
+                onChange={(e) => handleRoleChangeRequest(user.id, e.target.value)}
+                aria-label={`Ruolo di ${user.display_name || user.email || 'utente'}`}
+                className={`text-[9px] font-mono uppercase tracking-[0.2em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${compact ? 'min-h-[40px]' : ''} ${
+                    user.role !== 'base'
+                        ? 'bg-black text-white border-black shadow-lg shadow-black/10'
+                        : 'bg-black/5 text-black/40 border-black/5 hover:border-black/20'
+                }`}
+            >
+                <option value="base">Utente</option>
+                <option value="redattore">Redattore</option>
+                <option value="analista">Analista</option>
+                <option value="admin">Amministratore</option>
+            </select>
+
+            <button
+                type="button"
+                aria-label={`Elimina ${user.display_name || user.email || 'utente'}`}
+                onClick={() => handleDeleteUser(user)}
+                // Su touch non c'è il passaggio del mouse: nelle schede il pulsante è sempre visibile
+                className={`p-2 border rounded-xl transition-all shadow-sm ${
+                    compact
+                        ? 'min-w-[40px] min-h-[40px] flex items-center justify-center text-rose-500 border-rose-100'
+                        : 'text-rose-300 border-transparent hover:text-white hover:bg-rose-500 hover:border-rose-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                }`}
+                title="Elimina utente"
+            >
+                <X size={14} />
+            </button>
+        </div>
+    );
+
     const filteredUsers = users.filter(u => {
         const matchesSearch = 
             (u.display_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
@@ -216,7 +252,32 @@ export default function AdminUsersPage() {
                     <p>Nessun utente trovato con i filtri correnti.</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-[32px] ring-1 ring-black/5 overflow-hidden shadow-2xl shadow-black/5">
+                <>
+                {/* Mobile: una scheda per utente (la tabella sarebbe larga tre schermi) */}
+                <ul className="md:hidden space-y-3" aria-busy={loading}>
+                    {filteredUsers.map(user => (
+                        <li key={user.id} className="bg-white rounded-3xl ring-1 ring-black/5 p-5 space-y-4">
+                            <div className="flex items-center gap-4 min-w-0">
+                                <div className="w-11 h-11 shrink-0 rounded-2xl bg-black/[0.03] border border-black/5 flex items-center justify-center font-serif italic text-lg text-black/40">
+                                    {(user.display_name || user.email || 'A')[0].toUpperCase()}
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="font-medium text-black/80 truncate">{user.display_name || 'Utente anonimo'}</div>
+                                    <div className="text-[11px] font-mono text-black/40 truncate">{user.email}</div>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-black/40">
+                                <span className="capitalize">{user.country || 'Paese sconosciuto'}</span>
+                                <span>{formatAge(user.birth_date)}</span>
+                                {user.gender && <span className="uppercase">{user.gender}</span>}
+                                <span>Dal {formatDate(user.created_at)}</span>
+                            </div>
+                            {renderRoleControls(user, true)}
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="hidden md:block bg-white rounded-[32px] ring-1 ring-black/5 overflow-hidden shadow-2xl shadow-black/5">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse min-w-[900px]">
                             <thead>
@@ -285,32 +346,7 @@ export default function AdminUsersPage() {
                                                 {formatDate(user.created_at)}
                                             </td>
                                             <td className="px-8 py-8">
-                                                <div className="flex items-center gap-4">
-                                                    <select 
-                                                        value={user.role} 
-                                                        onChange={(e) => handleRoleChangeRequest(user.id, e.target.value)}
-                                                        className={`text-[9px] font-mono uppercase tracking-[0.2em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${
-                                                            user.role !== 'base' 
-                                                                ? 'bg-black text-white border-black shadow-lg shadow-black/10' 
-                                                                : 'bg-black/5 text-black/40 border-black/5 hover:border-black/20'
-                                                        }`}
-                                                    >
-                                                        <option value="base">Utente</option>
-                                                        <option value="redattore">Redattore</option>
-                                                        <option value="analista">Analista</option>
-                                                        <option value="admin">Amministratore</option>
-                                                    </select>
-                                                    
-                                                    <button 
-                                                        type="button"
-                                                        aria-label={`Elimina ${user.display_name || user.email || 'utente'}`}
-                                                        onClick={() => handleDeleteUser(user)}
-                                                        className="p-2 text-rose-300 border border-transparent hover:text-white hover:bg-rose-500 hover:border-rose-500 rounded-xl transition-all shadow-sm opacity-0 group-hover:opacity-100"
-                                                        title="Elimina utente"
-                                                    >
-                                                        <X size={14} />
-                                                    </button>
-                                                </div>
+                                                {renderRoleControls(user)}
                                             </td>
                                         </tr>
                                     ))
@@ -319,6 +355,7 @@ export default function AdminUsersPage() {
                         </table>
                     </div>
                 </div>
+                </>
             )}
 
             {/* OTP Modal Overlay per approvazione Ruolo / Eliminazione */}
