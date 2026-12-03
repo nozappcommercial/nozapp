@@ -1,8 +1,10 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import { config } from '@/lib/config';
 import { candidateYears, matchCatalog, type CatalogFilm, type NowPlayingTitle } from './catalog-match';
+import { catalogFilmsForYears, themesFor } from './catalog';
+import { tmdbGet, tmdbImage } from './tmdb';
+import { sortByReleaseDesc } from './release-order';
 
 /**
  * FILM IN SALA IN ITALIA (TMDB /movie/now_playing?region=IT)
@@ -17,11 +19,8 @@ import { candidateYears, matchCatalog, type CatalogFilm, type NowPlayingTitle } 
 
 export const TMDB_NOTICE = 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
 
-const TMDB_BASE = 'https://api.themoviedb.org/3';
 const PAGES = 2; // 20 film per pagina
 const REVALIDATE_SECONDS = 6 * 60 * 60;
-/** Tempo massimo per una chiamata TMDB */
-const TMDB_TIMEOUT_MS = 4000;
 /** Dopo un errore non si riprova per questo tempo (per istanza): le pagine non pagano ogni volta l'attesa */
 const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 let lastFailureAt = 0;
@@ -60,68 +59,13 @@ interface TmdbNowPlayingPage {
     dates?: { minimum?: string; maximum?: string };
 }
 
-async function tmdbNowPlayingPage(key: string, page: number): Promise<TmdbNowPlayingPage> {
-    // Le chiavi v4 (token JWT "eyJ…") vanno nell'header, le v3 nella query: stessa logica di fix-directors
-    const isBearer = key.startsWith('eyJ');
-    const url = new URL(`${TMDB_BASE}/movie/now_playing`);
-    url.searchParams.set('language', 'it-IT');
-    url.searchParams.set('region', 'IT');
-    url.searchParams.set('page', String(page));
-    if (!isBearer) url.searchParams.set('api_key', key);
-
-    const res = await fetch(url, {
-        headers: { accept: 'application/json', ...(isBearer ? { authorization: `Bearer ${key}` } : {}) },
-        cache: 'no-store', // la cache è quella di unstable_cache qui sotto
-        signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
-    });
-    if (!res.ok) throw new Error(`TMDB now_playing ${res.status}`);
-    return res.json();
-}
+const tmdbNowPlayingPage = (page: number) =>
+    tmdbGet<TmdbNowPlayingPage>('/movie/now_playing', { language: 'it-IT', region: 'IT', page: String(page) });
 
 const yearOf = (date?: string) => (date && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : null);
 
-/** Film del catalogo negli anni indicati (paginato: PostgREST restituisce al massimo 1000 righe) */
-async function catalogFilmsForYears(years: number[]): Promise<CatalogFilm[]> {
-    if (years.length === 0) return [];
-    const supabase = createClient(config.NEXT_PUBLIC_SUPABASE_URL, config.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-        auth: { persistSession: false },
-    });
-    const films: CatalogFilm[] = [];
-    const PAGE = 1000;
-    for (let from = 0; from < 10 * PAGE; from += PAGE) {
-        const { data, error } = await supabase
-            .from('films')
-            .select('id, title, year')
-            .in('year', years)
-            .order('id')
-            .range(from, from + PAGE - 1);
-        if (error) throw new Error(`Catalogo films: ${error.message}`);
-        films.push(...((data ?? []) as CatalogFilm[]));
-        if (!data || data.length < PAGE) break;
-    }
-    return films;
-}
-
-async function themesFor(filmIds: number[]): Promise<Map<number, string[]>> {
-    const map = new Map<number, string[]>();
-    if (filmIds.length === 0) return map;
-    const supabase = createClient(config.NEXT_PUBLIC_SUPABASE_URL, config.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-        auth: { persistSession: false },
-    });
-    const { data } = await supabase.from('film_themes').select('film_id, theme').in('film_id', filmIds);
-    for (const row of (data ?? []) as { film_id: number; theme: string }[]) {
-        const list = map.get(row.film_id) ?? [];
-        list.push(row.theme);
-        map.set(row.film_id, list);
-    }
-    return map;
-}
-
 async function loadNowPlaying(): Promise<Omit<NowPlayingResult, 'available'>> {
-    const key = config.TMDB_API_KEY;
-    if (!key) throw new Error('TMDB_API_KEY mancante');
-
-    const pages = await Promise.all(Array.from({ length: PAGES }, (_, i) => tmdbNowPlayingPage(key, i + 1)));
+    const pages = await Promise.all(Array.from({ length: PAGES }, (_, i) => tmdbNowPlayingPage(i + 1)));
     const seen = new Set<number>();
     const raw = pages
         .flatMap(p => p.results ?? [])
@@ -153,7 +97,7 @@ async function loadNowPlaying(): Promise<Omit<NowPlayingResult, 'available'>> {
             year: yearOf(m.release_date),
             releaseDate: m.release_date || null,
             overview: m.overview?.trim() || null,
-            posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : null,
+            posterUrl: tmdbImage(m.poster_path, 'w342'),
             catalog: film ? { id: film.id, themes: (themes.get(film.id) ?? []).slice(0, 3) } : null,
         };
     });
@@ -161,12 +105,15 @@ async function loadNowPlaying(): Promise<Omit<NowPlayingResult, 'available'>> {
     // Lista vuota: errore, così non resta in cache per 6 ore
     if (movies.length === 0) throw new Error('TMDB now_playing: nessun film');
 
+    // Prima le uscite più recenti (vale per la griglia di /cinema e per il carosello della sfera)
+    sortByReleaseDesc(movies);
+
     const d = pages[0]?.dates;
     return { movies, dates: d?.minimum && d?.maximum ? { from: d.minimum, to: d.maximum } : null };
 }
 
 // Un errore non viene messo in cache: alla richiesta successiva si riprova
-const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v2'], {
+const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v3'], {
     revalidate: REVALIDATE_SECONDS,
     tags: ['cinema-now-playing'],
 });
