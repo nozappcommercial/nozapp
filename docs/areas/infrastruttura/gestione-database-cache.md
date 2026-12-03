@@ -28,7 +28,7 @@ L'infrastruttura dati di nozapp combina un database relazionale (PostgreSQL via 
 **Descrizione:**
 Utilizza Redis per tenere traccia delle richieste per IP o identificativo utente. 
 - **Configurazione**: attivo solo se sono presenti `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`; in loro assenza il rate limiting è disattivato.
-- **Finestre Scorrevoli**: Implementa finestre di throttling differenziate per percorsi API (60/min), percorsi Auth (5/15min) e percorsi Graph (120/h per utente: ogni apertura di `/sphere` ne consuma uno; fino al 03-12-2026 erano 10/h e l'undicesima apertura rompeva la sfera).
+- **Finestre Scorrevoli**: Implementa finestre di throttling differenziate per percorsi API (60/min), percorsi Auth (5/15min) percorsi Graph (120/h per utente: ogni apertura di `/sphere` ne consuma uno; fino al 03-12-2026 erano 10/h e l'undicesima apertura rompeva la sfera), codice admin (10 tentativi e 5 invii email ogni 15 minuti per utente).
 - **Integrazione Proxy**: Il ratelimiter è invocato direttamente dal `src/proxy.ts` prima di processare la richiesta.
 
 ## Punti di attenzione
