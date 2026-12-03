@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, X, Loader2, Calendar, Link as LinkIcon, Type, Clapperboard, Image as ImageIcon, Trash2, Tag } from 'lucide-react';
 import { upsertCinemaMovie, deleteCinemaMovie, CinemaMovieFormData } from '@/app/actions/cinema';
@@ -33,7 +33,16 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
     const [posterLoadError, setPosterLoadError] = useState(false);
     const posterCheck = checkImageUrl(formData.poster_url, 'cinema');
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    // Titolo su più righe: il campo cresce con il testo (su iPhone i titoli lunghi venivano tagliati)
+    const titleRef = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        const el = titleRef.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+    }, [formData.title]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         if (name === 'poster_url') setPosterLoadError(false);
         setFormData(prev => ({ 
@@ -110,17 +119,24 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     <div className="lg:col-span-2 space-y-8">
                         <div className="space-y-2">
-                            <label className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
+                            <label htmlFor="cinema-title" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                 <Clapperboard size={12} /> Titolo del Film
                             </label>
-                            <input
-                                type="text"
+                            <textarea
+                                ref={titleRef}
+                                id="cinema-title"
                                 name="title"
+                                rows={1}
                                 value={formData.title}
-                                onChange={handleChange}
+                                // Il titolo resta di una riga logica: niente a capo, nemmeno incollando
+                                onChange={e => {
+                                    e.target.value = e.target.value.replace(/[\r\n]+/g, ' ');
+                                    handleChange(e);
+                                }}
+                                onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
                                 required
                                 placeholder="Il Ragazzo e l'Airone"
-                                className="w-full bg-transparent border-none text-4xl md:text-5xl font-light placeholder:opacity-20 focus:ring-0 p-0 outline-none"
+                                className="w-full bg-transparent border-none text-4xl md:text-5xl font-light leading-tight placeholder:opacity-20 focus:ring-0 p-0 outline-none resize-none overflow-hidden"
                             />
                         </div>
 

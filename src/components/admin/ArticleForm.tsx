@@ -173,8 +173,9 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                         <label htmlFor="article-slug" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                             <LinkIcon size={12} /> Slug (URL)
                         </label>
-                        <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-sm overflow-hidden">
-                            <span className="shrink-0">{siteOrigin.replace(/^https?:\/\//, '')}/redazione/</span>
+                        {/* Su schermi stretti il prefisso va sopra: in riga lasciava allo slug poche lettere */}
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-[var(--gold)] font-fragment text-sm">
+                            <span className="shrink-0 text-xs sm:text-sm break-all">{siteOrigin.replace(/^https?:\/\//, '')}/redazione/</span>
                             <input
                                 id="article-slug"
                                 type="text"
@@ -183,7 +184,7 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                                 onChange={handleChange}
                                 required
                                 placeholder="titolo-articolo"
-                                className="flex-1 min-w-0 bg-white/50 px-2 py-0.5 rounded border border-black/5 focus:outline-none focus:border-[var(--gold)]/30"
+                                className="flex-1 min-w-0 w-full bg-white/50 px-2 py-1.5 sm:py-0.5 rounded border border-black/5 focus:outline-none focus:border-[var(--gold)]/30"
                             />
                         </div>
                     </div>
