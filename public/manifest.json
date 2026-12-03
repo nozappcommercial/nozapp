@@ -3,7 +3,7 @@
   "short_name": "NOZAPP",
   "description": "Una costellazione di film connessi da fili invisibili ma precisi.",
   "id": "/",
-  "start_url": "/login",
+  "start_url": "/sphere",
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#F2EDE3",
