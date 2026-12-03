@@ -1,10 +1,10 @@
-import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Clapperboard, Film } from 'lucide-react';
 import CinemaFinder from '@/components/cinema/CinemaFinder';
 import NowPlayingGrid from '@/components/cinema/NowPlayingGrid';
+import { cinemaThemeVars } from '@/components/cinema/theme';
 import Footer from '@/components/layout/Footer';
 import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
 import { getCinemaMoviesPublic } from '@/app/actions/cinema';
@@ -22,15 +22,6 @@ export const metadata: Metadata = {
 
 type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
-// Colori del tema (definiti anche in sphere.css, che qui non viene caricato)
-const themeVars = {
-    '--ember': 'rgb(120, 39, 46)',
-    '--gold': 'rgb(181, 140, 42)',
-    '--cold': 'rgb(59, 139, 158)',
-    '--cold-dim': 'rgba(59, 139, 158, 0.3)',
-    '--text': 'rgb(22, 10, 12)',
-} as CSSProperties;
-
 const formatDay = (date: string) =>
     new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
 
@@ -43,7 +34,7 @@ export default async function CinemaPage() {
 
     return (
         <main
-            style={themeVars}
+            style={cinemaThemeVars}
             className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-[var(--gold)]/20"
         >
             <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] pb-24 space-y-16 md:space-y-24">
@@ -77,18 +68,20 @@ export default async function CinemaPage() {
                             {picks.map(m => {
                                 const poster = safeImageSrc(m.poster_url, 'cinema');
                                 return (
-                                    <li key={m.id} className="flex flex-col">
-                                        <div className="relative w-full aspect-[2/3] mb-3 overflow-hidden rounded border border-black/5 bg-black/5">
-                                            {poster ? (
-                                                <Image src={poster} alt={`Locandina di ${m.title}`} fill sizes="(max-width: 640px) 50vw, 20vw" className="object-cover" />
-                                            ) : (
-                                                <CoverPlaceholder />
-                                            )}
-                                        </div>
-                                        <h3 className="text-lg leading-tight">{m.title}</h3>
-                                        <p className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mt-1.5">
-                                            {m.director} <span className="text-[var(--text)] opacity-40">· {m.year}</span>
-                                        </p>
+                                    <li key={m.id}>
+                                        <Link href={`/cinema/film/${m.id}?da=cinema`} className="group flex flex-col">
+                                            <div className="relative w-full aspect-[2/3] mb-3 overflow-hidden rounded border border-black/5 bg-black/5">
+                                                {poster ? (
+                                                    <Image src={poster} alt={`Locandina di ${m.title}`} fill sizes="(max-width: 640px) 50vw, 20vw" className="object-cover" />
+                                                ) : (
+                                                    <CoverPlaceholder />
+                                                )}
+                                            </div>
+                                            <h3 className="text-lg leading-tight group-hover:text-[var(--gold)] transition-colors">{m.title}</h3>
+                                            <p className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mt-1.5">
+                                                {m.director} <span className="text-[var(--text)] opacity-40">· {m.year}</span>
+                                            </p>
+                                        </Link>
                                     </li>
                                 );
                             })}
@@ -103,7 +96,7 @@ export default async function CinemaPage() {
                         title={<>In sala in <em className="italic text-[var(--gold)]">Italia</em></>}
                     />
                     {nowPlaying.available ? (
-                        <NowPlayingGrid movies={nowPlaying.movies} />
+                        <NowPlayingGrid movies={nowPlaying.movies} windowFrom={nowPlaying.dates?.from} />
                     ) : (
                         <div className="py-16 rounded-[32px] border border-dashed border-black/10 bg-white/40 flex flex-col items-center text-center px-8">
                             <Film size={40} strokeWidth={1} className="opacity-20 mb-5" />

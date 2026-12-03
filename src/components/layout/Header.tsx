@@ -73,8 +73,8 @@ export default function Header() {
         pathname === '/privacy' || 
         pathname === '/cookie' || 
         pathname === '/redazione' ||
-        // /cinema ha il suo link "Torna alla Sfera": la nav ad ancore della home qui non ha sezioni
-        pathname === '/cinema';
+        // /cinema e le pagine dei film hanno il loro link "indietro": la nav ad ancore della home qui non ha sezioni
+        pathname?.startsWith('/cinema');
 
     const shouldHideHeader = isLoginOrOnboarding || isAdminRoute || isEditorialRoute;
 
