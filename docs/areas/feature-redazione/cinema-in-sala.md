@@ -47,6 +47,8 @@ UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/comp
 - Gli scroll dell'utente si distinguono da quelli dell'autoscroll confrontando `scrollLeft` con l'ultimo valore scritto.
 - Fino al 03-12-2026 l'autoscroll ripartiva appena si staccava il dito, mentre l'inerzia di iOS continuava a muovere il carosello: le due spinte si contendevano la posizione e il carosello tremava.
 
+**Pagina del film:** ogni card apre `/cinema/film/[id]?da=sfera` (`filmHref`): id TMDB per i film in sala, UUID per quelli della redazione. Le copie ripetute per il giro infinito sono fuori dal tab e dagli screen reader. Vedi [[areas/feature-cinema/film-al-cinema]].
+
 **Link a `/cinema`:** l'intestazione del carosello ha il link "Trova un cinema vicino ⇢" verso la pagina [[areas/feature-cinema/film-al-cinema]], dove gli stessi film compaiono come "Scelti dalla redazione".
 
 **Props:** `movies: CarouselMovie[]` (`src/lib/cinema/carousel.ts`): `id`, `title`, `director?` (assente per i film TMDB, che mostrano "In sala"), `year`, `themes` (al massimo 3), `poster?`, `inSphere?`.

@@ -2,7 +2,7 @@
 titolo: "Film al cinema"
 tipo: section
 data-creazione: 02-12-2026
-data-aggiornamento: 02-12-2026
+data-aggiornamento: 03-12-2026
 agente: relatore
 macroarea: feature-cinema
 ---
@@ -39,7 +39,25 @@ La pagina è riservata agli utenti autenticati, come la sfera. La nav ad ancore 
 | Elenco sale non disponibile (tabella vuota, Supabase giù) | Messaggio + lista nazionale |
 | TMDB non configurato o in errore | Riquadro "programmazione nazionale non disponibile"; "Scelti dalla redazione" resta |
 
-La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_movies`) sono sempre visibili, con o senza posizione.
+La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_movies`) sono sempre visibili, con o senza posizione. Ogni film apre la sua pagina (vedi sotto).
+
+## Pagina del film: `/cinema/film/[id]`
+Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug]`).
+
+- **Id accettati** (`parseFilmRouteId`):
+  - numero: id TMDB, usato dai film in sala;
+  - UUID: film della redazione (`cinema_movies`, solo se non scaduto). Viene cercato su TMDB per titolo e anno (`/search/movie`, cache 7 giorni) e serve un titolo uguale, italiano o originale, con anno ±1: meglio nessuna scheda che quella di un altro film. Se TMDB non lo trova, la pagina mostra i dati inseriti dalla redazione.
+  - Qualsiasi altro valore, o un film inesistente: 404.
+- **Dati** (TMDB `/movie/{id}?append_to_response=credits,videos,release_dates`, cache 24 ore per film, gli errori non vanno in cache):
+  - locandina, immagine di sfondo, titolo e titolo originale (se diverso), anno, durata, divieto in Italia;
+  - regia, generi, paese, data di uscita **nelle sale italiane** se TMDB la conosce, altrimenti quella principale;
+  - frase di lancio, trama, primi 8 interpreti;
+  - trailer: il migliore tra i video YouTube (trailer prima dei teaser, italiano prima dell'inglese). È un **link** a YouTube, non un video incorporato: niente cookie di terze parti in pagina.
+- **Catalogo**: se il film è anche nel catalogo nozapp (stesso collegamento per titolo e anno dei film in sala) compaiono il badge "Nella sfera" e i suoi temi; altrimenti i temi scelti dalla redazione.
+- **Azioni**: "Trova un cinema vicino" (porta a `/cinema`) e "Guarda il trailer". Su mobile stanno subito sotto il titolo.
+- **Link "indietro"**: i link interni aggiungono `?da=sfera` o `?da=cinema`. In quel caso il link torna indietro nella cronologia, così la sfera non ricarica il grafo; aperta da fuori, la pagina porta a `/sphere#cinema` o `/cinema`. Serve soprattutto nella PWA, che non ha il pulsante indietro.
+- **TMDB non disponibile** (chiave mancante, timeout, errore): la pagina resta visibile, con i dati della redazione se ci sono, e dice che la scheda non è disponibile.
+- Riservata agli utenti autenticati come il resto di `/cinema`; la nav della home è nascosta.
 
 ## Privacy
 - Il server non riceve mai le coordinate: nessuna richiesta porta lat/lng, né in URL né nel body.
@@ -78,6 +96,8 @@ La lista **"In sala in Italia"** (TMDB) e **"Scelti dalla redazione"** (`cinema_
 
 ### Film in sala: `src/lib/cinema/now-playing.ts`
 - TMDB `/movie/now_playing?region=IT&language=it-IT`, 2 pagine (~40 film).
+- **Ordine**: dalla data di uscita più recente (`sortByReleaseDesc`), sia nella griglia sia nel carosello della sfera; i film della redazione restano in testa al carosello. Con `region=IT` la data è quella dell'uscita italiana, e i film in uscita nei giorni successivi compaiono per primi.
+- **Riedizioni**: TMDB include classici tornati in sala con la data di uscita originale (es. "2001: Odissea nello spazio", 1968). Nella griglia le date precedenti alla finestra delle uscite diventano "Di nuovo in sala · anno"; nell'ordine finiscono in fondo.
 - `unstable_cache` per 6 h: circa 2 chiamate TMDB ogni 6 ore, a prescindere dal traffico. Gli errori non vengono messi in cache.
 - Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`).
 - Richiede `TMDB_API_KEY`, chiave v3 o token v4 `eyJ…`. Senza chiave la sezione mostra il ripiego.
