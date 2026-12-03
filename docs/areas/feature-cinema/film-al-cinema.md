@@ -54,7 +54,8 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
   - frase di lancio, trama, primi 8 interpreti;
   - trailer: il migliore tra i video YouTube (trailer prima dei teaser, italiano prima dell'inglese). È un **link** a YouTube, non un video incorporato: niente cookie di terze parti in pagina.
 - **Catalogo**: se il film è anche nel catalogo nozapp (stesso collegamento per titolo e anno dei film in sala) compaiono il badge "Nella sfera" e i suoi temi; altrimenti i temi scelti dalla redazione.
-- **Azioni**: "Trova un cinema vicino" (porta a `/cinema`) e "Guarda il trailer". Su mobile stanno subito sotto il titolo.
+- **Titolo a schermo intero**: la sezione `#film-titolo` (immagine di sfondo, locandina, titolo, anno, durata) occupa tutto lo schermo. Con `SectionScrollSnap` (lo stesso della sfera) il primo scorrimento verso il basso porta alla scheda (`#scheda`), che poi scorre liberamente; in su dall'inizio della scheda si torna al titolo. Su mobile l'immagine di sfondo, orizzontale, occupa il 62% in alto; senza immagine di sfondo si usa la locandina sfocata.
+- **Azioni**: "Trova un cinema vicino" (porta a `/cinema`) e "Guarda il trailer", in testa alla scheda.
 - **Link "indietro"**: i link interni aggiungono `?da=sfera` o `?da=cinema`. In quel caso il link torna indietro nella cronologia, così la sfera non ricarica il grafo; aperta da fuori, la pagina porta a `/sphere#cinema` o `/cinema`. Serve soprattutto nella PWA, che non ha il pulsante indietro.
 - **TMDB non disponibile** (chiave mancante, timeout, errore): la pagina resta visibile, con i dati della redazione se ci sono, e dice che la scheda non è disponibile.
 - Riservata agli utenti autenticati come il resto di `/cinema`; la nav della home è nascosta.

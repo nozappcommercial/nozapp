@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Clapperboard, MapPin, Play, Sparkles } from 'lucide-react';
 import BackLink from '@/components/cinema/BackLink';
 import { cinemaThemeVars } from '@/components/cinema/theme';
+import SectionScrollSnap from '@/components/layout/SectionScrollSnap';
 import Footer from '@/components/layout/Footer';
 import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
 import { formatRuntime, parseFilmRouteId } from '@/lib/cinema/film-page';
@@ -75,49 +76,67 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
 
     return (
         <main style={cinemaThemeVars} className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-[var(--gold)]/20">
-            {/* Immagine di sfondo: sfuma nel colore della pagina */}
-            <div className={`relative w-full ${backdrop ? 'h-[38vh] md:h-[56vh]' : 'h-0'}`}>
-                {backdrop && (
-                    <>
-                        <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover" />
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-[#faf7f2]" />
-                    </>
-                )}
-                <div className={`absolute left-0 right-0 top-0 z-10 max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))] ${backdrop ? 'text-white' : ''}`}>
+            {/* Titolo a schermo intero: uno scorrimento verso il basso porta alla scheda */}
+            <section id="film-titolo" className="relative min-h-[100svh] flex flex-col overflow-hidden">
+                {backdrop ? (
+                    // Su mobile l'immagine (orizzontale) occupa la parte alta; sizes ampio perché object-cover la ritaglia
+                    <div className="absolute inset-x-0 top-0 h-[62%] md:h-full">
+                        <Image src={backdrop} alt="" fill priority sizes="(max-width: 768px) 250vw, 100vw" className="object-cover" />
+                        <div
+                            className="absolute inset-0"
+                            style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(250,247,242,0) 30%, rgba(250,247,242,0.82) 62%, #faf7f2 88%)' }}
+                        />
+                    </div>
+                ) : poster ? (
+                    // Senza immagine di sfondo: la locandina sfocata
+                    <div className="absolute inset-0 opacity-50" aria-hidden>
+                        <Image src={poster} alt="" fill sizes="100vw" className="object-cover blur-3xl scale-110" />
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#faf7f2]/60 to-[#faf7f2]" />
+                    </div>
+                ) : null}
+
+                <div className={`relative z-10 w-full max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))] ${backdrop ? 'text-white' : ''}`}>
                     <BackLink href={back.href} label={back.label} fromApp={da === 'sfera' || da === 'cinema'} />
                 </div>
-            </div>
 
-            <div className={`relative max-w-5xl mx-auto px-5 md:px-12 pb-24 ${backdrop ? '-mt-24 md:-mt-40' : 'pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))]'}`}>
-                <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,11rem)_1fr] md:grid-cols-[16rem_1fr] gap-5 md:gap-10 items-end md:items-start">
-                    <div className="relative w-full aspect-[2/3] overflow-hidden rounded border border-black/5 bg-black/5 shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
-                        {poster ? (
-                            <Image src={poster} alt={`Locandina di ${title}`} fill priority sizes="(max-width: 640px) 120px, (max-width: 768px) 176px, 256px" className="object-cover" />
-                        ) : (
-                            <CoverPlaceholder />
-                        )}
-                    </div>
-
-                    <header className={`space-y-3 min-w-0 ${backdrop ? 'md:pt-44' : ''}`}>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-fragment text-[9px] uppercase tracking-[0.3em]">
-                                <Clapperboard size={12} strokeWidth={1.5} aria-hidden />
-                                {pick ? 'Scelto dalla redazione' : 'In sala'}
-                            </span>
-                            {catalog && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
-                                    <Sparkles size={10} aria-hidden /> Nella sfera
-                                </span>
+                <div className="relative z-10 mt-auto w-full max-w-5xl mx-auto px-5 md:px-12 pb-6 md:pb-10">
+                    <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,11rem)_1fr] md:grid-cols-[16rem_1fr] gap-5 md:gap-10 items-end">
+                        <div className="relative w-full aspect-[2/3] overflow-hidden rounded border border-black/5 bg-black/5 shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
+                            {poster ? (
+                                <Image src={poster} alt={`Locandina di ${title}`} fill priority sizes="(max-width: 640px) 120px, (max-width: 768px) 176px, 256px" className="object-cover" />
+                            ) : (
+                                <CoverPlaceholder />
                             )}
                         </div>
-                        <h1 className="text-4xl sm:text-5xl md:text-7xl font-light leading-[0.9] tracking-tight break-words">{title}</h1>
-                        {details?.originalTitle && <p className="text-lg md:text-xl italic opacity-55 leading-tight">{details.originalTitle}</p>}
-                        {meta && <p className="font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">{meta}</p>}
-                    </header>
-                </div>
 
-                <div className="mt-8 md:mt-12 grid md:grid-cols-[16rem_1fr] gap-10">
-                    {/* Colonna laterale: azioni e scheda tecnica (su mobile subito sotto il titolo) */}
+                        <header className="space-y-3 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-fragment text-[9px] uppercase tracking-[0.3em]">
+                                    <Clapperboard size={12} strokeWidth={1.5} aria-hidden />
+                                    {pick ? 'Scelto dalla redazione' : 'In sala'}
+                                </span>
+                                {catalog && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
+                                        <Sparkles size={10} aria-hidden /> Nella sfera
+                                    </span>
+                                )}
+                            </div>
+                            <h1 className="text-4xl sm:text-5xl md:text-7xl font-light leading-[0.9] tracking-tight break-words">{title}</h1>
+                            {details?.originalTitle && <p className="text-lg md:text-xl italic opacity-55 leading-tight">{details.originalTitle}</p>}
+                            {meta && <p className="font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">{meta}</p>}
+                        </header>
+                    </div>
+
+                    <div className="mt-6 md:mt-10 opacity-50 motion-safe:animate-bounce">
+                        <a href="#scheda" className="inline-block py-3 font-fragment text-[8px] uppercase tracking-[0.4em]">Scopri il film ⇣</a>
+                    </div>
+                </div>
+            </section>
+            <SectionScrollSnap sectionId="film-titolo" />
+
+            <div id="scheda" className="relative max-w-5xl mx-auto px-5 md:px-12 pt-[calc(env(safe-area-inset-top)+2.5rem)] md:pt-[calc(env(safe-area-inset-top)+4rem)] pb-24">
+                <div className="grid md:grid-cols-[16rem_1fr] gap-10">
+                    {/* Colonna laterale: azioni e scheda tecnica (su mobile in testa alla scheda) */}
                     <aside className="space-y-8">
                         <div className="flex flex-col gap-3">
                             <Link

@@ -6,7 +6,7 @@ import { getCinemaMoviesPublic } from "@/app/actions/cinema";
 import { getNowPlayingItaly } from "@/lib/cinema/now-playing";
 import { buildCarouselMovies } from "@/lib/cinema/carousel";
 import SphereWithProfile from "@/components/profile/SphereWithProfile";
-import SphereScrollSnap from "@/components/sphere/SphereScrollSnap";
+import SectionScrollSnap from "@/components/layout/SectionScrollSnap";
 import EditorialSection from "@/components/home/EditorialSection";
 import NowShowingCarousel from "@/components/home/NowShowingCarousel";
 import Footer from "@/components/layout/Footer";
@@ -89,7 +89,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
         <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} variant={variant} />
       </section>
       {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
-      <SphereScrollSnap sectionId="sfera" />
+      <SectionScrollSnap sectionId="sfera" />
       {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
       <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
         <EditorialSection articles={articles} />

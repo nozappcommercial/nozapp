@@ -2,18 +2,20 @@
 import { useEffect } from 'react';
 
 /**
- * SCATTO DI SCORRIMENTO TRA LA SFERA E LA SEZIONE SUCCESSIVA
- * ----------------------------------------------------------
- * La sezione della sfera non si ferma mai a metà: appena si scorre verso il basso
+ * SCATTO DI SCORRIMENTO TRA UNA SEZIONE A SCHERMO INTERO E IL CONTENUTO
+ * ---------------------------------------------------------------------
+ * Usato sotto la sfera (/sphere) e sotto il titolo di articoli (/redazione/[slug])
+ * e film (/cinema/film/[id]).
+ * La sezione indicata non si ferma mai a metà: appena si scorre verso il basso
  * la pagina va da sola all'inizio della sezione successiva; tornando su dal suo
- * inizio si torna alla sfera intera. Il resto della pagina scorre liberamente.
+ * inizio si torna alla sezione intera. Il resto della pagina scorre liberamente.
  *
- * - Rotella/trackpad: l'evento viene intercettato solo dentro la zona della sfera
+ * - Rotella/trackpad: l'evento viene intercettato solo dentro la sezione
  *   (o al bordo superiore della sezione successiva, scorrendo in su). L'inerzia del
  *   trackpad dopo lo scatto viene assorbita, così non si va oltre.
  * - Tastiera (PagGiù, PagSu, Spazio) con il focus sulla pagina.
  * - Tutto il resto (touch, barra di scorrimento, frecce): se lo scorrimento si ferma
- *   a metà della sfera, la pagina scatta verso la direzione in cui si stava andando.
+ *   a metà della sezione, la pagina scatta verso la direzione in cui si stava andando.
  * - Non interviene con un modale aperto (body con overflow hidden), con ctrl/⌘ +
  *   rotella (zoom della sfera) né dentro elementi che scorrono da soli (es. la scheda).
  * - Con "riduci movimento" lo scatto è immediato.
@@ -26,7 +28,7 @@ const SETTLE_DELAY = 140; // ms senza scroll per considerare fermo lo scorriment
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export default function SphereScrollSnap({ sectionId = 'sfera' }: { sectionId?: string }) {
+export default function SectionScrollSnap({ sectionId }: { sectionId: string }) {
     useEffect(() => {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let animating = false;
@@ -76,7 +78,7 @@ export default function SphereScrollSnap({ sectionId = 'sfera' }: { sectionId?: 
             if (!b) return null;
             const y = window.scrollY;
             if (y >= b.top - EDGE && y < b.bottom - EDGE) return dir > 0 ? b.bottom : b.top;
-            // Dall'inizio della sezione successiva, scorrendo in su si torna alla sfera intera
+            // Dall'inizio della sezione successiva, scorrendo in su si torna alla sezione intera
             if (dir < 0 && Math.abs(y - b.bottom) <= EDGE) return b.top;
             return null;
         };

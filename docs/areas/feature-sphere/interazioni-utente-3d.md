@@ -54,7 +54,7 @@ Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma son
 Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (120/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. Il controllo del limite, gli abbonamenti streaming, le interazioni e i pilastri si leggono in parallelo; le shell 1 e 2 restano in sequenza perché dipendono dalla shell precedente. La pagina `/sphere` limita gli edge a 150.
 
 ### Scatto di scorrimento sotto la sfera (01-12-2026)
-**Percorso:** `src/components/sphere/SphereScrollSnap.tsx`, montato in `src/app/sphere/page.tsx` (vale per v1 e v2).
+**Percorso:** `src/components/layout/SectionScrollSnap.tsx` (`sectionId="sfera"`), montato in `src/app/sphere/page.tsx` (vale per v1 e v2). Dal 03-12-2026 lo stesso componente fa lo scatto sotto il titolo di articoli e film.
 La pagina non si ferma mai a metà della sezione `#sfera`: al primo scorrimento verso il basso va da sola all'inizio della sezione successiva (Redazione), e scorrendo in su da lì torna alla sfera intera. Più in basso la pagina scorre liberamente.
 - **Rotella/trackpad**: intercettata solo nella zona della sfera (o all'inizio della sezione successiva verso l'alto); animazione di 750 ms e inerzia del trackpad assorbita finché non si ferma (220 ms senza eventi), così non si va oltre.
 - **Tastiera**: PagGiù, PagSu e Spazio con il focus sulla pagina.

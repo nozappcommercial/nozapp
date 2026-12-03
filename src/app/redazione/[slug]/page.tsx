@@ -11,6 +11,7 @@ import { ArrowLeft, Calendar, User, Clock } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
+import SectionScrollSnap from '@/components/layout/SectionScrollSnap';
 import { getArticleBySlug } from '@/app/actions/editorial';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
@@ -99,8 +100,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
-            {/* Full viewport Hero section */}
-            <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
+            {/* Titolo a schermo intero: uno scorrimento verso il basso porta al contenuto */}
+            <section id="titolo" className="min-h-[100svh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
                 <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60">
                     <Link 
                         href="/sphere" 
@@ -139,13 +140,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </div>
 
                 <div className="flex justify-start motion-safe:animate-bounce opacity-50">
-                    <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Esplora il contenuto ⇢</span>
+                    <a href="#contenuto" className="font-fragment text-[8px] uppercase tracking-[0.4em] py-3">Esplora il contenuto ⇣</a>
                 </div>
             </section>
+            <SectionScrollSnap sectionId="titolo" />
+            <div id="contenuto" />
 
             {/* Featured Image - Animated on scroll (placeholder grafico se la cover manca) */}
             <ScrollReveal 
-                className="w-full px-8 md:px-16 lg:px-24 max-w-7xl mx-auto mb-20"
+                // Dopo lo scatto questo è il primo blocco in alto: sotto ora e batteria nell'app installata
+                className="w-full px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+1.5rem)] max-w-7xl mx-auto mb-20"
             >
                 <div className="relative aspect-[21/9] md:aspect-[21/8] overflow-hidden rounded-sm ring-1 ring-black/5">
                     {cover ? (
