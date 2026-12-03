@@ -39,8 +39,36 @@ export async function getPersonalizedGraph() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Unauthorized");
 
-    // 2. RATE LIMITING (Flood Protection)
-    const { success, limit, remaining, reset } = await checkRateLimit(user.id, 'graph');
+    // 2. RATE LIMIT + LETTURE INDIPENDENTI, IN PARALLELO
+    // Controllo del limite (Upstash), abbonamenti streaming, interazioni (visto/piaciuto/ignorato,
+    // per colorare i nodi) e pilastri (Shell 0) non dipendono l'uno dall'altro: in fila
+    // costavano quattro viaggi di rete, ora uno.
+    const [rateLimit, { data: userProfile }, { data: interactionRecords }, { data: pillars, error: pillarErr }] = await Promise.all([
+        checkRateLimit(user.id, 'graph'),
+        supabase
+            .from('users')
+            .select('streaming_subscriptions')
+            .eq('id', user.id)
+            .single(),
+        supabase
+            .from('user_film_interactions')
+            .select('film_id, interaction_type, updated_at')
+            .eq('user_id', user.id),
+        supabase
+            .from('user_pillars')
+            .select(`
+                rank,
+                films (
+                    id, title, year, director, poster_url, streaming_providers,
+                    film_themes (theme),
+                    film_genres (genre)
+                )
+            `)
+            .eq('user_id', user.id)
+            .order('rank', { ascending: true }),
+    ]);
+
+    const { success, limit, remaining, reset } = rateLimit;
     if (!success && process.env.NODE_ENV === 'production') {
         await logSecurityEvent('rate_limit_block', {
             userId: user.id,
@@ -50,22 +78,8 @@ export async function getPersonalizedGraph() {
         });
         throw new Error("Troppe richieste di generazione. Per favore attendi un momento.");
     }
-    
-    // Fetch streaming subscriptions
-    const { data: userProfile } = await supabase
-        .from('users')
-        .select('streaming_subscriptions')
-        .eq('id', user.id)
-        .single();
-    
-    const userSubscriptions: string[] = userProfile?.streaming_subscriptions || [];
 
-    // 2. FETCH USER INTERACTIONS (Feedback)
-    // We load seen/liked/ignored status upfront to color nodes correctly.
-    const { data: interactionRecords } = await supabase
-        .from('user_film_interactions')
-        .select('film_id, interaction_type, updated_at')
-        .eq('user_id', user.id);
+    const userSubscriptions: string[] = userProfile?.streaming_subscriptions || [];
 
     const interactionsMap = new Map<number, string>();
     // Quando è stata registrata l'interazione: serve a ricostruire l'ordine del percorso nella sfera
@@ -75,21 +89,7 @@ export async function getPersonalizedGraph() {
         if (rec.updated_at) interactionAtMap.set(rec.film_id, rec.updated_at);
     });
 
-    // 3. FETCH SHELL 0 (Pillars)
-    // These are the "core" nodes in the center of the sphere.
-    const { data: pillars, error: pillarErr } = await supabase
-        .from('user_pillars')
-        .select(`
-            rank,
-            films (
-                id, title, year, director, poster_url, streaming_providers,
-                film_themes (theme),
-                film_genres (genre)
-            )
-        `)
-        .eq('user_id', user.id)
-        .order('rank', { ascending: true });
-
+    // 3. SHELL 0 (Pillars): i nodi al centro della sfera
     if (pillarErr) throw pillarErr;
 
     const nodes: FilmNode[] = [];
