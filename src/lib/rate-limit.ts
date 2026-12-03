@@ -36,9 +36,10 @@ const limiters = {
         analytics: true 
     }) : null,
     
+    // Ogni apertura di /sphere ricalcola il grafo: con 10/h l'undicesima apertura rompeva la pagina
     graph: redis ? new Ratelimit({ 
         redis, 
-        limiter: Ratelimit.slidingWindow(10, "1 h"), 
+        limiter: Ratelimit.slidingWindow(120, "1 h"), 
         prefix: "@nozapp/graph",
         analytics: true 
     }) : null,
