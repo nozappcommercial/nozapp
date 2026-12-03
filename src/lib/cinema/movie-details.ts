@@ -68,6 +68,12 @@ const getCachedCatalogLink = unstable_cache(
     { revalidate: DAY, tags: ['cinema-movie-details'] },
 );
 
+/** Dettagli di un film TMDB (cache 24 ore); null se non esiste. Gli errori di rete risalgono. */
+export async function getMovieDetailsById(tmdbId: number): Promise<MovieDetails | null> {
+    const lookup = await getCachedDetails(tmdbId);
+    return lookup.status === 'ok' ? lookup.details : null;
+}
+
 export interface EditorialPickInfo {
     title: string;
     director: string;
@@ -95,16 +101,22 @@ export async function getFilmPageData(route: FilmRouteId): Promise<FilmPageData>
     if (route.kind === 'pick') {
         // Solo i film ancora in programmazione, come nel carosello
         const supabase = await createClient();
+        // select('*'): funziona anche prima della migrazione che aggiunge tmdb_id
         const { data } = await supabase
             .from('cinema_movies')
-            .select('title, director, year, themes, poster_url')
+            .select('*')
             .eq('id', route.pickId)
             .gt('expires_at', new Date().toISOString())
             .maybeSingle();
         if (!data) return { status: 'not_found' };
         pick = { title: data.title, director: data.director, year: data.year, themes: data.themes ?? [], posterUrl: data.poster_url };
 
-        if (!tmdbUnavailable) {
+        // Scelto con la ricerca TMDB del modulo admin: id già noto
+        const savedTmdbId = (data as { tmdb_id?: number | null }).tmdb_id ?? null;
+        if (savedTmdbId) {
+            tmdbId = savedTmdbId;
+        } else if (!tmdbUnavailable) {
+            // Inserito a mano: si cerca per titolo e anno
             try {
                 tmdbId = await getCachedPickTmdbId(pick.title, pick.year);
             } catch (e) {
