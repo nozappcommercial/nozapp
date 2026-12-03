@@ -83,7 +83,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-[#faf7f2]" />
                     </>
                 )}
-                <div className={`absolute left-0 right-0 top-0 z-10 max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,env(safe-area-inset-top))] ${backdrop ? 'text-white' : ''}`}>
+                <div className={`absolute left-0 right-0 top-0 z-10 max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))] ${backdrop ? 'text-white' : ''}`}>
                     <BackLink href={back.href} label={back.label} fromApp={da === 'sfera' || da === 'cinema'} />
                 </div>
             </div>

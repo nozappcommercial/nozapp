@@ -16,7 +16,7 @@ export default function ManifestoPage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Full viewport Hero section */}
-            <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 py-12 md:py-16 max-w-7xl mx-auto">
+            <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
                 <Link 
                     href="/sphere"
                     prefetch={false} 

@@ -33,7 +33,7 @@ export default async function ArchivioPage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Header / Intro */}
-            <header className="pt-12 pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">
+            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">
                 <Link 
                     href="/sphere" 
                     className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"

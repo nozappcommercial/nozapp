@@ -27,6 +27,9 @@ const styles = `
   justify-content: center;
   align-items: center;
   height: 100dvh;
+  /* App installata: niente contenuto sotto ora/batteria o sotto la barra home */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   width: 100%;
   background-color: rgb(247, 245, 234);
   font-family: var(--font-mono);

@@ -21,7 +21,7 @@ export default function RedazionePage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
             {/* Minimal Header */}
-            <header className="pt-12 pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
+            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
                 <Link 
                     href="/sphere" 
                     className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"

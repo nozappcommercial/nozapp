@@ -41,7 +41,7 @@ export default function ShellNavigator({
                 pointerEvents: 'auto',
                 ...(!isCompact && !isVertical && {
                     position: 'fixed',
-                    top: 'max(env(safe-area-inset-top), 24px)',
+                    top: 'max(24px, calc(env(safe-area-inset-top) + 12px))',
                     left: '50%',
                     transform: 'translateX(-50%)',
                 })

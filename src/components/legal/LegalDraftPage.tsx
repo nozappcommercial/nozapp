@@ -34,7 +34,7 @@ export default function LegalDraftPage({
 }) {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
-            <header className="pt-12 pb-8 px-8 md:px-16 lg:px-24 max-w-5xl mx-auto">
+            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-8 px-8 md:px-16 lg:px-24 max-w-5xl mx-auto">
                 <Link
                     href="/"
                     className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"

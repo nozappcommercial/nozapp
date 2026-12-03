@@ -44,7 +44,7 @@ export default function AdminHeader() {
     };
 
     return (
-        <header className="h-auto min-h-16 border-b border-black/5 bg-white/50 backdrop-blur-md sticky top-0 z-50 px-4 md:px-8 flex items-center justify-between pt-[env(safe-area-inset-top,12px)] pb-2 md:pb-0">
+        <header className="h-auto min-h-16 border-b border-black/5 bg-white/50 backdrop-blur-md sticky top-0 z-50 px-4 md:px-8 flex items-center justify-between pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 md:pb-0">
             <div className="w-1/4 md:w-1/3 flex items-center gap-2">
                 {!isRootAdmin && !isVerifyPage && (
                     <>
