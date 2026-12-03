@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { CarouselMovie } from "@/lib/cinema/carousel";
+import { filmHref } from "@/lib/cinema/film-page";
 
 interface NowShowingCarouselProps {
     movies: CarouselMovie[];
@@ -231,48 +232,56 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                                         willChange: 'opacity, transform, filter'
                                     }}
                                 >
-                                    {/* Poster Image */}
-                                    <div
-                                        className="relative w-full aspect-[2/3] mb-4 overflow-hidden rounded shadow-[0_4px_12px_rgba(0,0,0,0.08)] group-hover:shadow-[0_16px_32px_rgba(0,0,0,0.18)] border border-black/5 bg-black/5 transition-all duration-500"
-                                        style={{ transition: 'box-shadow 0.5s ease' }}
+                                    <Link
+                                        href={`${filmHref(movie.id)}?da=sfera`}
+                                        // Le copie ripetute per il giro infinito non vanno lette due volte
+                                        tabIndex={idx < movies.length ? undefined : -1}
+                                        aria-hidden={idx < movies.length ? undefined : true}
+                                        className="block"
                                     >
-                                        {movie.poster && (
-                                            <Image
-                                                src={movie.poster}
-                                                alt={movie.title}
-                                                fill
-                                                sizes="(max-width: 768px) 140px, 170px"
-                                                className="object-cover transition-transform duration-700 group-hover:scale-110"
-                                            />
-                                        )}
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-50 group-hover:opacity-90 transition-opacity duration-400" />
-                                        {movie.inSphere && (
-                                            <span className="absolute top-2 left-2 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[7px] uppercase tracking-[0.15em]">
-                                                Nella sfera
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {/* Info */}
-                                    <div className="flex flex-col">
-                                        <h3 className="text-base leading-tight mb-1.5 group-hover:text-[var(--gold)] transition-colors duration-300">
-                                            {movie.title}
-                                        </h3>
-                                        <div className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mb-2">
-                                            {movie.director
-                                                ? <>{movie.director}{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>
-                                                : <>In sala{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>}
-                                        </div>
-
-                                        {/* Themes tags */}
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {movie.themes.slice(0, 2).map((theme, i) => (
-                                                <span key={i} className="font-fragment text-[7px] uppercase tracking-widest px-1.5 py-0.5 border border-[var(--cold-dim)] text-[var(--cold)] bg-[#3b8b9e08]">
-                                                    {theme}
+                                        {/* Poster Image */}
+                                        <div
+                                            className="relative w-full aspect-[2/3] mb-4 overflow-hidden rounded shadow-[0_4px_12px_rgba(0,0,0,0.08)] group-hover:shadow-[0_16px_32px_rgba(0,0,0,0.18)] border border-black/5 bg-black/5 transition-all duration-500"
+                                            style={{ transition: 'box-shadow 0.5s ease' }}
+                                        >
+                                            {movie.poster && (
+                                                <Image
+                                                    src={movie.poster}
+                                                    alt={movie.title}
+                                                    fill
+                                                    sizes="(max-width: 768px) 140px, 170px"
+                                                    className="object-cover transition-transform duration-700 group-hover:scale-110"
+                                                />
+                                            )}
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-50 group-hover:opacity-90 transition-opacity duration-400" />
+                                            {movie.inSphere && (
+                                                <span className="absolute top-2 left-2 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[7px] uppercase tracking-[0.15em]">
+                                                    Nella sfera
                                                 </span>
-                                            ))}
+                                            )}
                                         </div>
-                                    </div>
+
+                                        {/* Info */}
+                                        <div className="flex flex-col">
+                                            <h3 className="text-base leading-tight mb-1.5 group-hover:text-[var(--gold)] transition-colors duration-300">
+                                                {movie.title}
+                                            </h3>
+                                            <div className="font-fragment text-[9px] tracking-wider text-[var(--ember)] opacity-80 mb-2">
+                                                {movie.director
+                                                    ? <>{movie.director}{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>
+                                                    : <>In sala{movie.year && <span className="text-[var(--text)] opacity-40 ml-1">· {movie.year}</span>}</>}
+                                            </div>
+
+                                            {/* Themes tags */}
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {movie.themes.slice(0, 2).map((theme, i) => (
+                                                    <span key={i} className="font-fragment text-[7px] uppercase tracking-widest px-1.5 py-0.5 border border-[var(--cold-dim)] text-[var(--cold)] bg-[#3b8b9e08]">
+                                                        {theme}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </Link>
                                 </div>
                             ))}
                         </div>
