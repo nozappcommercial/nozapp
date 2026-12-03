@@ -51,7 +51,7 @@ Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma son
 - **Guscio vuoto** — `SemanticSphere` mostra un messaggio in sovrimpressione (`.shell-empty-overlay`) quando il guscio attivo non ha nodi, es. "Nessun film in Scoperta: esplora Affinità o segna altri film che ti piacciono".
 - **`SphereUIOverlays.tsx`** — elementi HUD fissi, inclusa la versione mobile del navigatore.
 
-Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (10/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. La pagina `/sphere` limita gli edge a 150.
+Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (120/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. Il controllo del limite, gli abbonamenti streaming, le interazioni e i pilastri si leggono in parallelo; le shell 1 e 2 restano in sequenza perché dipendono dalla shell precedente. La pagina `/sphere` limita gli edge a 150.
 
 ### Scatto di scorrimento sotto la sfera (01-12-2026)
 **Percorso:** `src/components/sphere/SphereScrollSnap.tsx`, montato in `src/app/sphere/page.tsx` (vale per v1 e v2).

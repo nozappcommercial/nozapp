@@ -30,7 +30,7 @@ I componenti utilizzano `class-variance-authority` (CVA) per gestire le varianti
 
 **Descrizione:**
 - **Header**: Un componente complesso che supporta layout orizzontale (mobile/top) e verticale (desktop/sidebar). Include un sistema di "Scroll Spy" tramite `IntersectionObserver` per evidenziare la sezione attiva.
-- **AppLoader**: Gestisce lo stato visivo di caricamento iniziale, essenziale per la percezione di performance in un'app ricca di asset 3D.
+- **AppLoader**: schermata d'avvio in CSS puro, sopra la pagina a ogni caricamento completo. Dura ~0,6 s (0,35 s visibile + 0,25 s di dissolvenza): non sa quando la pagina è pronta, quindi una durata maggiore ritarda ogni apertura della PWA (fino al 03-12-2026 era 1,65 s).
 
 ## Punti di attenzione
 - **Accessibilità**: Molti componenti (Tabs, Form) delegano la gestione del focus e dei ruoli ARIA a Radix UI, garantendo il supporto agli screen reader.
