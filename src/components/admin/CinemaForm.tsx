@@ -3,7 +3,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, X, Loader2, Calendar, Link as LinkIcon, Type, Clapperboard, Image as ImageIcon, Trash2, Tag } from 'lucide-react';
-import { upsertCinemaMovie, deleteCinemaMovie, CinemaMovieFormData } from '@/app/actions/cinema';
+import { upsertCinemaMovie, deleteCinemaMovie, getTmdbMovieForForm, CinemaMovieFormData, type TmdbSearchHit } from '@/app/actions/cinema';
+import TmdbMoviePicker from '@/components/admin/TmdbMoviePicker';
 import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
 import type { Database } from '@/types/supabase';
 import { getErrorMessage } from '@/lib/utils';
@@ -31,6 +32,36 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
     }));
 
     const [posterLoadError, setPosterLoadError] = useState(false);
+
+    // Collegamento a TMDB: id del film scelto con la ricerca (null = inserito a mano)
+    const [tmdbId, setTmdbId] = useState<number | null>(initialData?.tmdb_id ?? null);
+    const [linking, setLinking] = useState(false);
+
+    const handleTmdbPick = async (hit: TmdbSearchHit) => {
+        setLinking(true);
+        setError(null);
+        try {
+            const movie = await getTmdbMovieForForm(hit.tmdbId);
+            if (!movie) {
+                setError('Film non trovato su TMDB');
+                return;
+            }
+            setTmdbId(movie.tmdbId);
+            setPosterLoadError(false);
+            setFormData(prev => ({
+                ...prev,
+                title: movie.title,
+                // Se TMDB non conosce regista o anno si tiene quello già scritto
+                director: movie.director || prev.director,
+                year: movie.year ?? prev.year,
+                poster_url: movie.posterUrl ?? prev.poster_url,
+            }));
+        } catch (e) {
+            setError(getErrorMessage(e) || 'Dati TMDB non disponibili');
+        } finally {
+            setLinking(false);
+        }
+    };
     const posterCheck = checkImageUrl(formData.poster_url, 'cinema');
 
     // Titolo su più righe: il campo cresce con il testo (su iPhone i titoli lunghi venivano tagliati)
@@ -67,6 +98,8 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
             
             await upsertCinemaMovie({
                 ...formData,
+                // Mandato solo se c'è qualcosa da salvare o da scollegare (prima della migrazione initialData non ha tmdb_id)
+                tmdb_id: tmdbId ?? (initialData && 'tmdb_id' in initialData ? null : undefined),
                 themes: themesArray,
                 expires_at: new Date(formData.expires_at).toISOString(),
             } as CinemaMovieFormData);
@@ -118,6 +151,33 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     <div className="lg:col-span-2 space-y-8">
+                        <div className="space-y-3">
+                            <TmdbMoviePicker onPick={handleTmdbPick} disabled={linking || isLoading} />
+                            {linking && (
+                                <p className="flex items-center gap-2 text-xs opacity-60">
+                                    <Loader2 size={12} className="animate-spin" /> Compilo i campi da TMDB…
+                                </p>
+                            )}
+                            {tmdbId && !linking && (
+                                <div className="flex flex-wrap items-center gap-3 text-xs">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 font-fragment uppercase tracking-widest text-[9px]">
+                                        Collegato a TMDB
+                                    </span>
+                                    <a
+                                        href={`https://www.themoviedb.org/movie/${tmdbId}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline underline-offset-2 opacity-60 hover:opacity-100"
+                                    >
+                                        Scheda #{tmdbId}
+                                    </a>
+                                    <button type="button" onClick={() => setTmdbId(null)} className="underline underline-offset-2 opacity-60 hover:opacity-100">
+                                        Scollega
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
                         <div className="space-y-2">
                             <label htmlFor="cinema-title" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                                 <Clapperboard size={12} /> Titolo del Film
