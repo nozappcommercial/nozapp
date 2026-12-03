@@ -221,6 +221,7 @@ export interface Database {
                     poster_url: string | null
                     themes: string[]
                     expires_at: string
+                    tmdb_id: number | null
                     created_at: string
                     updated_at: string
                 }
@@ -232,6 +233,7 @@ export interface Database {
                     poster_url?: string | null
                     themes?: string[]
                     expires_at: string
+                    tmdb_id?: number | null
                     created_at?: string
                     updated_at?: string
                 }
@@ -243,6 +245,7 @@ export interface Database {
                     poster_url?: string | null
                     themes?: string[]
                     expires_at?: string
+                    tmdb_id?: number | null
                     created_at?: string
                     updated_at?: string
                 }
