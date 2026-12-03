@@ -9,7 +9,8 @@
  *     {children}
  *   </body>
  *
- * Il loader scompare dopo 1.4s con un fade da CSS puro.
+ * Il loader scompare dopo ~0,6 s (0,35 s visibile + 0,25 s di dissolvenza) con CSS puro:
+ * più a lungo ritarderebbe ogni apertura della PWA anche a pagina già pronta.
  * Non richiede JS per funzionare — animazioni via @keyframes.
  */
 
@@ -23,7 +24,7 @@ export default function AppLoader() {
           display: flex; flex-direction: column;
           align-items: center; justify-content: center;
           gap: 36px;
-          animation: nzLoaderOut 0.45s ease 1.2s forwards;
+          animation: nzLoaderOut 0.25s ease 0.35s forwards;
           pointer-events: none;
         }
         @keyframes nzLoaderOut {
@@ -79,15 +80,15 @@ export default function AppLoader() {
         .nzl-wordmark em { font-style: italic; color: #b58c2a; }
         .nzl-wordmark span {
           display: inline-block;
-          animation: nzChar 0.38s ease both;
+          animation: nzChar 0.22s ease both;
         }
         /* No · Z · a · p · p */
-        .nzl-wordmark span:nth-child(1) { animation-delay: 0.05s; }
-        .nzl-wordmark span:nth-child(2) { animation-delay: 0.13s; }
-        .nzl-wordmark span:nth-child(3) { animation-delay: 0.21s; }
-        .nzl-wordmark span:nth-child(4) { animation-delay: 0.29s; }
-        .nzl-wordmark span:nth-child(5) { animation-delay: 0.37s; }
-        .nzl-wordmark span:nth-child(6) { animation-delay: 0.45s; }
+        .nzl-wordmark span:nth-child(1) { animation-delay: 0s; }
+        .nzl-wordmark span:nth-child(2) { animation-delay: 0.03s; }
+        .nzl-wordmark span:nth-child(3) { animation-delay: 0.06s; }
+        .nzl-wordmark span:nth-child(4) { animation-delay: 0.09s; }
+        .nzl-wordmark span:nth-child(5) { animation-delay: 0.12s; }
+        .nzl-wordmark span:nth-child(6) { animation-delay: 0.15s; }
         @keyframes nzChar {
           from { opacity: 0; transform: translateY(8px); }
           to   { opacity: 1; transform: none; }
@@ -98,7 +99,7 @@ export default function AppLoader() {
           font-size: 9px; letter-spacing: 0.26em;
           text-transform: uppercase;
           color: rgba(181,140,42,0.65);
-          animation: nzFadeUp 0.4s 0.7s ease both;
+          animation: nzFadeUp 0.2s 0.12s ease both;
           opacity: 0;
         }
         @keyframes nzFadeUp {
