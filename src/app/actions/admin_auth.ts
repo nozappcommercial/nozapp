@@ -3,7 +3,14 @@
 import { createClient } from '@/lib/supabase/server';
 import { cookies, headers } from 'next/headers';
 import { logSecurityEvent } from '@/lib/logger';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE_SECONDS, createAdminSessionToken } from '@/lib/admin-session';
+
+/** "Troppi tentativi: riprova tra N minuti" (reset = timestamp in ms di Upstash) */
+function tooManyAttemptsMessage(reset: number) {
+    const minutes = Math.max(1, Math.ceil((reset - Date.now()) / 60000));
+    return `Troppi tentativi: riprova tra ${minutes} ${minutes === 1 ? 'minuto' : 'minuti'}.`;
+}
 
 /**
  * GENERATE AND "SEND" OTP
@@ -27,6 +34,17 @@ export async function generateAdminOTP() {
 
         const hasAdminAccess = ['admin', 'redattore', 'analista'].includes(profile?.role || '');
         if (!hasAdminAccess) return { success: false, error: 'Accesso riservato agli amministratori' };
+
+        const sendLimit = await checkRateLimit(user.id, 'adminOtpSend');
+        if (!sendLimit.success) {
+            await logSecurityEvent('rate_limit_block', {
+                userId: user.id,
+                path: '/admin/login',
+                level: 'warn',
+                metadata: { limitType: 'adminOtpSend', stage: 'otp_generation' }
+            });
+            return { success: false, error: tooManyAttemptsMessage(sendLimit.reset) };
+        }
 
         // REAL SENDING VIA SUPABASE AUTH (EMAIL)
         const { error: otpError } = await supabase.auth.signInWithOtp({
@@ -69,6 +87,18 @@ export async function verifyAdminOTP(code: string) {
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) return { success: false, error: 'Non autorizzato' };
+
+        // 0. LIMITE AI TENTATIVI (prima di qualsiasi confronto, master key compresa)
+        const attemptLimit = await checkRateLimit(user.id, 'adminOtpVerify');
+        if (!attemptLimit.success) {
+            await logSecurityEvent('rate_limit_block', {
+                userId: user.id,
+                path: '/admin/login',
+                level: 'warn',
+                metadata: { limitType: 'adminOtpVerify', stage: 'otp_verification' }
+            });
+            return { success: false, error: tooManyAttemptsMessage(attemptLimit.reset) };
+        }
 
         // 1. MASTER OTP BYPASS (Security check: only if user is admin)
         const masterOtp = process.env.MASTER_ADMIN_OTP;

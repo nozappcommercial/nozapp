@@ -43,6 +43,24 @@ const limiters = {
         prefix: "@nozapp/graph",
         analytics: true 
     }) : null,
+
+    // Codice di verifica admin (OTP o master key): ogni tentativo conta, anche quelli riusciti.
+    // 10 ogni 15 minuti bastano per l'uso normale (ogni cambio ruolo chiede un codice)
+    // e rendono inutile provare a indovinare un codice di 8 cifre.
+    adminOtpVerify: redis ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(10, "15 m"),
+        prefix: "@nozapp/admin-otp-verify",
+        analytics: true
+    }) : null,
+
+    // Invio del codice via email: evita raffiche di email
+    adminOtpSend: redis ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(5, "15 m"),
+        prefix: "@nozapp/admin-otp-send",
+        analytics: true
+    }) : null,
 };
 
 /**
