@@ -113,7 +113,7 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
   - per gli altri vale il diritto sui generis sulle banche dati (art. 102-bis).
 
 ## Messa in produzione e aggiornamento mensile
-1. Migrazione `20261202000000_cinemas.sql` applicata (02-12-2026). Migrazione `20261203000000_cinema_movies_tmdb_id.sql` (colonna facoltativa `tmdb_id`): **da applicare**; finché manca, il modulo admin salva senza id e la pagina del film cerca per titolo.
+1. Migrazione `20261202000000_cinemas.sql` applicata (02-12-2026). Migrazione `20261203000000_cinema_movies_tmdb_id.sql` (colonna facoltativa `tmdb_id`) applicata (03-12-2026).
 2. `TMDB_API_KEY` e `CRON_SECRET` impostate su Vercel (Production) (02-12-2026).
 3. Primo import fatto il 02-12-2026: 1.360 sale.
 
