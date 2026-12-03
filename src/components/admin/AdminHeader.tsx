@@ -12,12 +12,17 @@ export default function AdminHeader() {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     
     // Determine the page title based on the route
-    const getPageTitle = () => {
-        if (pathname.includes('/redazione')) return 'Redazione';
-        if (pathname.includes('/verify')) return 'Verifica';
-        if (pathname.includes('/cinema')) return 'Cinema';
-        return 'Dashboard';
+    const SECTION_TITLES: Record<string, string> = {
+        redazione: 'Redazione',
+        verify: 'Verifica',
+        cinema: 'Cinema',
+        utenti: 'Utenti',
+        analisi: 'Analisi',
+        collegamenti: 'Collegamenti',
+        impostazioni: 'Impostazioni',
     };
+    // /admin/<sezione>/… → titolo della sezione
+    const getPageTitle = () => SECTION_TITLES[pathname.split('/')[2] ?? ''] ?? 'Dashboard';
 
     const isRootAdmin = pathname === '/admin';
     const isVerifyPage = pathname === '/admin/verify';
