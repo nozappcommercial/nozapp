@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ageFromBirthDate } from "@/lib/age";
+import { getNowPlayingItaly } from "@/lib/cinema/now-playing";
 
 export interface DashboardStats {
     totalUsers: number;
@@ -116,7 +117,13 @@ export interface PlatformStatusData {
     totalUsers: number;
     publishedArticles: number;
     graphEdges: number;
+    /** Film scelti dalla redazione ancora attivi (cinema_movies) */
     cinemaMovies: number;
+    /** Film in sala in Italia secondo TMDB (null se TMDB non risponde) */
+    nowPlayingMovies: number | null;
+    /** Sale attive nell'elenco OSM e data dell'ultimo import */
+    activeCinemas: number;
+    lastCinemaImport: string | null;
     fetchedAt: string;
 }
 
@@ -142,7 +149,7 @@ export async function getPlatformStatus(): Promise<PlatformStatusData> {
     const admin = createAdminClient();
     const now = new Date().toISOString();
 
-    const [users, articles, edges, cinema] = await Promise.all([
+    const [users, articles, edges, cinema, cinemas, lastImport, nowPlaying] = await Promise.all([
         admin.from('users').select('*', { count: 'exact', head: true }),
         admin.from('articles').select('*', { count: 'exact', head: true })
             .eq('status', 'published')
@@ -150,6 +157,10 @@ export async function getPlatformStatus(): Promise<PlatformStatusData> {
             .or(`expires_at.is.null,expires_at.gt.${now}`),
         admin.from('editorial_edges').select('*', { count: 'exact', head: true }),
         admin.from('cinema_movies').select('*', { count: 'exact', head: true }).gt('expires_at', now),
+        admin.from('cinemas').select('*', { count: 'exact', head: true }).eq('active', true),
+        admin.from('cinemas').select('last_seen_at').order('last_seen_at', { ascending: false }).limit(1).maybeSingle(),
+        // In cache 6 ore: di solito non costa una chiamata a TMDB
+        getNowPlayingItaly({ waitMs: 2000 }),
     ]);
 
     return {
@@ -157,6 +168,9 @@ export async function getPlatformStatus(): Promise<PlatformStatusData> {
         publishedArticles: articles.count || 0,
         graphEdges: edges.count || 0,
         cinemaMovies: cinema.count || 0,
+        nowPlayingMovies: nowPlaying.available ? nowPlaying.movies.length : null,
+        activeCinemas: cinemas.count || 0,
+        lastCinemaImport: lastImport.data?.last_seen_at ?? null,
         fetchedAt: new Date().toISOString(),
     };
 }

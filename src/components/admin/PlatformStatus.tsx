@@ -10,7 +10,8 @@ import { getPlatformStatus, type PlatformStatusData } from '@/app/actions/admin_
  * PLATFORM STATUS
  * ---------------
  * Riquadro di stato della dashboard admin: mostra solo dati reali letti dal DB
- * (utenti, articoli pubblicati, archi del grafo, film in sala).
+ * (utenti, articoli pubblicati, archi del grafo, film della redazione, film in sala
+ * secondo TMDB, sale con la data dell'ultimo import).
  * Un caricamento all'apertura e un pulsante "Aggiorna": niente polling.
  */
 export default function PlatformStatus() {
@@ -39,11 +40,25 @@ export default function PlatformStatus() {
 
     const fmt = (n: number | undefined) => (data && n !== undefined ? n.toLocaleString('it-IT') : '…');
 
-    const stats = [
+    const lastImport = data?.lastCinemaImport
+        ? new Date(data.lastCinemaImport).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })
+        : null;
+
+    const stats: { label: string; value: string; detail?: string }[] = [
         { label: 'Utenti iscritti', value: fmt(data?.totalUsers) },
         { label: 'Articoli pubblicati', value: fmt(data?.publishedArticles) },
         { label: 'Archi del grafo', value: fmt(data?.graphEdges) },
-        { label: 'Film in sala', value: fmt(data?.cinemaMovies) },
+        { label: 'Film scelti dalla redazione', value: fmt(data?.cinemaMovies) },
+        {
+            label: 'Film in sala (TMDB)',
+            value: data && data.nowPlayingMovies === null ? 'n.d.' : fmt(data?.nowPlayingMovies ?? undefined),
+        },
+        {
+            label: 'Sale cinematografiche',
+            value: fmt(data?.activeCinemas),
+            // L'elenco va aggiornato una volta al mese (docs/areas/feature-cinema/film-al-cinema.md)
+            detail: lastImport ? `Ultimo import: ${lastImport}` : undefined,
+        },
     ];
 
     const lastUpdate = data ? new Date(data.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null;
@@ -80,6 +95,7 @@ export default function PlatformStatus() {
                             <div key={stat.label} className="group cursor-default">
                                 <div className="text-2xl font-medium tracking-tighter font-mono group-hover:text-[var(--gold)] transition-colors">{stat.value}</div>
                                 <div className="text-[10px] font-mono tracking-widest uppercase opacity-40 group-hover:opacity-100 transition-opacity">{stat.label}</div>
+                                {stat.detail && <div className="text-[9px] font-mono opacity-30 mt-0.5">{stat.detail}</div>}
                             </div>
                         ))}
 
