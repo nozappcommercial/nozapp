@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -43,6 +43,15 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
     const [slugTouched, setSlugTouched] = useState<boolean>(isEditing || !!initialData?.slug);
     const [editorView, setEditorView] = useState<EditorView>('write');
     const [coverLoadError, setCoverLoadError] = useState(false);
+
+    // Titolo su più righe: il campo cresce con il testo, così i titoli lunghi si leggono per intero
+    const titleRef = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        const el = titleRef.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+    }, [formData.title]);
     // Prefisso URL reale: NEXT_PUBLIC_SITE_URL se impostata, altrimenti il dominio corrente
     const siteOrigin = useSyncExternalStore(
         noopSubscribe,
@@ -141,15 +150,21 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                         <label htmlFor="article-title" className="flex items-center gap-2 font-fragment text-[10px] uppercase tracking-widest opacity-40">
                             <Type size={12} /> Titolo dell’Articolo
                         </label>
-                        <input
+                        <textarea
+                            ref={titleRef}
                             id="article-title"
-                            type="text"
                             name="title"
+                            rows={1}
                             value={formData.title}
-                            onChange={handleChange}
+                            // Il titolo resta di una riga logica: niente a capo, nemmeno incollando
+                            onChange={e => {
+                                e.target.value = e.target.value.replace(/[\r\n]+/g, ' ');
+                                handleChange(e);
+                            }}
+                            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
                             required
                             placeholder="Sinfonie silenziose: il colore nel cinema di..."
-                            className="w-full bg-transparent border-none text-4xl md:text-5xl font-light placeholder:opacity-20 focus:ring-0 p-0 outline-none"
+                            className="w-full bg-transparent border-none text-4xl md:text-5xl font-light leading-tight placeholder:opacity-20 focus:ring-0 p-0 outline-none resize-none overflow-hidden"
                         />
                     </div>
 
