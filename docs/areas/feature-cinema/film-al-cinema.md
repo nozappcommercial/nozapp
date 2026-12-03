@@ -46,7 +46,7 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
 
 - **Id accettati** (`parseFilmRouteId`):
   - numero: id TMDB, usato dai film in sala;
-  - UUID: film della redazione (`cinema_movies`, solo se non scaduto). Viene cercato su TMDB per titolo e anno (`/search/movie`, cache 7 giorni) e serve un titolo uguale, italiano o originale, con anno ±1: meglio nessuna scheda che quella di un altro film. Se TMDB non lo trova, la pagina mostra i dati inseriti dalla redazione.
+  - UUID: film della redazione (`cinema_movies`, solo se non scaduto). Se ha `tmdb_id` (scelto con la ricerca TMDB del modulo admin) si usa quello; altrimenti viene cercato su TMDB per titolo e anno (`/search/movie`, cache 7 giorni) e serve un titolo uguale, italiano o originale, con anno ±1: meglio nessuna scheda che quella di un altro film. Se TMDB non lo trova, la pagina mostra i dati inseriti dalla redazione.
   - Qualsiasi altro valore, o un film inesistente: 404.
 - **Dati** (TMDB `/movie/{id}?append_to_response=credits,videos,release_dates`, cache 24 ore per film, gli errori non vanno in cache):
   - locandina, immagine di sfondo, titolo e titolo originale (se diverso), anno, durata, divieto in Italia;
@@ -113,7 +113,7 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
   - per gli altri vale il diritto sui generis sulle banche dati (art. 102-bis).
 
 ## Messa in produzione e aggiornamento mensile
-1. Migrazione `20261202000000_cinemas.sql` applicata (02-12-2026).
+1. Migrazione `20261202000000_cinemas.sql` applicata (02-12-2026). Migrazione `20261203000000_cinema_movies_tmdb_id.sql` (colonna facoltativa `tmdb_id`): **da applicare**; finché manca, il modulo admin salva senza id e la pagina del film cerca per titolo.
 2. `TMDB_API_KEY` e `CRON_SECRET` impostate su Vercel (Production) (02-12-2026).
 3. Primo import fatto il 02-12-2026: 1.360 sale.
 

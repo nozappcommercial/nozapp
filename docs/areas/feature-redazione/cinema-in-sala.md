@@ -20,14 +20,15 @@ Sezione "in programmazione" della pagina `/sphere`: un carosello di film in sala
 
 ### Tabella `cinema_movies`
 **Definita in:** `supabase/migrations/20260327000100_cinema_movies.sql`
-**Colonne:** `id` (UUID), `title`, `director`, `year`, `poster_url`, `themes` (text[]), `expires_at`, `created_at`, `updated_at`.
+**Colonne:** `id` (UUID), `title`, `director`, `year`, `poster_url`, `themes` (text[]), `expires_at`, `created_at`, `updated_at`, `tmdb_id` (facoltativa, migrazione `20261203000000_cinema_movies_tmdb_id.sql`).
 **RLS:** lettura pubblica solo per righe con `expires_at > now()`; scrittura per `admin` e `redattore`.
 
 ### Server Actions
 **Percorso:** `src/app/actions/cinema.ts`
 - `getCinemaMoviesPublic()` — film non scaduti, per la pagina pubblica.
 - `getCinemaMoviesAdmin()`, `getCinemaMovieById(id)` — liste e dettaglio per l'admin.
-- `upsertCinemaMovie(formData)`, `deleteCinemaMovie(id)` — verificano il ruolo su `users` prima di scrivere.
+- `upsertCinemaMovie(formData)`, `deleteCinemaMovie(id)` — verificano il ruolo su `users` prima di scrivere. `upsertCinemaMovie` salva `tmdb_id` se il modulo lo manda; senza la colonna (migrazione non applicata) riprova senza.
+- `searchTmdbMovies(query)`, `getTmdbMovieForForm(tmdbId)` — ricerca TMDB e dati per compilare il modulo (solo admin e redattori).
 
 UI admin: `src/app/admin/cinema/` (lista, `nuovo`, `[id]`) con il form `src/components/admin/CinemaForm.tsx`.
 
