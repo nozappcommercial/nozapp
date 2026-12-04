@@ -5,6 +5,7 @@ import { getPublishedArticles } from "@/app/actions/editorial";
 import { getCinemaMoviesPublic } from "@/app/actions/cinema";
 import { getNowPlayingItaly } from "@/lib/cinema/now-playing";
 import { buildCarouselMovies } from "@/lib/cinema/carousel";
+import { splitByRelease, todayInRome } from "@/lib/cinema/release-order";
 import SphereWithProfile from "@/components/profile/SphereWithProfile";
 import SectionScrollSnap from "@/components/layout/SectionScrollSnap";
 import EditorialSection from "@/components/home/EditorialSection";
@@ -81,7 +82,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
     // Solo URL su host consentiti da next.config.mjs, altrimenti /_next/image risponde 400
     poster: safeImageSrc(m.poster_url, 'cinema') || undefined
   }));
-  const carouselMovies = buildCarouselMovies(editorialPicks, nowPlaying.movies);
+  // Solo i film già in sala (uscita oggi o prima, Europe/Rome), come la griglia di /cinema
+  const carouselMovies = buildCarouselMovies(editorialPicks, splitByRelease(nowPlaying.movies, todayInRome()).released);
 
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">

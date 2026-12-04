@@ -9,6 +9,7 @@ import Footer from '@/components/layout/Footer';
 import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
 import { getCinemaMoviesPublic } from '@/app/actions/cinema';
 import { getNowPlayingItaly, TMDB_NOTICE } from '@/lib/cinema/now-playing';
+import { releasedRange, splitByRelease, todayInRome } from '@/lib/cinema/release-order';
 import { safeImageSrc } from '@/lib/image-hosts';
 import type { Database } from '@/types/supabase';
 
@@ -31,6 +32,9 @@ export default async function CinemaPage() {
         getCinemaMoviesPublic(),
     ]);
     const picks = (picksData ?? []) as CinemaMovie[];
+    // In sala: uscita oggi o prima (Europe/Rome), calcolato a ogni richiesta (i dati TMDB sono in cache 6 ore)
+    const { released, upcoming } = splitByRelease(nowPlaying.movies, todayInRome());
+    const range = releasedRange(released, nowPlaying.dates?.from);
 
     return (
         <main
@@ -92,11 +96,11 @@ export default async function CinemaPage() {
                 <section aria-labelledby="in-sala-title" className="space-y-8">
                     <SectionTitle
                         id="in-sala-title"
-                        eyebrow={nowPlaying.dates ? `Uscite dal ${formatDay(nowPlaying.dates.from)} al ${formatDay(nowPlaying.dates.to)}` : 'Uscite recenti'}
+                        eyebrow={range ? `Uscite dal ${formatDay(range.from)} al ${formatDay(range.to)}` : 'Uscite recenti'}
                         title={<>In sala in <em className="italic text-[var(--gold)]">Italia</em></>}
                     />
-                    {nowPlaying.available ? (
-                        <NowPlayingGrid movies={nowPlaying.movies} windowFrom={nowPlaying.dates?.from} />
+                    {nowPlaying.available && released.length > 0 ? (
+                        <NowPlayingGrid movies={released} windowFrom={nowPlaying.dates?.from} />
                     ) : (
                         <div className="py-16 rounded-[32px] border border-dashed border-black/10 bg-white/40 flex flex-col items-center text-center px-8">
                             <Film size={40} strokeWidth={1} className="opacity-20 mb-5" />
@@ -106,6 +110,17 @@ export default async function CinemaPage() {
                         </div>
                     )}
                 </section>
+
+                {nowPlaying.available && upcoming.length > 0 && (
+                    <section aria-labelledby="prossimamente-title" className="space-y-8">
+                        <SectionTitle
+                            id="prossimamente-title"
+                            eyebrow={upcoming.length === 1 ? 'Un film in uscita' : `${upcoming.length} film in uscita`}
+                            title={<><em className="italic text-[var(--gold)]">Prossimamente</em></>}
+                        />
+                        <NowPlayingGrid movies={upcoming} upcoming />
+                    </section>
+                )}
 
                 <footer className="border-t border-black/10 pt-6 space-y-2 text-sm opacity-60 leading-relaxed">
                     <p>
