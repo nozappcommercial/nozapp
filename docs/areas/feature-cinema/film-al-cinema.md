@@ -97,10 +97,11 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
 
 ### Film in sala: `src/lib/cinema/now-playing.ts`
 - TMDB `/movie/now_playing?region=IT&language=it-IT`, 2 pagine (~40 film).
-- **Ordine**: dalla data di uscita più recente (`sortByReleaseDesc`), sia nella griglia sia nel carosello della sfera; i film della redazione restano in testa al carosello. Con `region=IT` la data è quella dell'uscita italiana, e i film in uscita nei giorni successivi compaiono per primi.
+- **Ordine**: dalla data di uscita più recente (`sortByReleaseDesc`), sia nella griglia sia nel carosello della sfera; i film della redazione restano in testa al carosello. Con `region=IT` la data è quella dell'uscita italiana.
+- **In sala e Prossimamente** (dal 04-12-2026, `release-order.ts`): TMDB comprende anche film che escono nei giorni successivi. Un film è "in sala" se esce oggi o prima, con la data di oggi nel fuso `Europe/Rome` (`todayInRome`, `splitByRelease`); senza data si considera in sala. La divisione si fa a ogni richiesta, non dentro la cache di 6 ore. "In sala in Italia" mostra solo i film usciti; sotto, la sezione **Prossimamente** elenca gli altri dal più vicino, con l'etichetta "Dal 9 dic". Il sottotitolo "Uscite dal … al …" va dall'inizio della finestra TMDB all'uscita più recente tra i film in sala (`releasedRange`). Il carosello della sfera usa solo i film in sala.
 - **Riedizioni**: TMDB include classici tornati in sala con la data di uscita originale (es. "2001: Odissea nello spazio", 1968). Nella griglia le date precedenti alla finestra delle uscite diventano "Di nuovo in sala · anno"; nell'ordine finiscono in fondo.
 - `unstable_cache` per 6 h: circa 2 chiamate TMDB ogni 6 ore, a prescindere dal traffico. Gli errori non vengono messi in cache.
-- Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`).
+- Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`, tradotti con `theme_translations`: vedi [[areas/feature-redazione/grafo-editoriale]]).
 - Richiede `TMDB_API_KEY`, chiave v3 o token v4 `eyJ…`. Senza chiave la sezione mostra il ripiego.
 
 ## Termini d'uso delle fonti
