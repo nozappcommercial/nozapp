@@ -86,8 +86,15 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** Playwright contro `npm run build && npm start` (porta 3200); prove pubbliche (login da tastiera, pagine pubbliche, redirect, robots/sitemap/manifest, immagine OG) e prove con login che si saltano senza credenziali; CI con lint, tipi, test e build, e2e solo con i secret. In locale (Chrome di sistema, nessun download di browser): 9 superate, 2 saltate. Le prove con login non sono state eseguite: non c'è un account di prova.
 - **Impatto atteso:** regressioni visibili prima del merge.
 
+### [10] Traduzione dei 92 temi
+- **File coinvolti:** `scripts/data/theme-translations.csv` (creato), `supabase/migrations/20261204000100_theme_translations_data.sql` (generato)
+- **Tipo operazione:** dati
+- **Macroarea:** [feature-redazione]
+- **Descrizione:** l'utente ha esportato i temi (`export-themes.mjs`: 92 temi distinti); traduzioni brevi in minuscolo tranne i nomi propri (es. "Crude humor and satire" → "umorismo crudo e satira"), migrazione generata con `theme-translations-sql.mjs` (`INSERT … ON CONFLICT DO UPDATE`). Da rivedere e applicare a mano.
+- **Impatto atteso:** temi in italiano nella sfera e su `/cinema` dopo le due migrazioni.
+
 ## Problemi aperti
-- [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) `node scripts/export-themes.mjs`, tradurre `scripts/out/themes.csv` e salvarlo in `scripts/data/theme-translations.csv`, poi `node scripts/theme-translations-sql.mjs` e applicare la migrazione generata; (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
+- [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
 - [ ] Prove end-to-end con login non eseguite: serve un account di prova (`E2E_EMAIL`, `E2E_PASSWORD`).
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
