@@ -17,6 +17,8 @@ export interface FilmNode {
     tags: string[];
     poster?: string[];
     poster_url?: string | null;
+    /** Durata in minuti (films.minute), se nota */
+    minutes?: number | null;
     interaction?: 'seen' | 'liked' | 'ignored';
     /** Data dell'interazione (ISO): ordine delle tappe del percorso nella sfera */
     interaction_at?: string | null;
