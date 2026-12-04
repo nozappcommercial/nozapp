@@ -2,7 +2,7 @@
 titolo: "Pipeline e Deploy"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: sviluppo-strumenti
 ---
@@ -21,7 +21,18 @@ Il deploy di nozapp è ottimizzato per l'ecosistema Vercel, sfruttando le funzio
 - **Environment Variables**: Gestite tramite la dashboard di Vercel, caricate separatamente per ambienti `production`, `preview` e `development`.
 
 ### CI/CD
-Attualmente la pipeline di deploy è gestita tramite l'integrazione diretta Git-to-Vercel. Ogni push sul branch `main` triggera un deploy in produzione, mentre i push sui branch di feature generano delle "Preview Deploy" per il testing prima del merge.
+Il deploy è gestito dall'integrazione diretta Git-to-Vercel: ogni push su `main` va in produzione, i push sui branch di feature generano delle "Preview Deploy".
+
+**GitHub Actions** (`.github/workflows/ci.yml`, dal 04-12-2026), a ogni push e pull request:
+- job `checks`: `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (Node 24);
+- job `e2e` (dopo `checks`): `npx playwright install --with-deps chromium` e `npm run test:e2e`, **solo se** sono impostati i secret di Supabase; le prove con login girano solo con `E2E_EMAIL` ed `E2E_PASSWORD`, altrimenti vengono saltate. In caso di errore il report di Playwright è un artefatto (7 giorni).
+- **Secret da impostare su GitHub** (Settings → Secrets and variables → Actions): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (servono anche alla build: `src/lib/config.ts` li richiede), facoltativi `TMDB_API_KEY`, `E2E_EMAIL`, `E2E_PASSWORD` (account di prova). Meglio un progetto Supabase di prova che quello di produzione.
+
+### Prove end-to-end (Playwright)
+`playwright.config.ts`, prove in `e2e/*.e2e.ts` (estensione diversa da `*.test.ts`, così Vitest non le prende). `npm run test:e2e` fa la build e avvia `next start` sulla porta 3200 (`E2E_PORT`); con `E2E_BASE_URL` prova un server già avviato. `E2E_CHANNEL=chrome` usa il Chrome installato invece di scaricare Chromium.
+- `e2e/public.e2e.ts`: login e schede Login/Registrazione da tastiera; `/manifesto`, `/contatti`, `/privacy`, `/cookie`, `/login` senza redirect; `/sphere` rimanda al login; `/robots.txt`, `/sitemap.xml`, `/manifest.json` con il tipo giusto; immagine Open Graph senza login.
+- `e2e/sphere.e2e.ts` (con `E2E_EMAIL`/`E2E_PASSWORD`, account di prova con onboarding completato): la sfera si carica, un film si apre cliccandone l'etichetta, "Stasera cosa guardo" mostra proposte o uno stato vuoto. Non segna film e non crea account.
+- Prova del 04-12-2026 in locale: 9 superate, 2 saltate (nessun account di prova).
 
 ## Punti di attenzione
 - **Database Migrations**: le migrazioni in `supabase/migrations/` vanno applicate a mano (Supabase CLI o SQL editor) prima del deploy del codice che dipende dai nuovi schemi. Non c'è automazione in pipeline.

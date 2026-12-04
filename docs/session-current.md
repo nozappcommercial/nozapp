@@ -79,6 +79,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** 6.1 (D5) "Stasera cosa guardo": tre proposte dai nodi già caricati (filtri abbonamenti e durata, rilevanza, prossime tappe, varietà, "Altri 3"), pannello in vetro / bottom sheet, stati vuoti, accessibilità; provato nel browser su desktop e mobile (proposte, "Altri 3", filtri, Esc, apertura del film). 6.2 "Perché questo film?": percorso più forte da un pilastro o da un "Mi piace" in al massimo due passaggi, film del percorso cliccabili; provato su un film di Affinità, uno di Scoperta e un pilastro (niente blocco).
 - **Impatto atteso:** dalla sfera a cosa guardare stasera, e un motivo leggibile per ogni film proposto.
 
+### [09] Fase 7 — Test end-to-end e CI
+- **File coinvolti:** `playwright.config.ts`, `e2e/public.e2e.ts`, `e2e/sphere.e2e.ts`, `.github/workflows/ci.yml` (creati), `package.json`, `package-lock.json` (`@playwright/test`, script `test:e2e`), `.env.example` (`E2E_EMAIL`, `E2E_PASSWORD`), `.gitignore` (report di Playwright), `src/components/sphere-v2/SphereFiltersV2.tsx` (`aria-label` del pulsante "Stasera"), `docs/areas/sviluppo-strumenti/{pipeline-deploy,scripts-configurazione}.md`
+- **Tipo operazione:** configurazione / test
+- **Macroarea:** [sviluppo-strumenti]
+- **Descrizione:** Playwright contro `npm run build && npm start` (porta 3200); prove pubbliche (login da tastiera, pagine pubbliche, redirect, robots/sitemap/manifest, immagine OG) e prove con login che si saltano senza credenziali; CI con lint, tipi, test e build, e2e solo con i secret. In locale (Chrome di sistema, nessun download di browser): 9 superate, 2 saltate. Le prove con login non sono state eseguite: non c'è un account di prova.
+- **Impatto atteso:** regressioni visibili prima del merge.
+
 ## Problemi aperti
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
