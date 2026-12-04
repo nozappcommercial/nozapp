@@ -46,7 +46,7 @@ Esporta la funzione `cn` (class name merge), uno standard moderno per combinare 
 ### Variabili non validate da `config.ts`
 Lette direttamente da `process.env` in altri file:
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — `src/lib/rate-limit.ts` (rate limiting, disattivato se assenti)
-- `MASTER_ADMIN_OTP` — `src/app/actions/admin_auth.ts` (bypass MFA, solo dev/emergenza)
+- `MASTER_ADMIN_OTP` — `src/app/actions/admin_auth.ts` tramite `src/lib/master-otp.ts` (bypass della verifica email, ignorato in produzione)
 - `ENABLE_DB_LOGGING` — `src/lib/logger.ts`: se `true` scrive i log su `security_logs` anche in sviluppo (in produzione la scrittura è sempre attiva)
 
 Tutte sono elencate in `.env.example`.

@@ -58,6 +58,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** 3.1 candidati ordinati per somma dei pesi verso le sorgenti e tipo prima del limite (funzione pura con 14 test); 3.2 ignorati esclusi dai gusci 1 e 2 lato server, dissolvenza immediata nella sfera (provata dal motore senza scrivere sul database); 3.3 "Mi piace" come semi a peso 0,6, massimo 100 nodi, pilastri invariati; tappe del percorso scelte per prime; test del percorso con i gusci del server. `graph.ts` passa da 6 a 4 viaggi in sequenza e aggiunge `minutes`. Verificato in locale: 6/17/25 film e 12 tappe, come prima. 3.4 (funzione Postgres) non fatto in questa fase.
 - **Impatto atteso:** sfera stabile e coerente con le scelte dell'utente.
 
+### [06] Fase 4 — Sicurezza
+- **File coinvolti:** `next.config.mjs`, `src/lib/master-otp.ts` (+test, creato), `src/app/actions/admin_auth.ts`, `.env.example`, `docs/areas/amministrazione/gestione-permessi.md`, `docs/areas/architettura-core/configurazioni-globali.md`, `docs/areas/sviluppo-strumenti/scripts-configurazione.md`
+- **Tipo operazione:** sicurezza
+- **Macroarea:** [infrastruttura, amministrazione]
+- **Descrizione:** (D3) CSP costruita per ambiente: `'unsafe-eval'` solo in sviluppo (più `va.vercel-scripts.com` per gli script di debug di Analytics, che prima riempivano la console di errori); verificata con build e `npm start` locale. (D4) `MASTER_ADMIN_OTP` ignorata in produzione, confronto con `timingSafeEqual` su hash SHA-256 (lunghezze diverse gestite), test.
+- **Impatto atteso:** niente `eval` consentito in produzione, nessun bypass dell'OTP sul sito pubblico.
+
 ## Problemi aperti
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
