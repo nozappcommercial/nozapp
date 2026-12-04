@@ -41,7 +41,19 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** tolte `/scripts` e `.agents` dal `.gitignore` (`.agents` era già tracciata); ignorati gli output (`scripts/auto-links-*.json`, `scripts/out/`, CSV tranne `scripts/data/`), i worktree in `.claude/worktrees/` e i report di Playwright; corretta l'eccezione di `.env.example` (`! .env.example` con lo spazio non funzionava ed era annullata da `.env*`). Controllati script e JSON: nessuna chiave, token o dato personale. Fatto prima del punto 1.2 perché i nuovi script finissero nei commit.
 - **Impatto atteso:** gli script di manutenzione non vanno più persi.
 
+### [04] Fase 2.2–2.4 — Pulizia del repository e del codice
+- **File coinvolti:** `scripts/db/supabase_reset_users.sql` (spostato), `src/app/(auth)/login/add_oauth.py`, `utility/*.py` (eliminati), `eslint.config.mjs`; `src/types/graph.ts` (creato), `src/app/actions/graph.ts`, `src/components/profile/SphereWithProfile.tsx`, `src/app/sphere/page.tsx`, `src/components/sphere-v2/*`, `src/components/sphere/MovieDetailSections.tsx`, `src/lib/sphere-v2/mock.ts`, `.env.example`; eliminati `src/components/SemanticSphere.tsx`, `src/hooks/useSphereEngine.ts`, `src/components/sphere.css`, `src/components/sphere/{MovieDetailPanel,ShellNavigator,SphereUIOverlays}.tsx`; `src/lib/scroll-utils.ts`, `package.json`, `package-lock.json`; documentazione in `docs/areas/feature-sphere/`, `docs/areas/sviluppo-strumenti/`, `docs/areas/interfaccia-utente/`, `docs/project-index.md`
+- **Tipo operazione:** pulizia / refactor
+- **Macroarea:** [sviluppo-strumenti, feature-sphere, interfaccia-utente]
+- **Descrizione:**
+  - 2.2 reset utenti in `scripts/db/` con l'avviso "DISTRUTTIVO" (contenuto invariato); patch Python una tantum eliminate: il loro effetto è già nel codice (OAuth Google nel login; stato e navigazione della sfera v1, ora rimossa). Il worktree `.claude/worktrees/film-al-cinema` è pulito e il branch `feat/film-al-cinema` punta allo stesso commit di `main` (unito): si può rimuovere con `git worktree remove`.
+  - 2.3 (D2) sfera v1 rimossa: tipi in `src/types/graph.ts`, regole CSS ancora usate spostate in testa a `sphere-v2.css`, niente flag; verificato con `grep` e nel browser (sfera, scheda, streaming, pulsanti invariati). Pagine della v1 segnate come storiche.
+  - 2.4 `animejs` sostituito da `animate` di Motion in `smoothScrollTo` (provato: scorrimento 0 → 768 px), rimossi `animejs`, `@types/animejs`, `@hookform/resolvers`. Nessun aggiornamento di React/Next.
+- **Impatto atteso:** meno codice morto, una sola sfera da mantenere.
+
 ## Problemi aperti
+- [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
+- [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
 - [ ] **Traduzioni dei temi**: nessun elenco dei temi in file locali. Lanciare `node scripts/export-themes.mjs`, tradurre `scripts/out/themes.csv` (o rimandarlo all'agente) e salvarlo in `scripts/data/theme-translations.csv`, poi `node scripts/theme-translations-sql.mjs`.
 - [ ] `scripts/editorial-edges-labels.sql` contiene per esteso la label offensiva da azzerare (serve per il `WHERE`): ora è versionato. Valutare se lanciarlo e poi rimuovere il file.
 
