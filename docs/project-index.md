@@ -39,10 +39,11 @@ versione: 2
 > Motore interattivo "Semantic Sphere" basato su Three.js per l'esplorazione dei contenuti.
 
 **File:**
-- `src/components/SemanticSphere.tsx` — Componente principale della sfera
-- `src/hooks/useSphereEngine.ts` — Logica di rendering e interazione 3D
+- `src/components/sphere-v2/` — La sfera (componente React, scheda, comandi, stili); la v1 è stata rimossa il 04-12-2026
+- `src/lib/sphere-v2/` — Motore Three.js/GSAP, layout, etichette, percorso
+- `src/types/graph.ts` — Tipi del grafo (`FilmNode`, `FilmEdge`, `StreamingProvider`, `ShellLevel`)
 - `src/app/sphere/` — Pagina dedicata alla visualizzazione sferica
-- `src/components/sphere/` — Pannello film, navigatore gusci, overlay HUD
+- `src/components/sphere/MovieDetailSections.tsx` — Sezioni della scheda film
 - `src/components/profile/` — Modale profilo utente
 - `src/app/actions/graph.ts`, `src/app/actions/movies.ts` — Grafo personalizzato e interazioni
 

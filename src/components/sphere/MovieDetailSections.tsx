@@ -1,12 +1,12 @@
 "use client";
 import React from 'react';
-import type { StreamingProvider } from '../SemanticSphere';
+import type { StreamingProvider } from '@/types/graph';
 import type { InteractionType } from '@/app/actions/movies';
 import { classifyStreamingOffers, offerText, streamingSummary } from '@/lib/streaming-services';
 
 /**
- * Sezioni della scheda film condivise dalla sfera attuale (MovieDetailPanel)
- * e dalla sfera v2 (DetailPanelV2). Stile in sphere.css.
+ * Sezioni della scheda film della sfera (DetailPanelV2): temi, "Guarda ora su" e
+ * pulsanti di feedback. Stile nella base di sphere-v2.css.
  */
 
 export function FilmTagsSection({ tags, hideTitle = false }: { tags: string[]; hideTitle?: boolean }) {

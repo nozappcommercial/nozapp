@@ -1,23 +1,20 @@
 ---
-titolo: "Sfera Semantica v2"
+titolo: "Sfera Semantica"
 tipo: section
 data-creazione: 01-12-2026
-data-aggiornamento: 01-12-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
 
-# Sfera Semantica v2
+# Sfera Semantica
 
 ## Panoramica
-Nuova versione della sfera, attivabile accanto a quella attuale per confrontarle. Stessi dati (`getPersonalizedGraph()`), stesse props, stesso profilo e stesse interazioni Visto / Mi piace / Ignora. Cambiano layout, rendering, animazioni, accessibilità e pannello.
+La sfera di `/sphere` (nata come "sfera v2" il 01-12-2026, predefinita dal 01-12, **unica dal 04-12-2026**: la v1 e il flag `?sphere=v1` / `NEXT_PUBLIC_SPHERE_VARIANT` sono stati rimossi). Dati da `getPersonalizedGraph()`, interazioni Visto / Mi piace / Ignora. I file mantengono il suffisso `V2`/`sphere-v2` per non rompere la storia di git.
 
-**Attivazione**
-- **Predefinita dal 01-12-2026**: `/sphere` mostra la v2.
-- Versione precedente per una visita: `/sphere?sphere=v1`; per tutti: `NEXT_PUBLIC_SPHERE_VARIANT=v1` (vuoto o `v2` = sfera v2).
-- Solo in sviluppo: `/sphere?sphere=v2&mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
-
-La v2 è caricata con `next/dynamic` da `SphereWithProfile`: chi forza la v1 non scarica GSAP né d3-force-3d.
+- Solo in sviluppo: `/sphere?mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
+- Caricata con `next/dynamic` (`ssr: false`) da `SphereWithProfile`. Tipi in `src/types/graph.ts`.
+- Stili: `sphere-v2.css`, che in testa contiene la base ex `sphere.css` (variabili colore, intestazione, sezioni della scheda film e pulsanti di feedback).
 
 ## Analisi tecnica
 
@@ -75,7 +72,7 @@ La sfera è una mappa con un itinerario:
 - `SphereFiltersV2.tsx`: comandi della sfera. Da chiusi sono un pulsante con un pallino del colore del guscio attivo (su desktop con "Guscio · n film", badge se c'è una ricerca o un tipo di collegamento nascosto); cliccata si allarga (layoutId di Motion) nella barra con guscio, tipi di collegamento (anche legenda) e ricerca. Su mobile chiusa sta sulla riga della navigazione globale (che si sposta a sinistra: classe `sv2-dock-active` sul body), aperta ne prende il posto (la nav viene nascosta). Si chiude con ×, Esc o toccando fuori; resta aperta durante una ricerca; tasto `/` = apre con il cursore nella ricerca; su mobile si richiude da sola dopo aver scelto un guscio.
 - `SphereA11yNav.tsx`: listbox con `aria-activedescendant`, una sola fermata di Tab. Frecce = nodo più vicino in quella direzione a schermo, Invio = apri, Esc = chiudi, PagSu/PagGiù = guscio. Annunci in una regione `aria-live`.
 - `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera. Ogni scheda ha la stessa misura (desktop 380×680 al massimo, testata alta 128px con titolo su due righe): temi, collegamenti e "Guarda ora su" stanno in aree di altezza fissa che scorrono all'interno.
-- `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback condivisi con la scheda della v1. "Guarda ora su": prima le piattaforme dell'utente; la sintesi dice "Incluso in Prime Video, che non hai tra i tuoi abbonamenti." quando il film è in un abbonamento che l'utente non ha, e le righe di quei servizi dicono "Con abbonamento a <servizio>" (testi in `streaming-services.ts`: `streamingSummary`, `offerText`, con test).
+- `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback della scheda. "Guarda ora su": prima le piattaforme dell'utente; la sintesi dice "Incluso in Prime Video, che non hai tra i tuoi abbonamenti." quando il film è in un abbonamento che l'utente non ha, e le righe di quei servizi dicono "Con abbonamento a <servizio>" (testi in `streaming-services.ts`: `streamingSummary`, `offerText`, con test).
 
 ### Accessibilità e movimento
 - `prefers-reduced-motion`: niente autorotazione, inerzia, voli o cascate; restano solo dissolvenze brevi (≤ 150 ms).
@@ -89,5 +86,5 @@ La sfera è una mappa con un itinerario:
 
 ## Vedi anche
 - [[feature-sphere]] — torna alla panoramica dell'area
-- [[algoritmo-posizionamento]] — layout della sfera attuale
-- [[motore-grafico-threejs]] — motore della sfera attuale
+- [[algoritmo-posizionamento]] — storico: layout della sfera v1
+- [[motore-grafico-threejs]] — storico: motore della sfera v1

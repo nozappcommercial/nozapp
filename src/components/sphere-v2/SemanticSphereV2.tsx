@@ -1,10 +1,8 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import '../sphere.css';
 import './sphere-v2.css';
-import type { FilmEdge, FilmNode } from '../SemanticSphere';
-import type { ShellLevel } from '../sphere/ShellNavigator';
+import type { FilmEdge, FilmNode, ShellLevel } from '@/types/graph';
 import { upsertMovieInteraction, type InteractionType } from '@/app/actions/movies';
 import { SphereEngineV2 } from '@/lib/sphere-v2/SphereEngineV2';
 import { computeJourney } from '@/lib/sphere-v2/journey';
@@ -15,11 +13,10 @@ import DetailPanelV2, { type PanelConnection } from './DetailPanelV2';
 import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
 
 /**
- * SFERA SEMANTICA V2
- * ------------------
- * Stessi dati e stesse props della sfera attuale (SemanticSphere). Lo stato
- * dell'interfaccia vive qui in React; il motore (SphereEngineV2) disegna e anima.
- * Predefinita su /sphere; la v1 resta disponibile con ?sphere=v1 o NEXT_PUBLIC_SPHERE_VARIANT=v1.
+ * SFERA SEMANTICA
+ * ---------------
+ * Dati da getPersonalizedGraph(). Lo stato dell'interfaccia vive qui in React;
+ * il motore (SphereEngineV2) disegna e anima. Unica sfera dal 04-12-2026 (la v1 è stata rimossa).
  */
 
 interface SemanticSphereV2Props {

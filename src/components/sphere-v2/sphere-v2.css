@@ -1,7 +1,355 @@
 /*
- * SFERA SEMANTICA V2 — stili
- * Tutto è sotto .sv2 (la sfera attuale non viene toccata). Variabili colore in sphere.css.
+ * SFERA SEMANTICA — stili
+ * Prima la base condivisa (variabili, intestazione, sezioni della scheda film),
+ * poi la sfera, tutta sotto .sv2.
  */
+
+/* ═══════════════════════════════════════════════════════════
+   BASE DELLA SFERA (ex src/components/sphere.css, sfera v1 rimossa il 04-12-2026)
+   Variabili colore, intestazione, messaggi, sezioni della scheda film
+   (MovieDetailSections: temi, "Guarda ora su", feedback). Caricate con la sfera.
+   ═══════════════════════════════════════════════════════════ */
+/* Font caricati con next/font/google in src/app/layout.tsx (--font-cormorant, --font-fragment-mono) */
+
+/* [...] Global Resets & Variables */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
+
+:root {
+    --ember: rgb(120, 39, 46);
+    --ember-dim: rgba(120, 39, 46, 0.3);
+    --gold: rgb(181, 140, 42);
+    --gold-dim: rgba(181, 140, 42, 0.3);
+    --cold: rgb(59, 139, 158);
+    --cold-dim: rgba(59, 139, 158, 0.3);
+    --bg: rgb(248, 248, 238);
+    --surface: rgba(252, 252, 246, 0.92);
+    --text: rgb(22, 10, 12);
+    --dim: rgba(22, 10, 12, 0.5);
+}
+
+body.dragging {
+    cursor: grabbing !important
+}
+
+/* Suggerimento gesti: rotella su desktop, pizzico sugli schermi touch */
+.sh-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+    .sh-hint-desktop { display: none; }
+    .sh-hint-touch { display: inline; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI HEADERS & HINTS
+   ═══════════════════════════════════════════════════════════ */
+.sphere-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 24px;
+    padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.sh-logo {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -0.01em;
+}
+
+.sh-logo em {
+    font-style: italic;
+    color: var(--gold);
+}
+
+.sh-hint {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--gold);
+    letter-spacing: 0.25em;
+    opacity: 0.8;
+}
+
+.hints {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    text-align: right;
+    line-height: 1.8;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    opacity: 0.6;
+}
+
+.p-feedback-error {
+    margin-top: 10px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .06em;
+    color: #8a1f25;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid rgba(138, 31, 37, .3);
+    border-radius: 6px;
+    padding: 6px 10px;
+    text-align: center;
+}
+
+/* Messaggio in sovrimpressione quando il guscio attivo non ha nodi */
+.shell-empty-overlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    max-width: min(420px, calc(100vw - 48px));
+    padding: 22px 26px;
+    text-align: center;
+    background: rgba(252, 252, 246, 0.9);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(22, 10, 12, 0.12);
+    pointer-events: none;
+    animation: shellEmptyIn .4s ease both;
+}
+
+.shell-empty-overlay .se-eyebrow {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    opacity: .6;
+    margin-bottom: 8px;
+}
+
+.shell-empty-overlay .se-text {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 20px;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+@keyframes shellEmptyIn {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.p-section {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text);
+    opacity: 0.72;
+    margin: 12px 0 6px;
+}
+
+.p-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.p-tag {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    color: var(--text);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* ─── Dove vedere il film (StreamingSection) ─── */
+.p-watch-summary {
+    margin: 2px 0 8px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+.p-watch-summary.is-ok {
+    color: #1f5b2c;
+}
+
+.p-watch-summary.is-paid {
+    color: #8a1f25;
+}
+
+.p-watch-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.p-watch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    color: var(--text);
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.p-watch:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(22, 10, 12, 0.24);
+    transform: translateY(-1px);
+}
+
+.p-watch.is-free {
+    background: rgba(232, 243, 234, 0.92);
+    border-color: rgba(31, 91, 44, 0.35);
+}
+
+.p-watch-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.p-watch-name {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.p-watch-tag {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.07);
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-arrow {
+    margin-left: auto;
+    font-size: 12px;
+    color: rgba(22, 10, 12, 0.55);
+}
+
+.p-watch-offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.p-watch-offer {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-offer.k-included,
+.p-watch-offer.k-free {
+    color: #1f5b2c;
+    font-weight: 700;
+}
+
+.p-watch-note {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    color: #8a1f25;
+}
+
+.p-feedback-actions {
+    margin-top: auto;
+    padding-top: 30px;
+    display: flex;
+    gap: 10px;
+}
+
+.feedback-btn {
+    flex: 1;
+    height: 50px;
+    border-radius: 16px;
+    border: 1px solid rgba(22, 10, 12, 0.20);
+    background: rgba(255, 255, 255, 0.65);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text);
+}
+
+.feedback-btn:hover {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(22, 10, 12, 0.3);
+    transform: translateY(-2px);
+}
+
+.feedback-btn.active {
+    background: var(--gold);
+    color: white;
+    border-color: var(--gold);
+    box-shadow: 0 10px 30px rgba(181, 140, 42, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VERTICAL HEADER HIDING (when panel is open)
+   ═══════════════════════════════════════════════════════════ */
+.header-hidden-right {
+    transform: translate(100px, -50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+@media (max-width: 768px) {
+    .sphere-header {
+        /* Sotto ora e batteria (app installata, barra di stato trasparente) con un margine */
+        padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 20px 20px;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .sh-left {
+        flex: 1;
+    }
+
+    .sh-logo {
+        font-size: 20px;
+        white-space: nowrap;
+    }
+
+    .sh-hint {
+        font-size: 8px;
+    }
+
+    .hints {
+        display: none;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SFERA (sphere-v2)
+   ═══════════════════════════════════════════════════════════ */
 
 .sv2 {
     position: absolute;

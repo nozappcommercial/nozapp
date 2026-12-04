@@ -2,7 +2,7 @@
 titolo: "Profilo Utente"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 01-12-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -16,13 +16,13 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 
 ### SphereWithProfile
 **Percorso:** `src/components/profile/SphereWithProfile.tsx`
-**Ruolo:** Wrapper che monta `SemanticSphere` e `ProfileModal` nella pagina `/sphere`.
+**Ruolo:** Wrapper che monta la sfera (`SemanticSphereV2`, caricata solo nel browser con `next/dynamic`) e `ProfileModal` nella pagina `/sphere`.
 
 **Descrizione:**
 - Apre/chiude il modale ascoltando l'evento globale `window` **`open-profile`**, emesso dall'Header (funziona come toggle).
 - Con il modale aperto blocca lo scroll del `body` e intercetta in fase di *capture* gli eventi `wheel`, così lo zoom della sfera non reagisce mentre si scorre il profilo.
 
-**Props:** `{ nodes, edges, subscriptions }` (passate a `SemanticSphere`).
+**Props:** `{ nodes, edges, subscriptions }` (passate alla sfera). Tipi in `src/types/graph.ts`.
 
 ### ProfileModal (pannello profilo, ristrutturato il 01-12-2026)
 **Percorso:** `src/components/profile/ProfileModal.tsx`
@@ -31,7 +31,7 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 **Descrizione:**
 - **Desktop:** pannello a destra largo 440px (la sfera resta visibile, come la scheda film della v2). **Mobile:** pannello dal basso a tutta altezza, da trascinare in giù per chiudere.
 - **Intestazione:** avatar con iniziali, nome, email, "Membro da".
-- **Riepilogo della sfera:** film per guscio (Pilastri, Affinità, Scoperta), calcolati da `SphereWithProfile` sui nodi mostrati, quindi coincidono con la sfera. Con la sfera v2 ogni numero è un pulsante: chiude il profilo e invia l'evento `sphere-set-shell` (detail 0/1/2), che `SemanticSphereV2` usa per cambiare guscio.
+- **Riepilogo della sfera:** film per guscio (Pilastri, Affinità, Scoperta), calcolati da `SphereWithProfile` sui nodi mostrati, quindi coincidono con la sfera. Ogni numero è un pulsante: chiude il profilo e invia l'evento `sphere-set-shell` (detail 0/1/2), che `SemanticSphereV2` usa per cambiare guscio.
 - **Schede** (`role="tablist"`, frecce ←/→): **Gusti** (pilastri e film amati), **Streaming**, **Account** (dati personali, rifai onboarding, esci).
 - **Salvataggi:** tutti in background, con un solo avviso in basso ("Salvataggio…", "… salvati", "Non è stato possibile salvare"). Gli errori non passano più inosservati.
 - **Accessibilità:** `role="dialog"` con `aria-modal`, focus iniziale sul pulsante di chiusura, focus bloccato nel pannello (anche nelle conferme, `role="alertdialog"`) e restituito alla chiusura. Esc chiude la conferma o il pannello. Testo minimo 11px e grigi con contrasto ≥ 4.5:1.
@@ -56,7 +56,7 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 
 ### Interazioni con i film
 **Percorso:** `src/app/actions/movies.ts`
-`upsertMovieInteraction(filmId, type)` con `type` = `seen` | `liked` | `ignored` | `null` (null cancella). È chiamata da `SemanticSphere` tramite i pulsanti di `MovieDetailPanel`. Alimenta la lista "film amati" del profilo.
+`upsertMovieInteraction(filmId, type)` con `type` = `seen` | `liked` | `ignored` | `null` (null cancella). È chiamata dalla sfera tramite i pulsanti della scheda (`FeedbackActions` in `MovieDetailSections.tsx`, montati da `DetailPanelV2`). Alimenta la lista "film amati" del profilo.
 
 ## Punti di attenzione
 - **Comunicazione via evento globale**: Header e profilo non condividono stato React, solo l'evento `open-profile`. Rinominarlo da una parte rompe l'apertura.

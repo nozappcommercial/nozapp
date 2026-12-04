@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { FilmNode, FilmEdge, type StreamingProvider } from "@/components/SemanticSphere";
+import type { FilmNode, FilmEdge, StreamingProvider } from "@/types/graph";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
 import { getThemeTranslations } from "@/lib/theme-translations.server";

@@ -4,7 +4,7 @@
  * Lista unica dei servizi streaming, usata da:
  *  - onboarding (OnboardingFlow, passo "abbonamenti")
  *  - profilo (ProfileStreaming)
- *  - pannello film (MovieDetailPanel) per evidenziare le piattaforme dell'utente
+ *  - scheda film della sfera (MovieDetailSections) per evidenziare le piattaforme dell'utente
  *
  * `id` è il valore salvato in `users.streaming_subscriptions` ed è il nome del servizio
  * come lo restituisce l'API Streaming Availability (RapidAPI) e come viene salvato in

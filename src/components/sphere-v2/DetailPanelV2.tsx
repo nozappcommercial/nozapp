@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
-import type { FilmNode } from '../SemanticSphere';
+import type { FilmNode } from '@/types/graph';
 import type { InteractionType } from '@/app/actions/movies';
 import { FeedbackActions, FilmTagsSection, StreamingSection } from '../sphere/MovieDetailSections';
 import { edgeTypeLabel, SHELL_DOT, SHELL_NAMES } from './constants';
