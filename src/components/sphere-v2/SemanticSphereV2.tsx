@@ -333,6 +333,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         key={f.id}
                         ref={el => { labelRefs.current[i] = el; }}
                         className={`sv2-label sv2-label-s${f.shell}`}
+                        // Il motore riconosce l'etichetta e apre il film (stessa soglia di trascinamento del nodo)
+                        data-sv2-label={i}
                     >
                         <span className="sv2-label-title">
                             {(interactions[f.id] === 'seen' || interactions[f.id] === 'liked') && (

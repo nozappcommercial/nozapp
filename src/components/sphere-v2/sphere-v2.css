@@ -47,6 +47,38 @@
     opacity: 0;
 }
 
+/* Etichette cliccabili: le gestisce il motore (clic = apre il film, trascinamento = ruota) */
+.sv2-label {
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.sv2-labels.is-hidden .sv2-label {
+    pointer-events: none;
+}
+
+/* Area di tocco di almeno 44px di altezza sugli schermi touch */
+.sv2-label::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 50%;
+    height: 100%;
+    min-height: 44px;
+    transform: translateY(-50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sv2-label::after {
+        min-height: 0;
+    }
+}
+
 .sv2-label {
     position: absolute;
     left: 0;
