@@ -65,6 +65,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** (D3) CSP costruita per ambiente: `'unsafe-eval'` solo in sviluppo (più `va.vercel-scripts.com` per gli script di debug di Analytics, che prima riempivano la console di errori); verificata con build e `npm start` locale. (D4) `MASTER_ADMIN_OTP` ignorata in produzione, confronto con `timingSafeEqual` su hash SHA-256 (lunghezze diverse gestite), test.
 - **Impatto atteso:** niente `eval` consentito in produzione, nessun bypass dell'OTP sul sito pubblico.
 
+### [07] Fase 5 — SEO e condivisione
+- **File coinvolti:** `src/app/robots.ts`, `src/app/sitemap.ts`, `src/app/opengraph-image.tsx`, `src/app/redazione/[slug]/opengraph-image.tsx`, `src/lib/og/brand.tsx`, `src/lib/site-url.ts`, `src/lib/bots.ts` (creati); `src/proxy.ts`, `src/lib/supabase/middleware.ts` (`PUBLIC_PATHS` esportata), `src/app/layout.tsx`, `src/app/redazione/[slug]/page.tsx`; `docs/areas/architettura-core/pagine-istituzionali.md`, `docs/areas/infrastruttura/supabase-ssr-integration.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [architettura-core, infrastruttura, feature-redazione]
+- **Descrizione:** robots (bot bloccati coerenti con il proxy, lista condivisa), sitemap con le sole pagine pubbliche (`/cinema` e gli articoli richiedono il login: esclusi), immagine OG del sito e degli articoli (titolo e copertina col client anonimo), nessuna per `/cinema/film/[id]` (non pubblica); matcher del proxy aperto alle immagini OG; `metadataBase` con ripiego sul dominio di produzione. Verificato con build e `npm start`, senza cookie: robots/sitemap/manifest 200 con il tipo giusto, pagine pubbliche 200, immagini OG 200 `image/png`.
+- **Impatto atteso:** niente più 404 su robots e sitemap, anteprime nei social.
+
 ## Problemi aperti
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
