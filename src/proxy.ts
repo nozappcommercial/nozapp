@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logSecurityEvent } from '@/lib/logger';
+import { BANNED_BOT_USER_AGENTS } from '@/lib/bots';
 
 /**
  * Global Proxy (Next.js 16 Convention)
@@ -11,20 +12,6 @@ import { logSecurityEvent } from '@/lib/logger';
  * 2. Rate Limiting: Applies IP-based throttling to API and Auth routes.
  * 3. Session Management: Refreshes Supabase sessions and handles protected route redirects.
  */
-
-const BANNED_BOT_USER_AGENTS = [
-    'GPTBot',
-    'CCBot',
-    'ChatGPT-User',
-    'Google-Extended',
-    'SemrushBot',
-    'AhrefsBot',
-    'Baiduspider',
-    'DotBot',
-    'YandexBot',
-    'bytespider',
-    'claudebot',
-];
 
 export default async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -92,8 +79,10 @@ export const config = {
          * - _next/image (image optimization files)
          * - _vercel (Vercel Analytics / Speed Insights)
          * - favicon.ico, manifest.json, robots.txt, sitemap.xml
+         * - immagini Open Graph generate (…/opengraph-image, …/twitter-image), anche negli
+         *   articoli: le leggono i bot dei social senza login, niente redirect
          * - static files served from /public (images, icons, fonts, manifest, text/xml)
          */
-        '/((?!_next/static|_next/image|_vercel|favicon.ico|manifest.json|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2)$).*)',
+        '/((?!_next/static|_next/image|_vercel|favicon.ico|manifest.json|robots.txt|sitemap.xml|(?:.*/)?opengraph-image|(?:.*/)?twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2)$).*)',
     ],
 };

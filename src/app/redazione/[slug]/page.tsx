@@ -54,8 +54,6 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 160);
-    const cover = safeImageSrc(article.cover_image, 'article');
-
     return {
         title: article.title,
         description,
@@ -69,13 +67,12 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
             locale: 'it_IT',
             publishedTime: article.published_at || undefined,
             authors: [getAuthorName(article.author)],
-            ...(cover ? { images: [{ url: cover }] } : {}),
+            // Immagine: opengraph-image.tsx della stessa cartella (copertina e titolo)
         },
         twitter: {
-            card: cover ? 'summary_large_image' : 'summary',
+            card: 'summary_large_image',
             title: article.title,
             description,
-            ...(cover ? { images: [cover] } : {}),
         },
     };
 }

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/site-url";
 import localFont from "next/font/local";
 import { Cormorant_Garamond, Fragment_Mono, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
@@ -45,11 +46,9 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
-  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
-
 export const metadata: Metadata = {
-  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  // URL assoluti di Open Graph (immagini comprese): NEXT_PUBLIC_SITE_URL, poi il dominio di produzione Vercel
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "NoZapp",
     template: "%s · NoZapp",
@@ -59,6 +58,10 @@ export const metadata: Metadata = {
     siteName: "NoZapp",
     locale: "it_IT",
     type: "website",
+  },
+  // Immagine: src/app/opengraph-image.tsx (vale per tutte le pagine senza un'immagine propria)
+  twitter: {
+    card: "summary_large_image",
   },
   appleWebApp: {
     capable: true,
