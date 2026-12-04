@@ -53,20 +53,22 @@
     top: 0;
     visibility: hidden;
     opacity: 0;
-    transform-origin: 50% 100%;
+    /* La scala si applica attorno al centro: è il punto usato da labels.ts per le collisioni */
+    transform-origin: 50% 50%;
     will-change: transform, opacity;
     transition: opacity 0.18s ease;
-    white-space: nowrap;
-    max-width: min(300px, calc(100vw - 24px));
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Larghezza massima, testo a sinistra, titolo su al massimo due righe (vedi .sv2-label-title) */
+    width: max-content;
+    max-width: min(var(--sv2-label-max, 220px), calc(100vw - 24px));
+    white-space: normal;
+    text-align: left;
     font-family: var(--font-fragment-mono), ui-monospace, monospace;
     font-size: 11px;
     line-height: 1.2;
     letter-spacing: 0.02em;
     color: var(--sv2-ink);
     padding: 3px 9px 4px;
-    border-radius: 999px;
+    border-radius: 11px;
     background: rgba(252, 251, 246, 0.94);
     border: 1px solid rgba(22, 10, 12, 0.14);
     box-shadow: 0 1px 2px rgba(22, 10, 12, 0.06);
@@ -94,11 +96,17 @@
     box-shadow: 0 4px 14px rgba(22, 10, 12, 0.14);
 }
 
-/* Film visto: spunta prima del titolo (come quella sul nodo) */
+/* Titolo: al massimo due righe, puntini alla fine (mai tagliato ai lati) */
 .sv2-label-title {
-    display: inline; /* l'etichetta resta una riga con i puntini se il titolo è lungo */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
+/* Film visto: spunta prima del titolo (come quella sul nodo) */
 .sv2-label-check {
     margin-right: 5px;
     vertical-align: -2px;
@@ -121,13 +129,11 @@
 .sv2-label-s1 .sv2-label-check { background: var(--gold); }
 .sv2-label-s2 .sv2-label-check { background: var(--cold); }
 
-/* Percorso: "Sei qui" e "Prossima tappa" sopra il titolo */
-.sv2-label.is-here,
-.sv2-label.is-next {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
+/* Percorso: "Sei qui" e "Prossima tappa" sopra il titolo, allineati a sinistra */
+.sv2-label.is-here::before,
+.sv2-label.is-next::before {
+    display: block;
+    margin-bottom: 1px;
 }
 
 .sv2-label.is-here::before,
@@ -897,6 +903,7 @@
     }
 
     .sv2-label {
+        --sv2-label-max: 170px;
         font-size: 10.5px;
     }
 
@@ -965,9 +972,13 @@
     font-family: var(--font-cormorant), Georgia, serif;
     font-size: 17px;
     line-height: 1.1;
-    white-space: nowrap;
+    /* Al massimo due righe, puntini alla fine */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .sv2-here-steps {
