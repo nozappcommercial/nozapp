@@ -118,9 +118,8 @@ versione: 2
 
 **File:**
 - `sandbox/` — Prototipi e specifiche (onboarding, data visualization)
-- `utility/` — Patch Python una tantum su `SemanticSphere.tsx`
 - `scripts/` — Script di correzione dati da lanciare a mano (`fix-directors.mjs`, `editorial-edges-labels.sql`)
-- `supabase_reset_users.sql` — Reset completo degli utenti (distruttivo)
+- `scripts/db/supabase_reset_users.sql` — Reset completo degli utenti (distruttivo, mai in produzione)
 - `.agents/workflows/` — Istruzioni agenti Relatore e Aggiornatore
 
 **Documentazione:** [[areas/sviluppo-strumenti/sviluppo-strumenti]]

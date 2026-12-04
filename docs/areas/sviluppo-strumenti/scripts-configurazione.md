@@ -104,16 +104,15 @@ L'export compila `theme_it` con le traduzioni già presenti in `scripts/data/the
 - `20261126000100_align_missing_schema.sql` — idempotente: `user_film_interactions` (RLS per utente, unico `user_id, film_id`), `films.streaming_providers`, `users.streaming_subscriptions/birth_date/country/gender`, `article_analytics` (una riga per utente/articolo/giorno).
 
 ### Script SQL di reset
-**Percorso:** `supabase_reset_users.sql`
+**Percorso:** `scripts/db/supabase_reset_users.sql` (spostato dalla radice il 04-12-2026, con l'avviso "DISTRUTTIVO" in testa)
 **Ruolo:** Azzeramento completo degli utenti.
 **Descrizione:** esegue `TRUNCATE` di `user_onboarding_results`, `user_pillars`, `users` e `DELETE FROM auth.users`. Va lanciato a mano dall'SQL editor di Supabase.
 
 ### Reset onboarding del singolo utente
 Non esiste uno script dedicato: si usa l'endpoint `POST /api/onboarding/reset` da utente autenticato (vedi [[areas/infrastruttura/api-routes]]).
 
-### Utility Python
-**Percorso:** `utility/`
-- **`fix_sphere.py`** e **`implement_shell_nav.py`**: patch applicate a `SemanticSphere.tsx` tramite sostituzione di stringhe (stato del film selezionato, navigazione da tastiera, `ShellNavigator`). Sono già state applicate e aprono `SemanticSphere.tsx` dalla cartella corrente: rilanciarle oggi non avrebbe effetto o corromperebbe il file.
+### Patch Python una tantum (rimosse il 04-12-2026)
+`utility/fix_sphere.py`, `utility/implement_shell_nav.py` e `src/app/(auth)/login/add_oauth.py` erano patch a sostituzione di stringhe già applicate (stato del pannello e navigazione dei gusci nella sfera v1; pulsante OAuth nel login, oggi solo Google). L'effetto è nel codice, la sfera v1 è stata rimossa e rilanciarle avrebbe corrotto i file: eliminate. Restano nella storia di git.
 
 ### Sandbox
 **Percorso:** `sandbox/`
@@ -128,12 +127,12 @@ Non esiste uno script dedicato: si usa l'endpoint `POST /api/onboarding/reset` d
 
 ### Configurazione Progetto
 - **Script npm** (`package.json`): `dev` (con `--max-old-space-size=8192` e host `0.0.0.0` per test da rete locale), `build`, `start`, `lint` (`eslint .`: `next lint` non esiste più in Next 16), `test` (Vitest, test in `src/**/*.test.ts`).
-- **ESLint**: configurazione flat in `eslint.config.mjs` (`eslint-config-next` core-web-vitals + typescript; ignorati `sandbox/` e `utility/`). Il vecchio `.eslintrc.json` non è più letto da ESLint 9. Dal 27-11-2026 nessun errore (restano ~40 avvisi: variabili inutilizzate, dipendenze degli effect, `<img>`); i tipi `any` sono stati sostituiti con tipi reali e gli errori nei blocchi catch passano da `getErrorMessage()` (`src/lib/utils.ts`). Prettier non è configurato.
+- **ESLint**: configurazione flat in `eslint.config.mjs` (`eslint-config-next` core-web-vitals + typescript; ignorati `sandbox/` e `.claude/`, dove stanno i worktree). Il vecchio `.eslintrc.json` non è più letto da ESLint 9. Dal 27-11-2026 nessun errore (restano ~40 avvisi: variabili inutilizzate, dipendenze degli effect, `<img>`); i tipi `any` sono stati sostituiti con tipi reali e gli errori nei blocchi catch passano da `getErrorMessage()` (`src/lib/utils.ts`). Prettier non è configurato.
 - **Vitest**: `vitest.config.mts` con l'alias `@` → `src` (come in `tsconfig.json`).
 - **`next.config.mjs`**: `allowedDevOrigins` con IP della LAN, `remotePatterns` per le immagini (`images.unsplash.com`, `a.ltrbxd.com`, `image.tmdb.org/t/p/**`, Supabase Storage ricavato da `NEXT_PUBLIC_SUPABASE_URL`), header di sicurezza (CSP, HSTS, X-Frame-Options). Gli host immagini sono replicati in `src/lib/image-hosts.ts` per la validazione dei form.
 
 ## Punti di attenzione
-- `supabase_reset_users.sql` cancella **tutti** gli utenti: non eseguirlo mai sul progetto di produzione.
+- `scripts/db/supabase_reset_users.sql` cancella **tutti** gli utenti: non eseguirlo mai sul progetto di produzione.
 - Il `name` in `package.json` è ancora `tmp_next`.
 - `scripts/fix-directors.mjs --apply` e gli `UPDATE` SQL modificano dati di produzione: rivedere sempre l'output del dry-run prima.
 

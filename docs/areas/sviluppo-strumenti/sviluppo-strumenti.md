@@ -14,8 +14,7 @@ Questa area non fa parte del bundle di produzione ma è essenziale per il workfl
 
 ## File che compongono questa area
 - `sandbox/` — Prototipi e specifiche (onboarding, data visualization, bottoni)
-- `utility/` — Script Python usati una tantum per modificare `SemanticSphere.tsx`
-- `supabase_reset_users.sql` — Script SQL distruttivo per azzerare tutti gli utenti
+- `scripts/db/supabase_reset_users.sql` — Script SQL distruttivo per azzerare tutti gli utenti (mai in produzione)
 - `.agents/workflows/` — Istruzioni degli agenti Relatore e Aggiornatore
 
 > Le cartelle `dataset/` e `scripts/` citate nella prima mappatura non sono presenti nel progetto.

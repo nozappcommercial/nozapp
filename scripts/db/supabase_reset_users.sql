@@ -1,3 +1,5 @@
+-- DISTRUTTIVO: cancella tutti gli utenti. Non eseguire in produzione.
+
 -- Questa query ripulisce TUTTI gli utenti autenticati e i loro dati collegati 
 -- (profilo, pillars, risultati di onboarding) per farti ripartire da zero in sicurezza.
 
