@@ -829,7 +829,12 @@ export class SphereEngineV2 {
                 scale = Math.max(scale, 0.85);
                 if (this.selected === null && !this.matches) emph = Math.max(emph, 0.9);
             }
-            if (this.nodes[i].interaction === 'ignored') emph *= 0.6;
+            if (this.nodes[i].interaction === 'ignored') {
+                // "Ignora": il film esce dalla sfera con una dissolvenza (startState); al prossimo
+                // caricamento il server lo sostituisce. I pilastri restano, solo attenuati.
+                if (shell === 0) emph *= 0.6;
+                else { vis = 0; emph = 0; }
+            }
             if (vis === 0) scale = 0.3;
             this.stateTarget[i * 3] = emph;
             this.stateTarget[i * 3 + 1] = vis;

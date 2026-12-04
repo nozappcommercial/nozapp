@@ -94,20 +94,27 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [files, edges]);
     const degree = useMemo(() => adjacency.map(s => s.size), [adjacency]);
 
+    /** Film ignorati fuori dai pilastri: nascosti nella sfera (il server li sostituisce al prossimo caricamento) */
+    const hiddenIgnored = useMemo(() => {
+        const set = new Set<number>();
+        files.forEach((f, i) => { if (f.shell !== 0 && interactions[f.id] === 'ignored') set.add(i); });
+        return set;
+    }, [files, interactions]);
+
     const shellCounts = useMemo(() => {
         const counts: Record<ShellLevel, number> = { 0: 0, 1: 0, 2: 0 };
-        files.forEach(f => { if (f.shell in counts) counts[f.shell as ShellLevel]++; });
+        files.forEach((f, i) => { if (f.shell in counts && !hiddenIgnored.has(i)) counts[f.shell as ShellLevel]++; });
         return counts;
-    }, [files]);
+    }, [files, hiddenIgnored]);
 
     const searchIndex = useMemo(() => files.map(f => normalizeText(`${f.title} ${f.dir} ${f.tags.join(' ')}`)), [files]);
     const matches = useMemo(() => {
         const q = normalizeText(query.trim());
         if (q.length < 2) return null;
         const set = new Set<number>();
-        searchIndex.forEach((text, i) => { if (text.includes(q)) set.add(i); });
+        searchIndex.forEach((text, i) => { if (text.includes(q) && !hiddenIgnored.has(i)) set.add(i); });
         return set;
-    }, [query, searchIndex]);
+    }, [query, searchIndex, hiddenIgnored]);
 
     // ── Percorso: tappe (film visti), "Sei qui", prossime tappe ──
     const journey = useMemo(() => computeJourney(
@@ -133,11 +140,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 const other = e.from === selected ? e.to : e.from;
                 return { index: other, film: files[other], type: e.type, label: e.label };
             })
-            .filter(c => c.film)
+            .filter(c => c.film && !hiddenIgnored.has(c.index))
             // Prima le prossime tappe del percorso, poi per guscio e titolo
             .sort((a, b) => Number(journey.next.includes(b.index)) - Number(journey.next.includes(a.index))
                 || a.film.shell - b.film.shell || (b.film.title < a.film.title ? 1 : -1));
-    }, [selected, edges, files, edgeTypes, journey]);
+    }, [selected, edges, files, edgeTypes, journey, hiddenIgnored]);
 
     /** Nodi raggiungibili da tastiera: quelli visibili nella sfera adesso */
     const a11yOptions = useMemo(() => {
@@ -146,10 +153,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             let ok = f.shell <= activeShell;
             if (matches) ok = matches.has(i);
             if (selected !== null && (i === selected || adjacency[selected]?.has(i))) ok = true;
+            if (hiddenIgnored.has(i) && i !== selected) ok = false;
             if (ok) list.push(i);
         });
         return list.sort((a, b) => files[a].shell - files[b].shell || degree[b] - degree[a]);
-    }, [files, activeShell, matches, selected, adjacency, degree]);
+    }, [files, activeShell, matches, selected, adjacency, degree, hiddenIgnored]);
 
     const selectedFilm = selected !== null ? files[selected] ?? null : null;
 
