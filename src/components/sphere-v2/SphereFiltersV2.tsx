@@ -298,6 +298,7 @@ export default function SphereFiltersV2({
                 <button
                     type="button"
                     className="sv2-tonight-toggle"
+                    aria-label="Stasera cosa guardo"
                     aria-haspopup="dialog"
                     aria-expanded={tonightOpen}
                     onClick={onOpenTonight}
