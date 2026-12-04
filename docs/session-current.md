@@ -87,9 +87,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Impatto atteso:** regressioni visibili prima del merge.
 
 ## Problemi aperti
+- [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) `node scripts/export-themes.mjs`, tradurre `scripts/out/themes.csv` e salvarlo in `scripts/data/theme-translations.csv`, poi `node scripts/theme-translations-sql.mjs` e applicare la migrazione generata; (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
+- [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
+- [ ] Prove end-to-end con login non eseguite: serve un account di prova (`E2E_EMAIL`, `E2E_PASSWORD`).
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
 - [ ] **Traduzioni dei temi**: nessun elenco dei temi in file locali. Lanciare `node scripts/export-themes.mjs`, tradurre `scripts/out/themes.csv` (o rimandarlo all'agente) e salvarlo in `scripts/data/theme-translations.csv`, poi `node scripts/theme-translations-sql.mjs`.
 - [ ] `scripts/editorial-edges-labels.sql` contiene per esteso la label offensiva da azzerare (serve per il `WHERE`): ora è versionato. Valutare se lanciarlo e poi rimuovere il file.
 
 ## Note
+Verifiche finali (04-12-2026): `npm run lint` 0 errori e 37 avvisi (erano 41), `npx tsc --noEmit` ok, `npm test` 138/138 (erano 89), `npm run build` ok, `npm run test:e2e` 9 superate e 2 saltate. Nessuna operazione sul database di produzione: solo letture dell'app in locale da utente già loggato; script provati contro un PostgREST finto; nessun `--apply`, nessuna migrazione applicata, nessun push.
