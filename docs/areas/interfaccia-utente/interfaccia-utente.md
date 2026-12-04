@@ -10,7 +10,7 @@ macroarea: interfaccia-utente
 # Interfaccia Utente
 
 ## Scopo e responsabilità
-Questa area contiene tutti i componenti UI riutilizzabili, il design system e la gestione delle animazioni globali. Si basa su Radix UI (via Shadcn) e Framer Motion / Animejs per un'esperienza fluida e premium.
+Questa area contiene tutti i componenti UI riutilizzabili, il design system e la gestione delle animazioni globali. Si basa su Radix UI (via Shadcn) e Framer Motion (Motion) e GSAP per un'esperienza fluida e premium. `animejs` è stato rimosso il 04-12-2026.
 
 ## File che compongono questa area
 - `src/components/ui/` — Componenti atomici (Button, Input, Card, ecc.)

@@ -95,7 +95,7 @@ versione: 2
 
 **File:**
 - `src/components/ui/` — Componenti atomici (Shadcn UI)
-- `src/components/animations/` — Wrapper per animazioni Framer Motion / Animejs
+- `src/components/animations/` — Wrapper per animazioni Framer Motion
 - `src/components/layout/` — Componenti strutturali (Navbar, Footer)
 
 **Documentazione:** [[areas/interfaccia-utente/interfaccia-utente]]
