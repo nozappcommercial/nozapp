@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { cookies, headers } from 'next/headers';
 import { logSecurityEvent } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { matchesMasterOtp } from '@/lib/master-otp';
 import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE_SECONDS, createAdminSessionToken } from '@/lib/admin-session';
 
 /** "Troppi tentativi: riprova tra N minuti" (reset = timestamp in ms di Upstash) */
@@ -100,9 +101,8 @@ export async function verifyAdminOTP(code: string) {
             return { success: false, error: tooManyAttemptsMessage(attemptLimit.reset) };
         }
 
-        // 1. MASTER OTP BYPASS (Security check: only if user is admin)
-        const masterOtp = process.env.MASTER_ADMIN_OTP;
-        if (masterOtp && code === masterOtp && masterOtp.length >= 8) {
+        // 1. CODICE MASTER: solo fuori produzione, confronto a tempo costante, solo per ruoli admin
+        if (matchesMasterOtp(code)) {
             const { data: profile } = await supabase
                 .from('users')
                 .select('role')
