@@ -2,6 +2,8 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { config } from '@/lib/config';
 import type { CatalogFilm } from './catalog-match';
+import { getThemeTranslations } from '@/lib/theme-translations.server';
+import { translateTheme } from '@/lib/theme-translations';
 
 /**
  * LETTURE DEL CATALOGO NOZAPP (client anonimo, senza cookie)
@@ -34,14 +36,17 @@ export async function catalogFilmsForYears(years: number[]): Promise<CatalogFilm
     return films;
 }
 
-/** film_id → temi (film_themes) */
+/** film_id → temi (film_themes), tradotti in italiano dove c'è la traduzione (theme_translations) */
 export async function themesFor(filmIds: number[]): Promise<Map<number, string[]>> {
     const map = new Map<number, string[]>();
     if (filmIds.length === 0) return map;
-    const { data } = await anonClient().from('film_themes').select('film_id, theme').in('film_id', filmIds);
+    const [{ data }, tr] = await Promise.all([
+        anonClient().from('film_themes').select('film_id, theme').in('film_id', filmIds),
+        getThemeTranslations(),
+    ]);
     for (const row of (data ?? []) as { film_id: number; theme: string }[]) {
         const list = map.get(row.film_id) ?? [];
-        list.push(row.theme);
+        list.push(translateTheme(row.theme, tr));
         map.set(row.film_id, list);
     }
     return map;

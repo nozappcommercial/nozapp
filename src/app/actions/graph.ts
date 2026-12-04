@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { FilmNode, FilmEdge, type StreamingProvider } from "@/components/SemanticSphere";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
+import { getThemeTranslations } from "@/lib/theme-translations.server";
+import { translateEdgeLabel, translateGenre, translateTheme, type ThemeTranslations } from "@/lib/theme-translations";
 
 const SHELL_POSTER_COLORS = [
     ["#0d1b35", "#1a3a6b", "#2d5a8e"], // Shell 0
@@ -20,6 +22,14 @@ interface FilmWithRelations {
     streaming_providers: StreamingProvider[] | null;
     film_themes: { theme: string }[];
     film_genres: { genre: string }[];
+}
+
+/** Etichette del film: temi tradotti (ripiego sull'originale) e generi in italiano, al massimo 4 */
+function filmTags(f: FilmWithRelations, tr: ThemeTranslations): string[] {
+    return [
+        ...(f.film_themes || []).map(t => translateTheme(t.theme, tr)),
+        ...(f.film_genres || []).map(g => translateGenre(g.genre)),
+    ].slice(0, 4);
 }
 
 /**
@@ -43,8 +53,9 @@ export async function getPersonalizedGraph() {
     // Controllo del limite (Upstash), abbonamenti streaming, interazioni (visto/piaciuto/ignorato,
     // per colorare i nodi) e pilastri (Shell 0) non dipendono l'uno dall'altro: in fila
     // costavano quattro viaggi di rete, ora uno.
-    const [rateLimit, { data: userProfile }, { data: interactionRecords }, { data: pillars, error: pillarErr }] = await Promise.all([
+    const [rateLimit, themeTr, { data: userProfile }, { data: interactionRecords }, { data: pillars, error: pillarErr }] = await Promise.all([
         checkRateLimit(user.id, 'graph'),
+        getThemeTranslations(),
         supabase
             .from('users')
             .select('streaming_subscriptions')
@@ -104,10 +115,7 @@ export async function getPersonalizedGraph() {
         const idx = nodes.length;
         filmIdToIndex.set(f.id, idx);
 
-        const tags = [
-            ...(f.film_themes || []).map((t) => t.theme),
-            ...(f.film_genres || []).map((g) => g.genre)
-        ].slice(0, 4);
+        const tags = filmTags(f, themeTr);
 
         nodes.push({
             id: f.id,
@@ -153,7 +161,7 @@ export async function getPersonalizedGraph() {
                     const f = f_raw as unknown as FilmWithRelations;
                     const idx = nodes.length;
                     filmIdToIndex.set(f.id, idx);
-                    const tags = [...(f.film_themes || []).map(t => t.theme), ...(f.film_genres || []).map(g => g.genre)].slice(0, 4);
+                    const tags = filmTags(f, themeTr);
 
                     nodes.push({
                         id: f.id,
@@ -202,7 +210,7 @@ export async function getPersonalizedGraph() {
                         const f = f_raw as unknown as FilmWithRelations;
                         const idx = nodes.length;
                         filmIdToIndex.set(f.id, idx);
-                        const tags = [...(f.film_themes || []).map(t => t.theme), ...(f.film_genres || []).map(g => g.genre)].slice(0, 4);
+                        const tags = filmTags(f, themeTr);
 
                         nodes.push({
                             id: f.id,
@@ -243,7 +251,7 @@ export async function getPersonalizedGraph() {
                     const pairKey = [fromIdx, toIdx].sort().join('-');
                     if (!edgeSet.has(pairKey)) {
                         edgeSet.add(pairKey);
-                        edges.push({ from: fromIdx, to: toIdx, type: e.type, label: e.label || "", weight: e.weight ?? 1 });
+                        edges.push({ from: fromIdx, to: toIdx, type: e.type, label: translateEdgeLabel(e.label || "", themeTr), weight: e.weight ?? 1 });
                     }
                 }
             }

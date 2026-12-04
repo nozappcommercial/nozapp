@@ -307,6 +307,24 @@ export interface Database {
                     updated_at?: string
                 }
             }
+            theme_translations: {
+                // 20261204000000_theme_translations.sql: tema originale (film_themes.theme) → italiano
+                Row: {
+                    theme: string
+                    theme_it: string
+                    updated_at: string
+                }
+                Insert: {
+                    theme: string
+                    theme_it: string
+                    updated_at?: string
+                }
+                Update: {
+                    theme?: string
+                    theme_it?: string
+                    updated_at?: string
+                }
+            }
             user_pillars: {
                 Row: {
                     id: string

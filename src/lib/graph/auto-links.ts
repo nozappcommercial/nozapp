@@ -7,8 +7,14 @@
  * - Per ogni film i K più simili sopra una soglia; ogni film riceve comunque almeno
  *   `minPerFilm` collegamenti se ha un vicino sopra `floor`.
  * - Tipo: "thematic" con almeno un tema in comune, altrimenti "stylistic" (solo generi).
- * - Peso 0.5–1.5 dalla somiglianza; etichetta in italiano con i temi o i generi in comune.
+ * - Peso 0.5–1.5 dalla somiglianza; etichetta in italiano con i temi o i generi in comune,
+ *   tradotti con le funzioni passate in `translateTheme`/`translateGenre` (vedi
+ *   src/lib/theme-translations.ts; senza, restano i testi originali).
  * Solo sintassi TS "cancellabile" e nessun import: Node la usa direttamente dagli script.
+ *
+ * Riconoscere gli archi automatici: le label iniziano con "Temi in comune: " o
+ * "Generi in comune: " (AUTO_LABEL_PREFIXES); --apply salva anche gli id inseriti in
+ * scripts/auto-links-<data>.json. Le label scritte dalla redazione non hanno questi prefissi.
  */
 
 export interface LinkFilm {
@@ -28,7 +34,14 @@ export interface ProposedLink {
     sharedGenres: string[];
 }
 
-export interface AutoLinkOptions {
+export interface LabelTranslators {
+    translateTheme?: (theme: string) => string;
+    translateGenre?: (genre: string) => string;
+}
+
+export const AUTO_LABEL_PREFIXES = ['Temi in comune: ', 'Generi in comune: '] as const;
+
+export interface AutoLinkOptions extends LabelTranslators {
     perFilm?: number;
     threshold?: number;
     minPerFilm?: number;
@@ -68,6 +81,38 @@ function cosine(a: Vec, b: Vec): number {
 
 function truncate(s: string, max: number) {
     return s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Peso di rarità di ogni tema (IDF) sull'insieme dei film: i temi rari vengono prima nelle label */
+export function themeIdf(films: LinkFilm[]): Map<string, number> {
+    return tfidf(films.map(f => f.themes)).idf;
+}
+
+/** Temi in comune (dal più raro) e generi in comune tra due film */
+export function sharedFeatures(a: LinkFilm, b: LinkFilm, idf: Map<string, number>) {
+    const gSet = new Set(b.genres);
+    const sharedThemes = Array.from(new Set(a.themes.filter(t => b.themes.includes(t))))
+        .sort((x, y) => (idf.get(y) || 0) - (idf.get(x) || 0));
+    const sharedGenres = Array.from(new Set(a.genres.filter(g => gSet.has(g))));
+    return { sharedThemes, sharedGenres };
+}
+
+/** Label di un collegamento automatico, con i temi e i generi tradotti */
+export function autoLinkLabel(
+    type: 'thematic' | 'stylistic' | string,
+    sharedThemes: string[],
+    sharedGenres: string[],
+    tr: LabelTranslators = {},
+): string {
+    const theme = tr.translateTheme ?? ((t: string) => t);
+    const genre = tr.translateGenre ?? ((g: string) => g);
+    return type === 'thematic' && sharedThemes.length > 0
+        ? truncate(`${AUTO_LABEL_PREFIXES[0]}${theme(sharedThemes[0])}${sharedThemes.length > 1 ? ` (+${sharedThemes.length - 1})` : ''}`, 120)
+        : truncate(`${AUTO_LABEL_PREFIXES[1]}${sharedGenres.map(genre).join(', ') || '—'}`, 120);
+}
+
+export function isAutoLinkLabel(label: string | null | undefined): boolean {
+    return !!label && AUTO_LABEL_PREFIXES.some(p => label.startsWith(p));
 }
 
 export function proposeLinks(films: LinkFilm[], options: AutoLinkOptions = {}): ProposedLink[] {
@@ -124,15 +169,10 @@ export function proposeLinks(films: LinkFilm[], options: AutoLinkOptions = {}): 
     const result: ProposedLink[] = [];
     chosen.forEach(([i, j]) => {
         const a = films[i], b = films[j];
-        const gSet = new Set(b.genres);
-        const sharedThemes = Array.from(new Set(a.themes.filter(t => b.themes.includes(t))))
-            .sort((x, y) => (T.idf.get(y) || 0) - (T.idf.get(x) || 0));
-        const sharedGenres = Array.from(new Set(a.genres.filter(g => gSet.has(g))));
+        const { sharedThemes, sharedGenres } = sharedFeatures(a, b, T.idf);
         const type = sharedThemes.length > 0 ? 'thematic' : 'stylistic';
         const s = sim[i][j];
-        const label = type === 'thematic'
-            ? truncate(`Temi in comune: ${sharedThemes[0]}${sharedThemes.length > 1 ? ` (+${sharedThemes.length - 1})` : ''}`, 120)
-            : truncate(`Generi in comune: ${sharedGenres.join(', ') || '—'}`, 120);
+        const label = autoLinkLabel(type, sharedThemes, sharedGenres, options);
         result.push({
             from: Math.min(a.id, b.id),
             to: Math.max(a.id, b.id),
