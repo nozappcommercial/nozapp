@@ -10,6 +10,8 @@ import { useIsMobile } from '@/hooks/use-is-mobile';
 import SphereFiltersV2 from './SphereFiltersV2';
 import SphereA11yNav from './SphereA11yNav';
 import DetailPanelV2, { type PanelConnection } from './DetailPanelV2';
+import TonightPanel from './TonightPanel';
+import { computeRelevance } from '@/lib/sphere-v2/relevance';
 import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
 
 /**
@@ -67,6 +69,9 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         try { return localStorage.getItem('nozapp.sphere.depth') !== 'off'; } catch { return true; }
     });
     const [sheetInset, setSheetInset] = useState(0);
+    // "Stasera cosa guardo": pannello aperto e dove riportare il focus alla chiusura
+    const [tonightOpen, setTonightOpen] = useState(false);
+    const tonightReturn = useRef<HTMLElement | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const [interactionError, setInteractionError] = useState<string | null>(null);
     const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -160,6 +165,30 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [files, activeShell, matches, selected, adjacency, degree, hiddenIgnored]);
 
     const selectedFilm = selected !== null ? files[selected] ?? null : null;
+
+    // Rilevanza con le interazioni attuali: ordina le proposte di "Stasera cosa guardo"
+    const tonightRelevance = useMemo(
+        () => (tonightOpen ? computeRelevance(files.map(f => ({ shell: f.shell, interaction: interactions[f.id] ?? null })), edges) : new Float32Array(0)),
+        [tonightOpen, files, edges, interactions],
+    );
+    const openTonight = useCallback(() => {
+        tonightReturn.current = document.activeElement as HTMLElement | null;
+        setSelected(null);
+        setTonightOpen(true);
+    }, []);
+    const closeTonight = useCallback(() => {
+        setTonightOpen(false);
+        const back = tonightReturn.current;
+        requestAnimationFrame(() => {
+            if (back && back !== document.body && document.contains(back)) back.focus({ preventScroll: true });
+            else listboxRef.current?.focus({ preventScroll: true });
+        });
+    }, []);
+    // Scelta una proposta: il film si apre nella sfera, come dai collegamenti
+    const pickTonightFilm = useCallback((index: number) => {
+        setTonightOpen(false);
+        setSelected(index);
+    }, []);
 
     // ── Motore: creazione una sola volta ──
     useEffect(() => {
@@ -418,6 +447,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     isMobile={isMobile}
                     depth={depth}
                     onToggleDepth={() => setDepth(d => !d)}
+                    tonightOpen={tonightOpen}
+                    onOpenTonight={openTonight}
                 />
             )}
 
@@ -454,6 +485,23 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     <div className="se-text">Nessun film corrisponde a “{query.trim()}”.</div>
                 </div>
             )}
+
+            <AnimatePresence>
+                {tonightOpen && !hideLabels && (
+                    <TonightPanel
+                        key="tonight"
+                        films={files}
+                        interactions={interactions}
+                        relevance={tonightRelevance}
+                        nextSteps={journey.next}
+                        subscriptions={userSubscriptions}
+                        isMobile={isMobile}
+                        reducedMotion={reducedMotion}
+                        onPick={pickTonightFilm}
+                        onClose={closeTonight}
+                    />
+                )}
+            </AnimatePresence>
 
             <AnimatePresence>
                 {selectedFilm && (

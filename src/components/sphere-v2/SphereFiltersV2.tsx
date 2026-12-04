@@ -1,6 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Moon } from 'lucide-react';
 import { EDGE_TYPES, SHELL_DOT, SHELL_NAMES } from './constants';
 
 interface SphereFiltersV2Props {
@@ -17,6 +18,9 @@ interface SphereFiltersV2Props {
     /** Effetti di profondità (gusci di vetro e foschia) */
     depth: boolean;
     onToggleDepth: () => void;
+    /** "Stasera cosa guardo" */
+    tonightOpen: boolean;
+    onOpenTonight: () => void;
 }
 
 /**
@@ -36,6 +40,7 @@ interface SphereFiltersV2Props {
 export default function SphereFiltersV2({
     activeShell, onShellChange, shellCounts, edgeTypes, onToggleType,
     query, onQueryChange, matchCount, reducedMotion, isMobile, depth, onToggleDepth,
+    tonightOpen, onOpenTonight,
 }: SphereFiltersV2Props) {
     const [open, setOpen] = useState(false);
     // Su mobile i comandi sono fissi sullo schermo: visibili solo con la sfera in vista
@@ -219,6 +224,16 @@ export default function SphereFiltersV2({
                                     <span className="sv2-depth-icon" aria-hidden="true" />
                                     Profondità
                                 </button>
+                                <button
+                                    type="button"
+                                    className="sv2-chip sv2-tonight-chip"
+                                    aria-haspopup="dialog"
+                                    aria-expanded={tonightOpen}
+                                    onClick={() => { close(false); onOpenTonight(); }}
+                                >
+                                    <Moon size={12} aria-hidden="true" />
+                                    Stasera cosa guardo
+                                </button>
                             </div>
                             <div className={`sv2-search ${matchCount !== null ? 'has-count' : ''}`}>
                                 <label htmlFor="sv2-search-input" className="sv2-visually-hidden">Cerca nella sfera</label>
@@ -278,6 +293,20 @@ export default function SphereFiltersV2({
                     </motion.button>
                 )}
             </AnimatePresence>
+            {/* Desktop, comandi chiusi: "Stasera" accanto al pulsante dei comandi (su mobile è nella barra aperta) */}
+            {!open && !isMobile && (
+                <button
+                    type="button"
+                    className="sv2-tonight-toggle"
+                    aria-haspopup="dialog"
+                    aria-expanded={tonightOpen}
+                    onClick={onOpenTonight}
+                    title="Stasera cosa guardo"
+                >
+                    <Moon size={14} aria-hidden="true" />
+                    <span>Stasera</span>
+                </button>
+            )}
         </div>
     );
 }

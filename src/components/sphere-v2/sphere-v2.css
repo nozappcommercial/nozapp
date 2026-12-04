@@ -1452,3 +1452,296 @@ body.dragging {
         top: calc(max(20px, calc(env(safe-area-inset-top) + 12px)) + 112px);
     }
 }
+
+/* ── "Stasera cosa guardo" (TonightPanel) ── */
+.sv2-tonight-toggle {
+    margin-left: 8px;
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--sv2-ink);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--sv2-glass-bg);
+    backdrop-filter: var(--sv2-glass-blur);
+    -webkit-backdrop-filter: var(--sv2-glass-blur);
+    border: 1px solid var(--sv2-glass-border);
+    border-top: 1.5px solid var(--sv2-glass-border-top);
+    box-shadow: var(--sv2-glass-shadow);
+}
+
+.sv2-tonight-toggle:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.sv2-tonight-chip svg {
+    margin-right: 2px;
+}
+
+.sv2-tonight {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    translate: -50% 0;
+    z-index: 25;
+    width: min(640px, calc(100% - 48px));
+    padding: 16px 18px 14px;
+    border-radius: 20px;
+    color: var(--sv2-ink);
+    /* Vetro più coprente dei comandi: il testo resta leggibile sopra nodi ed etichette */
+    background: rgba(252, 250, 245, 0.94);
+    backdrop-filter: var(--sv2-glass-blur);
+    -webkit-backdrop-filter: var(--sv2-glass-blur);
+    border: 1px solid var(--sv2-glass-border);
+    border-top: 1.5px solid var(--sv2-glass-border-top);
+    box-shadow: 0 20px 50px rgba(22, 10, 12, 0.16);
+    outline: none;
+}
+
+.sv2-tonight:focus-visible {
+    outline: 2px solid var(--sv2-ink);
+    outline-offset: 2px;
+}
+
+.sv2-tonight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sv2-tonight-title {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.sv2-tonight-head .sv2-close {
+    position: static;
+}
+
+.sv2-tonight-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 10px 0 12px;
+}
+
+.sv2-tonight-durations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.sv2-tonight-filters .sv2-chip {
+    border: 1px solid rgba(22, 10, 12, 0.14);
+}
+
+.sv2-tonight-filters .sv2-chip.is-on {
+    background: rgba(22, 10, 12, 0.08);
+    border-color: rgba(22, 10, 12, 0.4);
+}
+
+.sv2-tonight-switch {
+    position: relative;
+    width: 22px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.18);
+    transition: background 0.15s ease;
+}
+
+.sv2-tonight-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.sv2-chip.is-on .sv2-tonight-switch {
+    background: #1f5b2c;
+}
+
+.sv2-chip.is-on .sv2-tonight-switch::after {
+    transform: translateX(10px);
+}
+
+.sv2-tonight-cards {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sv2-tonight-card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid rgba(22, 10, 12, 0.1);
+    border-top: 3px solid var(--shell-color);
+    background: rgba(255, 255, 255, 0.7);
+    text-align: left;
+    color: var(--sv2-ink);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sv2-tonight-card:hover {
+    background: #fff;
+    transform: translateY(-1px);
+}
+
+.sv2-tonight-poster {
+    flex-shrink: 0;
+    width: 48px;
+    height: 72px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(22, 10, 12, 0.08);
+}
+
+.sv2-tonight-poster img,
+.sv2-tonight-poster .sv2-poster-fallback {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sv2-tonight-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sv2-tonight-film {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 17px;
+    line-height: 1.1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.sv2-tonight-meta,
+.sv2-tonight-watch {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    line-height: 1.35;
+    color: rgba(22, 10, 12, 0.7);
+}
+
+.sv2-tonight-watch.k-included,
+.sv2-tonight-watch.k-free {
+    color: #1f5b2c;
+    font-weight: 700;
+}
+
+.sv2-tonight-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.sv2-tonight-more {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--sv2-ink);
+    background: var(--sv2-ink);
+    color: #fff;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+.sv2-tonight-more:hover {
+    background: #3a2a2c;
+}
+
+.sv2-tonight-empty {
+    padding: 6px 2px 2px;
+}
+
+.sv2-tonight-empty-title {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 19px;
+    line-height: 1.2;
+}
+
+.sv2-tonight-empty-text {
+    margin-top: 4px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(22, 10, 12, 0.72);
+}
+
+.sv2-tonight-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* Mobile: bottom sheet sopra la navigazione */
+@media (max-width: 768px) {
+    .sv2-tonight.is-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        translate: none;
+        width: auto;
+        z-index: 2100;
+        max-height: 85vh;
+        overflow-y: auto;
+        border-radius: 20px 20px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+        background: rgba(252, 250, 245, 0.97);
+    }
+
+    .sv2-tonight-cards {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .sv2-tonight-card {
+        min-height: 88px;
+        align-items: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sv2-tonight-card,
+    .sv2-tonight-switch,
+    .sv2-tonight-switch::after {
+        transition: none;
+    }
+
+    .sv2-tonight-card:hover {
+        transform: none;
+    }
+}
