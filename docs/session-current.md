@@ -72,6 +72,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** robots (bot bloccati coerenti con il proxy, lista condivisa), sitemap con le sole pagine pubbliche (`/cinema` e gli articoli richiedono il login: esclusi), immagine OG del sito e degli articoli (titolo e copertina col client anonimo), nessuna per `/cinema/film/[id]` (non pubblica); matcher del proxy aperto alle immagini OG; `metadataBase` con ripiego sul dominio di produzione. Verificato con build e `npm start`, senza cookie: robots/sitemap/manifest 200 con il tipo giusto, pagine pubbliche 200, immagini OG 200 `image/png`.
 - **Impatto atteso:** niente più 404 su robots e sitemap, anteprime nei social.
 
+### [08] Fase 6 — Nuove funzioni
+- **File coinvolti:** `src/lib/sphere-v2/tonight.ts` (+test), `src/components/sphere-v2/TonightPanel.tsx` (creati), `src/components/sphere-v2/{SemanticSphereV2,SphereFiltersV2,DetailPanelV2}.tsx`, `src/components/sphere-v2/sphere-v2.css`, `src/lib/graph/traversal.ts` (+test), `docs/areas/feature-sphere/sfera-v2.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [feature-sphere]
+- **Descrizione:** 6.1 (D5) "Stasera cosa guardo": tre proposte dai nodi già caricati (filtri abbonamenti e durata, rilevanza, prossime tappe, varietà, "Altri 3"), pannello in vetro / bottom sheet, stati vuoti, accessibilità; provato nel browser su desktop e mobile (proposte, "Altri 3", filtri, Esc, apertura del film). 6.2 "Perché questo film?": percorso più forte da un pilastro o da un "Mi piace" in al massimo due passaggi, film del percorso cliccabili; provato su un film di Affinità, uno di Scoperta e un pilastro (niente blocco).
+- **Impatto atteso:** dalla sfera a cosa guardare stasera, e un motivo leggibile per ogni film proposto.
+
 ## Problemi aperti
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
