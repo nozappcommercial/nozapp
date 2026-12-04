@@ -1745,3 +1745,51 @@ body.dragging {
         transform: none;
     }
 }
+
+/* ── "Perché questo film?" nella scheda ── */
+.sv2-why {
+    flex-shrink: 0;
+}
+
+.sv2-why .p-section {
+    margin: 4px 0 4px;
+}
+
+.sv2-why-path {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: rgba(22, 10, 12, 0.78);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.sv2-why-film {
+    padding: 0 2px;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 15px;
+    font-style: italic;
+    line-height: 1.1;
+    color: var(--sv2-ink);
+    cursor: pointer;
+}
+
+.sv2-why-film:hover {
+    color: var(--ember);
+}
+
+.sv2-why-target {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 15px;
+    color: var(--sv2-ink);
+}
+
+.sv2-why-arrow {
+    color: var(--shell-color);
+}

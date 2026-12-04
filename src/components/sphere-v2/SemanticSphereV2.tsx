@@ -12,6 +12,8 @@ import SphereA11yNav from './SphereA11yNav';
 import DetailPanelV2, { type PanelConnection } from './DetailPanelV2';
 import TonightPanel from './TonightPanel';
 import { computeRelevance } from '@/lib/sphere-v2/relevance';
+import { strongestPath } from '@/lib/graph/traversal';
+import { LIKED_FACTOR } from '@/lib/graph/personalized';
 import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
 
 /**
@@ -165,6 +167,18 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [files, activeShell, matches, selected, adjacency, degree, hiddenIgnored]);
 
     const selectedFilm = selected !== null ? files[selected] ?? null : null;
+
+    // "Perché questo film?": percorso più forte da un pilastro o da un "Mi piace" (gusci 1 e 2)
+    const why = useMemo(() => {
+        if (selected === null || !files[selected] || files[selected].shell === 0) return null;
+        const sources = new Map<number, number>();
+        files.forEach((f, i) => {
+            if (f.shell === 0) sources.set(i, 1);
+            else if (interactions[f.id] === 'liked' && i !== selected && !hiddenIgnored.has(i)) sources.set(i, LIKED_FACTOR);
+        });
+        const path = strongestPath(edges, sources, selected, { blocked: hiddenIgnored });
+        return path ? { path, sourceLiked: files[path.source].shell !== 0 } : null;
+    }, [selected, files, edges, interactions, hiddenIgnored]);
 
     // Rilevanza con le interazioni attuali: ordina le proposte di "Stasera cosa guardo"
     const tonightRelevance = useMemo(
@@ -523,6 +537,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         isNextStep={journey.next.includes(selected!)}
                         nextSteps={journey.next}
                         visited={journey.stepOf}
+                        why={why}
+                        films={files}
                     />
                 )}
             </AnimatePresence>

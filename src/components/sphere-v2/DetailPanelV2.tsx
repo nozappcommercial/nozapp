@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import type { FilmNode } from '@/types/graph';
+import type { StrongestPath, PathEdge } from '@/lib/graph/traversal';
 import type { InteractionType } from '@/app/actions/movies';
 import { FeedbackActions, FilmTagsSection, StreamingSection } from '../sphere/MovieDetailSections';
 import { edgeTypeLabel, SHELL_DOT, SHELL_NAMES } from './constants';
@@ -33,6 +34,54 @@ interface DetailPanelV2Props {
     isNextStep?: boolean;
     nextSteps?: number[];
     visited?: ReadonlyMap<number, number>;
+    /** "Perché questo film?": percorso più forte da un pilastro o da un "Mi piace" (null per i pilastri) */
+    why?: { path: StrongestPath; sourceLiked: boolean } | null;
+    /** Tutti i film della sfera (titoli dei film del percorso) */
+    films?: FilmNode[];
+}
+
+/** Testo del collegamento nel percorso: tema o genere in comune, label della redazione o tipo */
+function linkText(e: PathEdge): string {
+    const theme = e.label.match(/^Temi in comune: (.+?)(?: \(\+\d+\))?$/);
+    if (theme) return `stesso tema: ${theme[1]}`;
+    const genres = e.label.match(/^Generi in comune: (.+)$/);
+    if (genres) return `${genres[1].includes(',') ? 'stessi generi' : 'stesso genere'}: ${genres[1]}`;
+    if (e.label.trim()) return e.label.trim();
+    return `collegamento ${edgeTypeLabel(e.type)}`;
+}
+
+function WhyThisFilm({ why, films, onSelectIndex }: {
+    why: { path: StrongestPath; sourceLiked: boolean };
+    films: FilmNode[];
+    onSelectIndex: (index: number) => void;
+}) {
+    const { nodes, edges } = why.path;
+    const filmButton = (index: number) => (
+        <button type="button" className="sv2-why-film" onClick={() => onSelectIndex(index)}>
+            {films[index]?.title}
+        </button>
+    );
+    return (
+        <section className="sv2-why" aria-label="Perché questo film?">
+            <div className="p-section">Perché questo film?</div>
+            <p className="sv2-why-path">
+                <span>{why.sourceLiked ? 'Ti è piaciuto' : 'Ami'}</span>{' '}
+                {filmButton(nodes[0])}
+                {edges.map((e, k) => (
+                    <React.Fragment key={k}>
+                        <span className="sv2-why-arrow" aria-hidden="true"> → </span>
+                        <span className="sv2-visually-hidden">, </span>
+                        <span className="sv2-why-link">{linkText(e)}</span>
+                        <span className="sv2-why-arrow" aria-hidden="true"> → </span>
+                        <span className="sv2-visually-hidden">, </span>
+                        {k < edges.length - 1
+                            ? filmButton(nodes[k + 1])
+                            : <em className="sv2-why-target">{films[nodes[k + 1]]?.title}</em>}
+                    </React.Fragment>
+                ))}
+            </p>
+        </section>
+    );
 }
 
 const EASE = [0.2, 0, 0.2, 1] as const;
@@ -161,6 +210,9 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                     {/* Misura fissa per tutti i film: temi, collegamenti e streaming hanno aree
                         di altezza fissa che scorrono all'interno (vedi .sv2-area in sphere-v2.css) */}
                     <div className="sv2-panel-body">
+                        {props.why && props.films && (
+                            <WhyThisFilm why={props.why} films={props.films} onSelectIndex={props.onSelectIndex} />
+                        )}
                         <section className="sv2-area sv2-area-tags" aria-label="Temi editoriali">
                             <div className="p-section">Temi editoriali</div>
                             <div className="sv2-area-scroll" tabIndex={0}>
