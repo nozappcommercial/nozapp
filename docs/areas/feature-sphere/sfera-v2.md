@@ -74,6 +74,9 @@ La sfera è una mappa con un itinerario:
 - `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera. Ogni scheda ha la stessa misura (desktop 380×680 al massimo, testata alta 128px con titolo su due righe): temi, collegamenti e "Guarda ora su" stanno in aree di altezza fissa che scorrono all'interno.
 - `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback della scheda. "Guarda ora su": prima le piattaforme dell'utente; la sintesi dice "Incluso in Prime Video, che non hai tra i tuoi abbonamenti." quando il film è in un abbonamento che l'utente non ha, e le righe di quei servizi dicono "Con abbonamento a <servizio>" (testi in `streaming-services.ts`: `streamingSummary`, `offerText`, con test).
 
+### Film ignorati
+Il clic su "Ignora" (ottimistico, con rollback se il salvataggio fallisce) dissolve il nodo dei gusci 1 e 2 (`computeStateTargets`: visibilità 0): non è più cliccabile, cercabile, raggiungibile da tastiera, né elencato tra i collegamenti e nei conteggi. La scheda aperta resta, così si può annullare. I pilastri ignorati restano, attenuati. Al caricamento successivo il server non lo include più e mette al suo posto il candidato seguente.
+
 ### Accessibilità e movimento
 - `prefers-reduced-motion`: niente autorotazione, inerzia, voli o cascate; restano solo dissolvenze brevi (≤ 150 ms).
 - Focus visibile su tutti i controlli della v2.

@@ -53,7 +53,14 @@ Per garantire leggibilità, i titoli dei nodi non sono renderizzati in 3D ma son
 - **Guscio vuoto** — `SemanticSphere` mostra un messaggio in sovrimpressione (`.shell-empty-overlay`) quando il guscio attivo non ha nodi, es. "Nessun film in Scoperta: esplora Affinità o segna altri film che ti piacciono".
 - **`SphereUIOverlays.tsx`** — elementi HUD fissi, inclusa la versione mobile del navigatore.
 
-Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (120/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. Il controllo del limite, gli abbonamenti streaming, le interazioni e i pilastri si leggono in parallelo; le shell 1 e 2 restano in sequenza perché dipendono dalla shell precedente. La pagina `/sphere` limita gli edge a 150.
+Il grafo mostrato è costruito da `getPersonalizedGraph()` (`src/app/actions/graph.ts`): shell 0 dai pilastri, shell 1 e 2 espandendo `editorial_edges`, con rate limit `graph` (120/h per utente in produzione), consumato solo da un vero caricamento di `/sphere`. Il controllo del limite, gli abbonamenti streaming, le interazioni, i pilastri e le traduzioni dei temi si leggono in parallelo; poi gli archi dei pilastri, poi quelli del guscio 1 e dei "Mi piace", infine film e archi finali in parallelo (4 viaggi di rete in sequenza). La pagina `/sphere` limita gli edge a 150.
+
+**Scelta dei film (dal 04-12-2026, `src/lib/graph/personalized.ts`, con test):**
+- **Ordinamento prima del limite** (guscio 1: 40 film; totale: 100 nodi): forza del collegamento = somma dei `weight` degli archi verso le sorgenti (pilastri per il guscio 1, guscio 1 per il guscio 2), poi il tipo più forte (`thematic` > `stylistic` > `contrast`), poi l'id. Prima i limiti erano applicati senza ordine (film casuali).
+- **Tappe prima**: i film visti o piaciuti passano davanti agli altri candidati, così il percorso non perde tappe.
+- **Ignorati**: esclusi dai gusci 1 e 2 al momento del calcolo (il posto va al successivo); i pilastri restano sempre. Nella sfera il clic su "Ignora" dissolve subito il nodo (vedi [[sfera-v2]]).
+- **"Mi piace" come semi**: i collegamenti di un film piaciuto del guscio 2 portano candidati nel guscio 2 con peso 0,6 (`LIKED_FACTOR`); un "Mi piace" del guscio 1 è già una sorgente piena del guscio 2. Non diventano pilastri e `user_pillars` non cambia. Un film piaciuto non raggiungibile dai pilastri non compare (come prima).
+- Ogni nodo porta anche `minutes` (`films.minute`).
 
 ### Scatto di scorrimento sotto la sfera (01-12-2026)
 **Percorso:** `src/components/layout/SectionScrollSnap.tsx` (`sectionId="sfera"`), montato in `src/app/sphere/page.tsx`. Dal 03-12-2026 lo stesso componente fa lo scatto sotto il titolo di articoli e film.

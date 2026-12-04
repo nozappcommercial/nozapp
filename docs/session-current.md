@@ -51,6 +51,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
   - 2.4 `animejs` sostituito da `animate` di Motion in `smoothScrollTo` (provato: scorrimento 0 → 768 px), rimossi `animejs`, `@types/animejs`, `@hookform/resolvers`. Nessun aggiornamento di React/Next.
 - **Impatto atteso:** meno codice morto, una sola sfera da mantenere.
 
+### [05] Fase 3 — Grafo personalizzato
+- **File coinvolti:** `src/lib/graph/personalized.ts` (+test, creato), `src/app/actions/graph.ts`, `src/types/graph.ts`, `src/lib/sphere-v2/journey.test.ts`, `src/lib/sphere-v2/SphereEngineV2.ts`, `src/components/sphere-v2/SemanticSphereV2.tsx`, `docs/areas/feature-sphere/{interazioni-utente-3d,sfera-v2}.md`
+- **Tipo operazione:** nuova funzionalità / refactor
+- **Macroarea:** [feature-sphere, infrastruttura]
+- **Descrizione:** 3.1 candidati ordinati per somma dei pesi verso le sorgenti e tipo prima del limite (funzione pura con 14 test); 3.2 ignorati esclusi dai gusci 1 e 2 lato server, dissolvenza immediata nella sfera (provata dal motore senza scrivere sul database); 3.3 "Mi piace" come semi a peso 0,6, massimo 100 nodi, pilastri invariati; tappe del percorso scelte per prime; test del percorso con i gusci del server. `graph.ts` passa da 6 a 4 viaggi in sequenza e aggiunge `minutes`. Verificato in locale: 6/17/25 film e 12 tappe, come prima. 3.4 (funzione Postgres) non fatto in questa fase.
+- **Impatto atteso:** sfera stabile e coerente con le scelte dell'utente.
+
 ## Problemi aperti
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
 - [ ] Componenti shadcn in `src/components/ui/` (`button`, `card`, `form`, `input`, `label`, `tabs`) non usati da nessuna pagina: con loro si potrebbero togliere `@radix-ui/*`, `react-hook-form`, `class-variance-authority`. Lasciati: erano inutilizzati già prima della rimozione della v1.
