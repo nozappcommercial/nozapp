@@ -20,7 +20,7 @@ import { Database } from "@/types/supabase";
 
 type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
-type SphereSearchParams = { mock?: string };
+type SphereSearchParams = { mock?: string; film?: string };
 
 export default async function Home({ searchParams }: { searchParams: Promise<SphereSearchParams> }) {
   const params = await searchParams;
@@ -81,7 +81,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">
       <section id="sfera" className="relative w-full h-[100vh] overflow-clip">
-        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} />
+        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} focusFilmId={Number(params.film) || null} />
       </section>
       {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
       <SectionScrollSnap sectionId="sfera" />

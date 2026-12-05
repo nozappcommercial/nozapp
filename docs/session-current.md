@@ -93,6 +93,20 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** l'utente ha esportato i temi (`export-themes.mjs`: 92 temi distinti); traduzioni brevi in minuscolo tranne i nomi propri (es. "Crude humor and satire" → "umorismo crudo e satira"), migrazione generata con `theme-translations-sql.mjs` (`INSERT … ON CONFLICT DO UPDATE`). Da rivedere e applicare a mano.
 - **Impatto atteso:** temi in italiano nella sfera e su `/cinema` dopo le due migrazioni.
 
+### [11] Collegamenti automatici come proposte
+- **File coinvolti:** `supabase/migrations/20261205000000_edge_proposals.sql`, `src/components/admin/EdgeProposals.tsx` (creati), `src/app/actions/editorial_edges.ts`, `src/app/admin/collegamenti/page.tsx`, `scripts/auto-link-films.mjs`, `src/types/supabase.ts`, `docs/areas/amministrazione/pannello-controllo-admin.md`, `docs/areas/sviluppo-strumenti/scripts-configurazione.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [amministrazione, feature-redazione, sviluppo-strumenti]
+- **Descrizione:** tabella `edge_proposals` separata da `editorial_edges` (la sfera non cambia); sezione "Proposte da approvare" in `/admin/collegamenti` con Approva/Rifiuta e motivazione modificabile; `auto-link-films.mjs --propose [--apply]`, che non ripropone le coppie già proposte o rifiutate. Provato in dry-run contro un PostgREST finto; la pagina admin non è stata aperta (serve la verifica OTP).
+- **Impatto atteso:** la redazione decide quali collegamenti automatici entrano nella sfera.
+
+### [12] Redazione e sfera collegate
+- **File coinvolti:** `supabase/migrations/20261205000100_article_films.sql`, `src/components/admin/ArticleFilmsPicker.tsx` (creati), `src/components/admin/ArticleForm.tsx`, `src/app/admin/redazione/[id]/page.tsx`, `src/app/actions/{editorial,graph}.ts`, `src/app/redazione/[slug]/page.tsx`, `src/app/sphere/page.tsx`, `src/components/profile/SphereWithProfile.tsx`, `src/components/sphere-v2/{SemanticSphereV2,DetailPanelV2}.tsx`, `sphere-v2.css`, `src/types/{graph,supabase}.ts`, `docs/areas/feature-redazione/gestione-contenuti.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [feature-redazione, feature-sphere, amministrazione]
+- **Descrizione:** film citati scelti nel modulo articolo (`article_films`); nella pagina dell'articolo aprono la sfera (`/sphere?film=<id>`); nella scheda del film "Ne abbiamo parlato". Provato in locale: apertura da `?film=` (film presente e assente), pagina articolo senza errori prima della migrazione.
+- **Impatto atteso:** articoli e sfera si richiamano a vicenda.
+
 ## Problemi aperti
 - [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.

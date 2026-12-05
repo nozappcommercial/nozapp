@@ -342,6 +342,24 @@ export interface Database {
                     reviewed_by?: string | null
                 }
             }
+            article_films: {
+                // 20261205000100_article_films.sql: film citati in un articolo
+                Row: {
+                    article_id: string
+                    film_id: number
+                    position: number
+                    created_at: string
+                }
+                Insert: {
+                    article_id: string
+                    film_id: number
+                    position?: number
+                    created_at?: string
+                }
+                Update: {
+                    position?: number
+                }
+            }
             theme_translations: {
                 // 20261204000000_theme_translations.sql: tema originale (film_themes.theme) → italiano
                 Row: {

@@ -1793,3 +1793,40 @@ body.dragging {
 .sv2-why-arrow {
     color: var(--shell-color);
 }
+
+/* ── "Ne abbiamo parlato": articoli della redazione che citano il film ── */
+.sv2-talked {
+    flex-shrink: 0;
+}
+
+.sv2-talked .p-section {
+    margin: 4px 0 2px;
+}
+
+.sv2-talked ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sv2-talked-link {
+    display: block;
+    padding: 3px 0;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 16px;
+    line-height: 1.15;
+    color: var(--ember);
+    text-decoration: underline;
+    text-decoration-color: rgba(120, 39, 46, 0.35);
+    text-underline-offset: 3px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.sv2-talked-link:hover {
+    text-decoration-color: currentColor;
+}

@@ -2,7 +2,7 @@
 titolo: "Gestione Contenuti"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: feature-redazione
 ---
@@ -27,6 +27,13 @@ Le Server Actions leggono la tabella `articles` filtrando per `status = 'publish
 
 **Descrizione:**
 Presenta il team editoriale con un'estetica curata. La griglia del team è nascosta finché non ci sono nomi reali (TODO D3).
+
+### Film citati negli articoli (05-12-2026)
+**Percorso:** migrazione `20261205000100_article_films.sql`, `src/components/admin/ArticleFilmsPicker.tsx`, `upsertArticle`/`getArticleFilms` in `src/app/actions/editorial.ts`
+- Tabella `article_films (article_id, film_id, position)`. RLS: si leggono solo i collegamenti degli articoli visibili all'utente (la sottoquery passa dalle RLS di `articles`); scrittura solo admin e redattori.
+- Nel modulo articolo ("Film citati") la redazione cerca i film del catalogo e li mette in ordine; al salvataggio l'elenco sostituisce quello precedente. Se la tabella non esiste l'articolo viene salvato e il modulo avvisa che i film non sono stati salvati.
+- Pagina dell'articolo: sezione "I film di cui parliamo" con link `/sphere?film=<id>`.
+- Sfera: `?film=<id>` apre il film all'arrivo (poi il parametro viene tolto dall'indirizzo); se il film non è nella sfera dell'utente compare un avviso. Nella scheda del film, "Ne abbiamo parlato" elenca fino a 2 articoli che lo citano (letti da `getPersonalizedGraph`, campo `articles` dei nodi).
 
 ## Punti di attenzione
 - **Markdown**: Il parser supporta estensioni GFM (GitHub Flavored Markdown) come tabelle e link automatici.

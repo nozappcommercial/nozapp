@@ -23,6 +23,8 @@ export interface FilmNode {
     /** Data dell'interazione (ISO): ordine delle tappe del percorso nella sfera */
     interaction_at?: string | null;
     streaming_providers?: StreamingProvider[] | null;
+    /** Articoli della redazione che citano il film (article_films), dal più recente */
+    articles?: { slug: string; title: string }[];
 }
 
 /** Piattaforma restituita da /api/admin/sync-streaming (films.streaming_providers) */

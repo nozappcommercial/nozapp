@@ -39,6 +39,31 @@ function filmTags(f: FilmWithRelations, tr: ThemeTranslations): string[] {
     ].slice(0, 4);
 }
 
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * "Ne abbiamo parlato": articoli pubblicati che citano i film (article_films). Le RLS
+ * di articles nascondono bozze e articoli scaduti. Prima della migrazione: nessun articolo.
+ */
+async function citingArticles(supabase: ServerClient, filmIds: number[]): Promise<Map<number, { slug: string; title: string }[]>> {
+    const map = new Map<number, { slug: string; title: string }[]>();
+    const { data, error } = await supabase
+        .from('article_films')
+        .select('film_id, articles(slug, title, published_at)')
+        .in('film_id', filmIds);
+    if (error || !data) return map;
+    const rows = data
+        .map(r => ({ filmId: r.film_id as number, a: (Array.isArray(r.articles) ? r.articles[0] : r.articles) as { slug: string; title: string; published_at: string | null } | null }))
+        .filter((r): r is { filmId: number; a: { slug: string; title: string; published_at: string | null } } => !!r.a)
+        .sort((x, y) => (y.a.published_at ?? '').localeCompare(x.a.published_at ?? ''));
+    for (const { filmId, a } of rows) {
+        const list = map.get(filmId) ?? [];
+        list.push({ slug: a.slug, title: a.title });
+        map.set(filmId, list);
+    }
+    return map;
+}
+
 /** Filtro PostgREST: archi che toccano almeno uno dei film */
 const touching = (ids: number[]) => `from_film_id.in.(${ids.join(',')}),to_film_id.in.(${ids.join(',')})`;
 
@@ -138,9 +163,10 @@ export async function getPersonalizedGraph() {
     const allIds = Array.from(shellOf.keys());
     if (allIds.length === 0) return { nodes: [], edges: [], subscriptions: userSubscriptions };
 
-    const [{ data: filmRows, error: filmErr }, { data: dbEdges, error: edgeErr }] = await Promise.all([
+    const [{ data: filmRows, error: filmErr }, { data: dbEdges, error: edgeErr }, articlesByFilm] = await Promise.all([
         supabase.from('films').select(FILM_SELECT).in('id', allIds),
         supabase.from('editorial_edges').select(EDGE_SELECT).or(touching(allIds)),
+        citingArticles(supabase, allIds),
     ]);
     if (filmErr) throw filmErr;
     if (edgeErr) throw edgeErr;
@@ -166,7 +192,8 @@ export async function getPersonalizedGraph() {
             minutes: f.minute ?? null,
             interaction: interactionsMap.get(f.id) as FilmNode['interaction'],
             interaction_at: interactionAtMap.get(f.id) ?? null,
-            streaming_providers: f.streaming_providers
+            streaming_providers: f.streaming_providers,
+            articles: articlesByFilm.get(f.id),
         });
     }
 

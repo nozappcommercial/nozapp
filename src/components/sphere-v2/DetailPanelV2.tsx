@@ -213,6 +213,18 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                         {props.why && props.films && (
                             <WhyThisFilm why={props.why} films={props.films} onSelectIndex={props.onSelectIndex} />
                         )}
+                        {film.articles && film.articles.length > 0 && (
+                            <section className="sv2-talked" aria-label="Ne abbiamo parlato">
+                                <div className="p-section">Ne abbiamo parlato</div>
+                                <ul>
+                                    {film.articles.slice(0, 2).map(a => (
+                                        <li key={a.slug}>
+                                            <a href={`/redazione/${a.slug}`} className="sv2-talked-link">{a.title}</a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
                         <section className="sv2-area sv2-area-tags" aria-label="Temi editoriali">
                             <div className="p-section">Temi editoriali</div>
                             <div className="sv2-area-scroll" tabIndex={0}>

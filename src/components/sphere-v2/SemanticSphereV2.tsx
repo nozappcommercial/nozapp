@@ -28,6 +28,8 @@ interface SemanticSphereV2Props {
     edges?: FilmEdge[];
     userSubscriptions?: string[];
     hideLabels?: boolean;
+    /** Film da aprire all'arrivo (/sphere?film=<id>) */
+    focusFilmId?: number | null;
 }
 
 const EMPTY_SHELL_MESSAGES: Record<ShellLevel, string> = {
@@ -51,7 +53,7 @@ function interactionTimesFromFiles(files: FilmNode[]): Record<number, number> {
     return map;
 }
 
-export default function SemanticSphereV2({ files = [], edges = [], userSubscriptions = [], hideLabels = false }: SemanticSphereV2Props) {
+export default function SemanticSphereV2({ files = [], edges = [], userSubscriptions = [], hideLabels = false, focusFilmId = null }: SemanticSphereV2Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const listboxRef = useRef<HTMLDivElement>(null);
@@ -138,6 +140,27 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         if (target !== activeShell) setActiveShell(Math.min(2, target) as ShellLevel);
     }
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // /sphere?film=<id>: il film si apre all'arrivo (una volta sola); se non è nella sfera lo si dice
+    const [focusHandled, setFocusHandled] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+    if (!focusHandled && focusFilmId && files.length > 0) {
+        setFocusHandled(true);
+        const i = files.findIndex(f => f.id === focusFilmId);
+        if (i >= 0 && !(files[i].shell !== 0 && interactions[files[i].id] === 'ignored')) setSelected(i);
+        else setNotice('Questo film non è ancora nella tua sfera: segna altri film che ti piacciono per arrivarci.');
+    }
+    useEffect(() => {
+        if (!focusHandled || !focusFilmId) return;
+        // Il parametro non serve più: ricaricando la pagina non si riapre il film
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('film')) { url.searchParams.delete('film'); window.history.replaceState(null, '', url.toString()); }
+    }, [focusHandled, focusFilmId]);
+    useEffect(() => {
+        if (!notice) return;
+        const t = setTimeout(() => setNotice(null), 6000);
+        return () => clearTimeout(t);
+    }, [notice]);
 
     const connections: PanelConnection[] = useMemo(() => {
         if (selected === null) return [];
@@ -443,6 +466,22 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         {journeyToast.next.length > 0 && (
                             <span className="sv2-journey-toast-next">Prossime: {journeyToast.next.join(' · ')}</span>
                         )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {notice && (
+                    <motion.div
+                        key="notice"
+                        className="sv2-journey-toast"
+                        role="status"
+                        initial={{ opacity: 0, y: reducedMotion ? 0 : -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reducedMotion ? 0.12 : 0.35 }}
+                    >
+                        <span className="sv2-journey-toast-title">{notice}</span>
                     </motion.div>
                 )}
             </AnimatePresence>

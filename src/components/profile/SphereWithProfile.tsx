@@ -21,9 +21,11 @@ interface SphereWithProfileProps {
     nodes: FilmNode[];
     edges: FilmEdge[];
     subscriptions: string[];
+    /** Film da aprire all'arrivo (/sphere?film=<id>, es. dai film citati in un articolo) */
+    focusFilmId?: number | null;
 }
 
-export default function SphereWithProfile({ nodes, edges, subscriptions }: SphereWithProfileProps) {
+export default function SphereWithProfile({ nodes, edges, subscriptions, focusFilmId = null }: SphereWithProfileProps) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const isOpenRef = useRef(false);
 
@@ -76,7 +78,7 @@ export default function SphereWithProfile({ nodes, edges, subscriptions }: Spher
 
     return (
         <>
-            <SemanticSphereV2 files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} />
+            <SemanticSphereV2 files={nodes} edges={edges} userSubscriptions={subscriptions} hideLabels={isProfileOpen} focusFilmId={focusFilmId} />
 
             {/* Profile modal overlay */}
             <ProfileModal
