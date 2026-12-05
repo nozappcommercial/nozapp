@@ -2,7 +2,7 @@
 titolo: "Film al cinema"
 tipo: section
 data-creazione: 02-12-2026
-data-aggiornamento: 03-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: feature-cinema
 ---
@@ -33,7 +33,7 @@ La pagina è riservata agli utenti autenticati, come la sfera. La nav ad ancore 
 ### Ripieghi
 | Situazione | Cosa vede l'utente |
 |---|---|
-| Permesso negato | Messaggio + "Scegli una città" (elenco statico in `cities.ts`, nessun geocoder) |
+| Permesso negato | Messaggio + "Cerca un comune" (elenco statico di tutti i comuni, nessun geocoder) |
 | Geolocalizzazione assente, errore o timeout | Stesso messaggio, con il testo "non riesco a determinare la posizione" |
 | Nessuna sala entro 50 km | "Nessuna sala entro 50 km" + lista nazionale sotto |
 | Elenco sale non disponibile (tabella vuota, Supabase giù) | Messaggio + lista nazionale |
@@ -59,6 +59,12 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
 - **Link "indietro"**: i link interni aggiungono `?da=sfera` o `?da=cinema`. In quel caso il link torna indietro nella cronologia, così la sfera non ricarica il grafo; aperta da fuori, la pagina porta a `/sphere#cinema` o `/cinema`. Serve soprattutto nella PWA, che non ha il pulsante indietro.
 - **TMDB non disponibile** (chiave mancante, timeout, errore): la pagina resta visibile, con i dati della redazione se ci sono, e dice che la scheda non è disponibile.
 - Riservata agli utenti autenticati come il resto di `/cinema`; la nav della home è nascosta.
+
+## Ricerca di un comune (05-12-2026)
+La casella "Cerca un comune" (`ComuneSearch.tsx`, combobox ARIA: frecce, Invio, Esc) sostituisce il menu dei capoluoghi.
+- **Dati**: `public/data/comuni.json` (281 KB, ~100 KB compresso), `[nome, sigla, lat, lng]` per 7892 comuni, generato con `node scripts/build-comuni.mjs` da OpenStreetMap (confini `admin_level=8` con `ref:ISTAT`, centro della relazione; sigla dalla provincia `admin_level=6`, con ripieghi per la Valle d'Aosta e per i codici delle vecchie province sarde). Da rigenerare quando cambiano i comuni.
+- **Caricamento**: il file si scarica solo al primo focus sulla casella; nel frattempo i suggerimenti vengono dai capoluoghi di `cities.ts`. La ricerca avviene nel browser (`searchComuni`: nome uguale, poi inizio, poi parola interna; senza accenti né apostrofi; "castro le" o "Castro (LE)" filtra per provincia). Nessun dato inviato al server.
+- Provato: "San Giovanni Rotondo" da tastiera, "Livigno" → Cinelux a 2,5 km.
 
 ## Privacy
 - Il server non riceve mai le coordinate: nessuna richiesta porta lat/lng, né in URL né nel body.

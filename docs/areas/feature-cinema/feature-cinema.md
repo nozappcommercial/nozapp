@@ -2,7 +2,7 @@
 titolo: "Index — Feature Cinema"
 tipo: index
 data-creazione: 02-12-2026
-data-aggiornamento: 03-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: feature-cinema
 ---
@@ -33,7 +33,8 @@ Gli orari delle singole sale non sono ancora integrati (Fase 2, servono un forni
 - `src/lib/cinema/catalog.ts` — letture del catalogo `films` / `film_themes` senza cookie
 - `src/lib/cinema/release-order.ts` — ordine per data di uscita (con test)
 - `src/lib/cinema/geo.ts` — distanze, raggio, sala consigliata (funzioni pure, con test)
-- `src/lib/cinema/cities.ts` — città italiane con coordinate per il ripiego "scegli la città"
+- `src/lib/cinema/cities.ts` — capoluoghi con coordinate (suggerimenti immediati)
+- `src/lib/cinema/comuni.ts` (+test), `src/components/cinema/ComuneSearch.tsx`, `public/data/comuni.json` — ricerca di qualsiasi comune (7892, da `scripts/build-comuni.mjs`)
 - `src/lib/cinema/osm.ts` — query Overpass e conversione in righe `cinemas` (con test)
 - `src/lib/cinema/directory.ts` — elenco delle sale in cache (24 h)
 - `src/lib/cinema/now-playing.ts` — TMDB `now_playing` IT in cache (6 h)

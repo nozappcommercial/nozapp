@@ -107,6 +107,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** film citati scelti nel modulo articolo (`article_films`); nella pagina dell'articolo aprono la sfera (`/sphere?film=<id>`); nella scheda del film "Ne abbiamo parlato". Provato in locale: apertura da `?film=` (film presente e assente), pagina articolo senza errori prima della migrazione.
 - **Impatto atteso:** articoli e sfera si richiamano a vicenda.
 
+### [13] /cinema: ricerca per qualsiasi comune
+- **File coinvolti:** `scripts/build-comuni.mjs`, `public/data/comuni.json`, `src/lib/cinema/comuni.ts` (+test), `src/components/cinema/ComuneSearch.tsx` (creati), `src/components/cinema/CinemaFinder.tsx`, `docs/areas/feature-cinema/{feature-cinema,film-al-cinema}.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [feature-cinema]
+- **Descrizione:** elenco statico dei 7892 comuni da OpenStreetMap (script lanciato una volta: solo letture pubbliche da Overpass), scaricato dal browser solo quando serve; casella con suggerimenti accessibile da tastiera al posto del menu dei capoluoghi. La posizione e la ricerca restano nel dispositivo.
+- **Impatto atteso:** anche chi vive in un piccolo comune trova la sala più vicina.
+
 ## Problemi aperti
 - [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
