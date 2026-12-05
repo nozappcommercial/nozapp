@@ -307,6 +307,41 @@ export interface Database {
                     updated_at?: string
                 }
             }
+            edge_proposals: {
+                // 20261205000000_edge_proposals.sql: collegamenti automatici da approvare
+                Row: {
+                    id: string
+                    from_film_id: number
+                    to_film_id: number
+                    type: 'thematic' | 'stylistic' | 'contrast'
+                    weight: number
+                    label: string | null
+                    similarity: number | null
+                    status: 'pending' | 'approved' | 'rejected'
+                    created_at: string
+                    reviewed_at: string | null
+                    reviewed_by: string | null
+                }
+                Insert: {
+                    id?: string
+                    from_film_id: number
+                    to_film_id: number
+                    type: 'thematic' | 'stylistic' | 'contrast'
+                    weight?: number
+                    label?: string | null
+                    similarity?: number | null
+                    status?: 'pending' | 'approved' | 'rejected'
+                    created_at?: string
+                    reviewed_at?: string | null
+                    reviewed_by?: string | null
+                }
+                Update: {
+                    status?: 'pending' | 'approved' | 'rejected'
+                    label?: string | null
+                    reviewed_at?: string | null
+                    reviewed_by?: string | null
+                }
+            }
             theme_translations: {
                 // 20261204000000_theme_translations.sql: tema originale (film_themes.theme) → italiano
                 Row: {

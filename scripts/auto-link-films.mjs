@@ -8,7 +8,10 @@
  *
  * Modalità:
  *   node scripts/auto-link-films.mjs                       → DRY-RUN: CSV delle proposte e statistiche
- *   node scripts/auto-link-films.mjs --apply               → inserisce gli archi e salva gli id in un file JSON
+ *   node scripts/auto-link-films.mjs --propose             → DRY-RUN delle proposte per la redazione
+ *   node scripts/auto-link-films.mjs --propose --apply     → scrive le proposte in edge_proposals: la redazione le
+ *                                                            approva o rifiuta da /admin/collegamenti (consigliato)
+ *   node scripts/auto-link-films.mjs --apply               → inserisce gli archi direttamente e salva gli id in un file JSON
  *   node scripts/auto-link-films.mjs --rollback=FILE.json  → cancella gli archi elencati nel file
  *   node scripts/auto-link-films.mjs --relabel             → DRY-RUN: rigenera SOLO le label degli archi
  *                                                            automatici con i temi tradotti (CSV vecchia/nuova)
@@ -88,12 +91,27 @@ async function loadThemeTranslations() {
     }
 }
 
-const [films, themes, genres, edges, themeTr] = await Promise.all([
+/** Coppie già proposte (in attesa, approvate o rifiutate): non vanno riproposte */
+async function loadProposalPairs() {
+    try {
+        const rows = await all('edge_proposals', 'from_film_id, to_film_id, status');
+        return rows;
+    } catch (e) {
+        if (args.propose) {
+            console.error(`edge_proposals non disponibile (${e.message}): applica la migrazione 20261205000000_edge_proposals.sql.`);
+            process.exit(1);
+        }
+        return [];
+    }
+}
+
+const [films, themes, genres, edges, themeTr, proposals] = await Promise.all([
     all('films', 'id, title, year'),
     all('film_themes', 'film_id, theme'),
     all('film_genres', 'film_id, genre'),
     all('editorial_edges', 'id, from_film_id, to_film_id, type, label'),
     loadThemeTranslations(),
+    loadProposalPairs(),
 ]);
 const translators = {
     translateTheme: (t) => translateTheme(t, themeTr),
@@ -103,7 +121,11 @@ const translators = {
 const byFilm = new Map(films.map((f) => [f.id, { id: f.id, themes: [], genres: [] }]));
 themes.forEach((t) => byFilm.get(t.film_id)?.themes.push(t.theme));
 genres.forEach((g) => byFilm.get(g.film_id)?.genres.push(g.genre));
-const existing = new Set(edges.map((e) => pairKey(e.from_film_id, e.to_film_id)));
+const existing = new Set([
+    ...edges.map((e) => pairKey(e.from_film_id, e.to_film_id)),
+    // Le coppie già proposte (comprese le rifiutate) non tornano
+    ...proposals.map((p) => pairKey(p.from_film_id, p.to_film_id)),
+]);
 const title = new Map(films.map((f) => [f.id, `${f.title}${f.year ? ` (${f.year})` : ''}`]));
 const csv = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
 
@@ -171,7 +193,26 @@ const isolated = films.filter((f) => !degree.get(f.id));
 const types = links.reduce((acc, l) => ({ ...acc, [l.type]: (acc[l.type] || 0) + 1 }), {});
 console.error(`Proposte: ${links.length} ${JSON.stringify(types)}. Archi esistenti: ${edges.length}. Film ancora isolati: ${isolated.length}${isolated.length ? ` (${isolated.map((f) => f.title).join(', ')})` : ''}.`);
 
-if (!args.apply) { console.error('Dry-run: nessuna scrittura. Usa --apply per inserire.'); process.exit(0); }
+if (!args.apply) {
+    console.error(args.propose
+        ? 'Dry-run: nessuna scrittura. Usa --propose --apply per salvare le proposte.'
+        : 'Dry-run: nessuna scrittura. Usa --propose --apply (proposte da approvare) o --apply (archi diretti).');
+    process.exit(0);
+}
+
+if (args.propose) {
+    let saved = 0;
+    for (let i = 0; i < links.length; i += 200) {
+        const rows = links.slice(i, i + 200).map((l) => ({
+            from_film_id: l.from, to_film_id: l.to, type: l.type, weight: l.weight, label: l.label, similarity: l.similarity,
+        }));
+        const { error } = await supabase.from('edge_proposals').insert(rows);
+        if (error) { console.error('Inserimento delle proposte non riuscito:', error.message, `(già salvate: ${saved})`); process.exit(1); }
+        saved += rows.length;
+    }
+    console.error(`Salvate ${saved} proposte: approvale o rifiutale da /admin/collegamenti.`);
+    process.exit(0);
+}
 
 const ids = [];
 for (let i = 0; i < links.length; i += 200) {

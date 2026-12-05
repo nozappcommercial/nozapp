@@ -2,7 +2,7 @@
 titolo: "Scripts e Configurazione"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 04-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: sviluppo-strumenti
 ---
@@ -73,9 +73,13 @@ node scripts/auto-link-films.mjs                           # dry-run: CSV delle 
 node scripts/auto-link-films.mjs --apply                   # inserisce e salva gli id in scripts/auto-links-<data>.json
 node scripts/auto-link-films.mjs --rollback=scripts/auto-links-<data>.json   # annulla
 node scripts/auto-link-films.mjs --only=ID,ID --apply      # solo per film nuovi
+node scripts/auto-link-films.mjs --propose                 # dry-run delle proposte per la redazione
+node scripts/auto-link-films.mjs --propose --apply         # salva le proposte in edge_proposals (consigliato)
 node scripts/auto-link-films.mjs --relabel                 # dry-run: CSV id,da,a,vecchia,nuova delle label da tradurre
 node scripts/auto-link-films.mjs --relabel --apply         # scrive solo le label
 ```
+
+**Proposte (dal 05-12-2026):** con `--propose` gli archi non entrano direttamente nella sfera ma in `edge_proposals`, da approvare o rifiutare in `/admin/collegamenti`. Le coppie già proposte (anche rifiutate) sono escluse come quelle già collegate. `--apply` senza `--propose` inserisce ancora gli archi direttamente.
 
 **Label in italiano (dal 04-12-2026):** le nuove label usano i temi tradotti (`theme_translations`, se la tabella esiste) e i generi in italiano; la logica è in `autoLinkLabel` (`auto-links.ts`). `--relabel` rigenera **solo** la label degli archi automatici già esistenti, ricalcolando i temi in comune (dal più raro) con le traduzioni attuali; tipo e peso restano. Come riconosce gli archi automatici, per non toccare le label della redazione:
 1. la label inizia con `Temi in comune: ` o `Generi in comune: ` (`AUTO_LABEL_PREFIXES`, scritti solo da questo script), **e**
