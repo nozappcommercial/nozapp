@@ -2,7 +2,7 @@
 titolo: "Pipeline e Deploy"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 04-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: sviluppo-strumenti
 ---
@@ -33,6 +33,9 @@ Il deploy è gestito dall'integrazione diretta Git-to-Vercel: ogni push su `main
 - `e2e/public.e2e.ts`: login e schede Login/Registrazione da tastiera; `/manifesto`, `/contatti`, `/privacy`, `/cookie`, `/login` senza redirect; `/sphere` rimanda al login; `/robots.txt`, `/sitemap.xml`, `/manifest.json` con il tipo giusto; immagine Open Graph senza login.
 - `e2e/sphere.e2e.ts` (con `E2E_EMAIL`/`E2E_PASSWORD`, account di prova con onboarding completato): la sfera si carica, un film si apre cliccandone l'etichetta, "Stasera cosa guardo" mostra proposte o uno stato vuoto. Non segna film e non crea account.
 - Prova del 04-12-2026 in locale: 9 superate, 2 saltate (nessun account di prova).
+
+### Pianificazioni (Vercel Schedules)
+`vercel.json` → `schedules.watchlist-alerts`: ogni giorno alle 17:00 (Europe/Rome), `GET /api/cron/watchlist-alerts` con `CRON_SECRET` (vedi [[areas/infrastruttura/api-routes]]). Le pianificazioni statiche partono attive in produzione e spente nelle Preview. Su Hobby la finestra di jitter è 15 minuti.
 
 ## Punti di attenzione
 - **Database Migrations**: le migrazioni in `supabase/migrations/` vanno applicate a mano (Supabase CLI o SQL editor) prima del deploy del codice che dipende dai nuovi schemi. Non c'è automazione in pipeline.

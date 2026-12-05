@@ -88,7 +88,7 @@ export async function getPersonalizedGraph() {
     if (!user) throw new Error("Unauthorized");
 
     // 2. RATE LIMIT + LETTURE INDIPENDENTI, IN PARALLELO
-    const [rateLimit, themeTr, { data: userProfile }, { data: interactionRecords }, { data: pillars, error: pillarErr }] = await Promise.all([
+    const [rateLimit, themeTr, { data: userProfile }, { data: interactionRecords }, { data: pillars, error: pillarErr }, { data: watchRows }] = await Promise.all([
         checkRateLimit(user.id, 'graph'),
         getThemeTranslations(),
         supabase
@@ -105,7 +105,10 @@ export async function getPersonalizedGraph() {
             .select('rank, film_id')
             .eq('user_id', user.id)
             .order('rank', { ascending: true }),
+        // Lista "Da vedere" (prima della migrazione: errore ignorato, nessun film in lista)
+        supabase.from('user_watchlist').select('film_id').eq('user_id', user.id),
     ]);
+    const watchlist = new Set((watchRows ?? []).map(r => r.film_id as number));
 
     const { success, limit, remaining, reset } = rateLimit;
     if (!success && process.env.NODE_ENV === 'production') {
@@ -194,6 +197,7 @@ export async function getPersonalizedGraph() {
             interaction_at: interactionAtMap.get(f.id) ?? null,
             streaming_providers: f.streaming_providers,
             articles: articlesByFilm.get(f.id),
+            watchlisted: watchlist.has(f.id),
         });
     }
 

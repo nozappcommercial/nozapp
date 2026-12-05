@@ -1,4 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"]
+  "regions": [
+    "fra1"
+  ],
+  "schedules": {
+    "watchlist-alerts": {
+      "schedule": "0 17 * * *",
+      "timezone": "Europe/Rome",
+      "path": "/api/cron/watchlist-alerts",
+      "requestMethod": "GET"
+    }
+  }
 }

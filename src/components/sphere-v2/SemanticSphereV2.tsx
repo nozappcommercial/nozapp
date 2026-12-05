@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import './sphere-v2.css';
 import type { FilmEdge, FilmNode, ShellLevel } from '@/types/graph';
 import { upsertMovieInteraction, type InteractionType } from '@/app/actions/movies';
+import { setWatchlist, takeWatchlistAlerts } from '@/app/actions/watchlist';
 import { SphereEngineV2 } from '@/lib/sphere-v2/SphereEngineV2';
 import { computeJourney } from '@/lib/sphere-v2/journey';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -83,9 +84,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     // Interazioni (visto / mi piace / ignora), riallineate quando arrivano nuovi dati
     const [interactions, setInteractions] = useState(() => interactionsFromFiles(files));
     const [interactionTimes, setInteractionTimes] = useState(() => interactionTimesFromFiles(files));
+    const [watchlist, setWatchlistState] = useState(() => new Set(files.filter(f => f.watchlisted).map(f => f.id)));
     const [dataSource, setDataSource] = useState(files);
     if (files !== dataSource) {
         setDataSource(files);
+        setWatchlistState(new Set(files.filter(f => f.watchlisted).map(f => f.id)));
         setInteractions(interactionsFromFiles(files));
         setInteractionTimes(interactionTimesFromFiles(files));
         // Gli indici cambiano con i dati: selezione e focus non sono più validi
@@ -156,6 +159,19 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         const url = new URL(window.location.href);
         if (url.searchParams.has('film')) { url.searchParams.delete('film'); window.history.replaceState(null, '', url.toString()); }
     }, [focusHandled, focusFilmId]);
+    // Avvisi della lista "Da vedere": film appena arrivati su un abbonamento o in sala (una volta sola)
+    useEffect(() => {
+        let cancelled = false;
+        takeWatchlistAlerts()
+            .then(alerts => {
+                if (cancelled || alerts.length === 0) return;
+                setNotice(alerts.length === 1
+                    ? `Da vedere: ${alerts[0].text}.`
+                    : `Da vedere: ${alerts.length} film della tua lista sono disponibili (${alerts.map(a => a.title).slice(0, 3).join(', ')}${alerts.length > 3 ? '…' : ''}).`);
+            })
+            .catch(() => { /* senza avvisi la sfera funziona come sempre */ });
+        return () => { cancelled = true; };
+    }, []);
     useEffect(() => {
         if (!notice) return;
         const t = setTimeout(() => setNotice(null), 6000);
@@ -378,6 +394,25 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     };
     useEffect(() => () => { if (errorTimer.current) clearTimeout(errorTimer.current); }, []);
 
+    // "Da vedere": ottimistico, con rollback e messaggio se il salvataggio non riesce
+    const toggleWatchlist = async (filmId: number) => {
+        const on = !watchlist.has(filmId);
+        const apply = (value: boolean) => setWatchlistState(prev => {
+            const next = new Set(prev);
+            if (value) next.add(filmId); else next.delete(filmId);
+            return next;
+        });
+        apply(on);
+        setInteractionError(null);
+        const res = await setWatchlist(filmId, on).catch(() => ({ success: false, missing: false }));
+        if (!res.success) {
+            apply(!on);
+            setInteractionError(res.missing ? 'La lista "Da vedere" non è ancora attiva.' : 'Non è stato possibile aggiornare la lista. Riprova.');
+            if (errorTimer.current) clearTimeout(errorTimer.current);
+            errorTimer.current = setTimeout(() => setInteractionError(null), 4000);
+        }
+    };
+
     const toggleType = (type: string) => setEdgeTypes(prev => {
         const next = new Set(prev);
         if (next.has(type)) next.delete(type); else next.add(type);
@@ -578,6 +613,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         visited={journey.stepOf}
                         why={why}
                         films={files}
+                        inWatchlist={watchlist.has(selectedFilm.id)}
+                        onToggleWatchlist={toggleWatchlist}
                     />
                 )}
             </AnimatePresence>

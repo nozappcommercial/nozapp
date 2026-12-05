@@ -78,11 +78,11 @@ export const config = {
          * - _next/static (static files)
          * - _next/image (image optimization files)
          * - _vercel (Vercel Analytics / Speed Insights)
-         * - favicon.ico, manifest.json, robots.txt, sitemap.xml
+         * - favicon.ico, manifest.json, sw.js (service worker delle notifiche), robots.txt, sitemap.xml
          * - immagini Open Graph generate (…/opengraph-image, …/twitter-image), anche negli
          *   articoli: le leggono i bot dei social senza login, niente redirect
          * - static files served from /public (images, icons, fonts, manifest, text/xml)
          */
-        '/((?!_next/static|_next/image|_vercel|favicon.ico|manifest.json|robots.txt|sitemap.xml|(?:.*/)?opengraph-image|(?:.*/)?twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2)$).*)',
+        '/((?!_next/static|_next/image|_vercel|favicon.ico|manifest.json|sw.js|robots.txt|sitemap.xml|(?:.*/)?opengraph-image|(?:.*/)?twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2)$).*)',
     ],
 };

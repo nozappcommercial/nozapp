@@ -24,6 +24,12 @@ const envSchema = z.object({
   // Opzionale per non bloccare la build, ma senza di essa nessuno può accedere a /admin.
   ADMIN_SESSION_SECRET: z.string().min(32, 'ADMIN_SESSION_SECRET deve avere almeno 32 caratteri').optional(),
 
+  // Notifiche push della lista "Da vedere" (Web Push, chiavi VAPID: npx web-push generate-vapid-keys)
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  // Contatto per i servizi push, es. mailto:redazione@dominio.it
+  VAPID_SUBJECT: z.string().min(1).optional(),
+
   // Sito pubblico (prefisso URL nell'editor articoli, metadataBase per Open Graph)
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
 });

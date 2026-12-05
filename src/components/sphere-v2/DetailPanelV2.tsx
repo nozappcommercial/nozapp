@@ -38,6 +38,9 @@ interface DetailPanelV2Props {
     why?: { path: StrongestPath; sourceLiked: boolean } | null;
     /** Tutti i film della sfera (titoli dei film del percorso) */
     films?: FilmNode[];
+    /** Lista "Da vedere" */
+    inWatchlist?: boolean;
+    onToggleWatchlist?: (filmId: number) => void;
 }
 
 /** Testo del collegamento nel percorso: tema o genere in comune, label della redazione o tipo */
@@ -270,6 +273,19 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                         </section>
 
                         <div className="sv2-feedback">
+                            {props.onToggleWatchlist && (
+                                <button
+                                    type="button"
+                                    className={`sv2-watchlist ${props.inWatchlist ? 'is-on' : ''}`}
+                                    aria-pressed={!!props.inWatchlist}
+                                    onMouseDown={e => e.preventDefault()}
+                                    onClick={() => props.onToggleWatchlist!(film.id)}
+                                    title={props.inWatchlist ? 'Togli dalla lista Da vedere' : 'Ti avvisiamo quando arriva su un tuo abbonamento o al cinema'}
+                                >
+                                    <span aria-hidden="true">{props.inWatchlist ? '✓' : '+'}</span>
+                                    {props.inWatchlist ? 'Nella lista Da vedere' : 'Da vedere'}
+                                </button>
+                            )}
                             <FeedbackActions
                                 filmId={film.id}
                                 active={props.interaction}

@@ -25,6 +25,8 @@ export interface FilmNode {
     streaming_providers?: StreamingProvider[] | null;
     /** Articoli della redazione che citano il film (article_films), dal più recente */
     articles?: { slug: string; title: string }[];
+    /** Nella lista "Da vedere" dell'utente */
+    watchlisted?: boolean;
 }
 
 /** Piattaforma restituita da /api/admin/sync-streaming (films.streaming_providers) */

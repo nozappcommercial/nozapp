@@ -44,6 +44,14 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 - Tappe = film segnati visti o piaciuti (esclusi i pilastri) in ordine di `updated_at`, anche se non sono più nella sfera: il numero può essere più alto delle tappe mostrate dal percorso nella sfera.
 - Il pulsante usa il menu di condivisione del dispositivo (Web Share API con file) e, dove non c'è, scarica il file `la-mia-sfera-nozapp.png`.
 
+### Lista "Da vedere" e notifiche (05-12-2026)
+**Percorso:** migrazione `20261205000200_watchlist_push.sql` (`user_watchlist`, `push_subscriptions`, RLS sulle proprie righe), `src/lib/watchlist/alerts.ts` (+test), `src/app/actions/watchlist.ts`, `src/components/profile/{ProfileWatchlist,PushAlertsToggle}.tsx`, `public/sw.js`, `src/lib/push.server.ts`
+- **Lista**: pulsante "Da vedere" nella scheda del film (ottimistico, con rollback; nodi con `watchlisted` da `getPersonalizedGraph`); scheda "Da vedere" nel profilo con poster, regista e disponibilità di oggi ("Su Netflix", "Al cinema", "Non ancora disponibile"), link `/sphere?film=<id>` e rimozione.
+- **Avvisi**: un film avvisa quando *diventa* incluso in un abbonamento dell'utente o in sala (TMDB, film del catalogo già usciti). Al momento dell'aggiunta ciò che è già disponibile viene segnato come avvisato; se la disponibilità finisce lo stato si azzera e un ritorno avvisa di nuovo (`evaluateWatch`).
+- **Nell'app**: all'apertura della sfera `takeWatchlistAlerts()` mostra un avviso ("Da vedere: Knives Out ora è su Netflix, nel tuo abbonamento.") e segna gli avvisi.
+- **Notifiche push** (PWA): "Attiva le notifiche" nella scheda del profilo registra `/sw.js` (solo notifiche, nessuna cache), chiede il permesso e salva l'iscrizione; il controllo giornaliero `/api/cron/watchlist-alerts` le invia. Il clic sulla notifica apre la sfera sul film. Su iPhone/iPad funzionano solo con l'app aggiunta alla schermata Home. Servono `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`npx web-push generate-vapid-keys`); senza, restano gli avvisi nell'app.
+- `sw.js` è escluso dal matcher del proxy (niente redirect al login per il service worker).
+
 ### Sottocomponenti
 - **`ProfilePillars.tsx`**: lista ordinata dei pilastri (il primo è il vertice). Si riordina trascinando la maniglia (Reorder di Motion, mouse e touch) o con i pulsanti ↑/↓, che funzionano da tastiera e annunciano la nuova posizione. Al cambio chiama `reorderPillars`.
 - **`ProfileLovedFilms.tsx`**: carosello orizzontale a biglietti dei film con interazione `liked`, esclusi i pilastri. Nascosto se vuoto (il `return null` è dopo gli hook).

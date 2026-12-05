@@ -121,8 +121,17 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** immagine PNG del percorso dell'utente (pilastri, tappe, "Sei qui"), solo titoli di film, generata su richiesta per l'utente autenticato; pulsante nel profilo con condivisione nativa o download. Verificata la route in locale (PNG 1080×1350, 221 KB, nessuna cache condivisa); il pulsante non è stato premuto (avrebbe scaricato un file).
 - **Impatto atteso:** il percorso nella sfera si può mostrare sui social.
 
+### [15] Lista "Da vedere" con avvisi e notifiche
+- **File coinvolti:** `supabase/migrations/20261205000200_watchlist_push.sql`, `src/lib/watchlist/{alerts.ts,alerts.test.ts,cinema.server.ts}`, `src/lib/push.server.ts`, `src/app/actions/watchlist.ts`, `src/app/api/push/subscription/route.ts`, `src/app/api/cron/watchlist-alerts/route.ts`, `src/components/profile/{ProfileWatchlist,PushAlertsToggle}.tsx`, `public/sw.js` (creati); `src/app/actions/graph.ts`, `src/components/sphere-v2/{SemanticSphereV2,DetailPanelV2}.tsx`, `sphere-v2.css`, `src/components/profile/{ProfileModal.tsx,profile.css}`, `src/lib/config.ts`, `src/proxy.ts`, `src/types/graph.ts`, `vercel.json`, `.env.example`, `package.json` (`web-push`, `@types/web-push`), documentazione
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [feature-sphere, infrastruttura, sviluppo-strumenti]
+- **Descrizione:** lista "Da vedere" (pulsante nella scheda, scheda nel profilo), avvisi quando un film diventa incluso in un abbonamento dell'utente o arriva in sala, nell'app all'apertura della sfera e con notifiche push della PWA tramite un controllo giornaliero pianificato. Provato in locale senza scrivere: pulsante nella scheda, scheda del profilo e stati "non ancora attivi" prima della migrazione, route giornaliera che rifiuta le richieste senza `CRON_SECRET`. La prova ha trovato un bug (`web-push` 4 non ha l'export di default), corretto. Invio reale delle notifiche non provato: servono migrazione e chiavi VAPID. `npm audit`: 29 vulnerabilità già presenti prima, nessuna nuova.
+- **Impatto atteso:** un motivo per tornare: "il film che volevi vedere ora è sul tuo abbonamento".
+
 ## Problemi aperti
 - [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
+- [ ] **Da fare a mano (05-12)**: applicare `20261205000000_edge_proposals.sql`, `20261205000100_article_films.sql`, `20261205000200_watchlist_push.sql`; generare le chiavi VAPID e impostare `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` su Vercel; verificare che `CRON_SECRET` sia impostata.
+- [ ] *GoodFellas* ha ancora Robert De Niro come regista dopo `fix-directors` (probabilmente confidenza sotto la soglia): da correggere a mano o con `--min-confidence=bassa` dopo aver controllato il CSV.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
 - [ ] Prove end-to-end con login non eseguite: serve un account di prova (`E2E_EMAIL`, `E2E_PASSWORD`).
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
