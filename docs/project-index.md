@@ -2,7 +2,7 @@
 titolo: "Project Index — nozapp"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 04-12-2026
+data-aggiornamento: 05-12-2026
 agente: scanner
 versione: 2
 ---
@@ -48,6 +48,8 @@ versione: 2
 - `src/app/actions/graph.ts`, `src/app/actions/movies.ts` — Grafo personalizzato e interazioni
 - `src/lib/graph/personalized.ts` — Scelta dei film dei gusci (ordinamento, ignorati, "Mi piace")
 - `src/lib/sphere-v2/tonight.ts`, `src/components/sphere-v2/TonightPanel.tsx` — "Stasera cosa guardo"
+- `src/lib/watchlist/`, `src/app/actions/watchlist.ts`, `public/sw.js` — Lista "Da vedere", avvisi e notifiche push
+- `src/lib/share/`, `src/app/api/share/my-sphere/` — Immagine "La mia sfera" da condividere
 
 **Documentazione:** [[areas/feature-sphere/feature-sphere]]
 
@@ -70,7 +72,8 @@ versione: 2
 **File:**
 - `src/app/cinema/` — Pagina `/cinema`
 - `src/components/cinema/` — Ricerca della sala e griglia dei film in sala
-- `src/lib/cinema/` — Distanze, città, import OSM, cache elenco sale, TMDB, collegamento al catalogo
+- `src/lib/cinema/` — Distanze, città e comuni, import OSM, cache elenco sale, TMDB, collegamento al catalogo
+- `public/data/comuni.json` — Tutti i comuni italiani con coordinate (da `scripts/build-comuni.mjs`)
 - `src/app/api/cinema/directory/`, `src/app/api/admin/sync-cinemas/` — Elenco pubblico delle sale e import
 
 **Documentazione:** [[areas/feature-cinema/feature-cinema]]
@@ -138,4 +141,4 @@ versione: 2
 ## Indice file totali
 Scan iniziale completato con 9 macroaree identificate.
 Ultimo scan: 03-04-2026
-Ultimo allineamento con il codice: 04-12-2026 (sfera v1 rimossa, `scripts/` versionata, `src/types/graph.ts`, traduzioni dei temi, SEO, prove end-to-end e CI).
+Ultimo allineamento con il codice: 05-12-2026 (proposte di collegamento, film citati negli articoli, ricerca per comune, "La mia sfera", lista "Da vedere"); 04-12-2026 (sfera v1 rimossa, `scripts/` versionata, `src/types/graph.ts`, traduzioni dei temi, SEO, prove end-to-end e CI).

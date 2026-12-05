@@ -140,4 +140,5 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - [ ] `scripts/editorial-edges-labels.sql` contiene per esteso la label offensiva da azzerare (serve per il `WHERE`): ora è versionato. Valutare se lanciarlo e poi rimuovere il file.
 
 ## Note
+Verifiche del 05-12-2026 (dopo le idee 11–15): lint 0 errori e 37 avvisi, `npx tsc --noEmit` ok, `npm test` 151/151, `npm run test:e2e` (con build) 9 superate e 2 saltate. Nessuna scrittura sul database di produzione: solo letture dell'app in locale e letture pubbliche da Overpass per l'elenco dei comuni.
 Verifiche finali (04-12-2026): `npm run lint` 0 errori e 37 avvisi (erano 41), `npx tsc --noEmit` ok, `npm test` 138/138 (erano 89), `npm run build` ok, `npm run test:e2e` 9 superate e 2 saltate. Nessuna operazione sul database di produzione: solo letture dell'app in locale da utente già loggato; script provati contro un PostgREST finto; nessun `--apply`, nessuna migrazione applicata, nessun push.
