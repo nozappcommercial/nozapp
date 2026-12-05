@@ -921,3 +921,23 @@
         font-size: 24px;
     }
 }
+
+/* "Condividi la mia sfera" (ShareSphereButton) */
+.pf-share {
+    padding: 0 20px 12px;
+    flex-shrink: 0;
+}
+
+.pf-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
+.pf-share-note {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0.65;
+}

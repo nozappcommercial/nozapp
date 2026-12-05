@@ -1,6 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion';
+import ShareSphereButton from './ShareSphereButton';
 import { getProfileData, type ProfileData, type PillarFilm } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -306,6 +307,8 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                         })}
                                     </nav>
                                 )}
+
+                                <ShareSphereButton />
 
                                 <div className="pf-tabs" role="tablist" aria-label="Sezioni del profilo">
                                     {TABS.map((t, i) => (

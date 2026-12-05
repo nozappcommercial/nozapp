@@ -114,6 +114,13 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** elenco statico dei 7892 comuni da OpenStreetMap (script lanciato una volta: solo letture pubbliche da Overpass), scaricato dal browser solo quando serve; casella con suggerimenti accessibile da tastiera al posto del menu dei capoluoghi. La posizione e la ricerca restano nel dispositivo.
 - **Impatto atteso:** anche chi vive in un piccolo comune trova la sala più vicina.
 
+### [14] "La mia sfera" da condividere
+- **File coinvolti:** `src/lib/share/my-sphere.ts` (+test), `src/app/api/share/my-sphere/route.tsx`, `src/components/profile/ShareSphereButton.tsx` (creati), `src/components/profile/{ProfileModal.tsx,profile.css}`, `docs/areas/feature-sphere/profilo-utente.md`
+- **Tipo operazione:** nuova funzionalità
+- **Macroarea:** [feature-sphere]
+- **Descrizione:** immagine PNG del percorso dell'utente (pilastri, tappe, "Sei qui"), solo titoli di film, generata su richiesta per l'utente autenticato; pulsante nel profilo con condivisione nativa o download. Verificata la route in locale (PNG 1080×1350, 221 KB, nessuna cache condivisa); il pulsante non è stato premuto (avrebbe scaricato un file).
+- **Impatto atteso:** il percorso nella sfera si può mostrare sui social.
+
 ## Problemi aperti
 - [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.

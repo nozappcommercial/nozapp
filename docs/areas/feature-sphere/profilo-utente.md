@@ -2,7 +2,7 @@
 titolo: "Profilo Utente"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 04-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
@@ -37,6 +37,12 @@ Il profilo è un modale aperto sopra la Sfera: mostra i pilastri (riordinabili),
 - **Accessibilità:** `role="dialog"` con `aria-modal`, focus iniziale sul pulsante di chiusura, focus bloccato nel pannello (anche nelle conferme, `role="alertdialog"`) e restituito alla chiusura. Esc chiude la conferma o il pannello. Testo minimo 11px e grigi con contrasto ≥ 4.5:1.
 - I dati si caricano con `getProfileData()` solo a pannello aperto; se la pagina sta per essere lasciata (logout, rifai onboarding, `pagehide`) gli errori sono ignorati, altrimenti c'è "Riprova".
 - Stile in `profile.css` (prefisso `pf-`), con gli stessi valori della sfera v2: Cormorant + Fragment Mono, raggio 18.
+
+### "Condividi la mia sfera" (05-12-2026)
+**Percorso:** `src/components/profile/ShareSphereButton.tsx`, `src/app/api/share/my-sphere/route.tsx`, `src/lib/share/my-sphere.ts` (+test)
+- Pulsante sotto il riepilogo della sfera nel profilo. `GET /api/share/my-sphere` (solo utente autenticato, RLS sui suoi dati, `Cache-Control: private, no-store`) genera con `next/og` un PNG 1080×1350: tre gusci, pilastri al centro, il percorso dorato con le ultime 14 tappe, l'elenco dei pilastri e delle ultime 5 tappe con "Sei qui", il dominio del sito. Contiene **solo titoli di film**.
+- Tappe = film segnati visti o piaciuti (esclusi i pilastri) in ordine di `updated_at`, anche se non sono più nella sfera: il numero può essere più alto delle tappe mostrate dal percorso nella sfera.
+- Il pulsante usa il menu di condivisione del dispositivo (Web Share API con file) e, dove non c'è, scarica il file `la-mia-sfera-nozapp.png`.
 
 ### Sottocomponenti
 - **`ProfilePillars.tsx`**: lista ordinata dei pilastri (il primo è il vertice). Si riordina trascinando la maniglia (Reorder di Motion, mouse e touch) o con i pulsanti ↑/↓, che funzionano da tastiera e annunciano la nuova posizione. Al cambio chiama `reorderPillars`.
