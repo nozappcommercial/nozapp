@@ -141,7 +141,7 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Impatto atteso:** proposte, film citati e lista "Da vedere" attivi; label automatiche in italiano nel database.
 
 ## Problemi aperti
-- [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
+- [x] Migrazioni delle traduzioni, `--relabel` e `fix-directors` fatti (traduzioni e registi dall'utente, label il 07-12).
 - [ ] **Da fare a mano**: copiare su Vercel `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` da `.env.local` e verificare `CRON_SECRET`; secret su GitHub per la CI; merge del branch su `main`.
 - [ ] Approvare o rifiutare le 79 proposte in `/admin/collegamenti`.
 - [ ] Registi ancora sbagliati (attore protagonista al posto del regista, trovati confrontando `films.director` con `film_actors`): *Glass Onion* (Daniel Craig → Rian Johnson), *Kill Bill: Vol. 1* (Uma Thurman → Quentin Tarantino), *Once Upon a Time… in Hollywood* (Leonardo DiCaprio → Quentin Tarantino), *Se7en* (Morgan Freeman → David Fincher), *WALL·E* (Ben Burtt → Andrew Stanton). *GoodFellas* corretto il 07-12.
