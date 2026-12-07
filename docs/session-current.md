@@ -142,9 +142,10 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 
 ## Problemi aperti
 - [x] Migrazioni delle traduzioni, `--relabel` e `fix-directors` fatti (traduzioni e registi dall'utente, label il 07-12).
+- [x] Merge di `miglioramenti-dic-2026` su `main` (07-12-2026, `c95244a`): CI verde, deploy di produzione riuscito, controllo del sito pubblico ok.
 - [ ] **Da fare a mano**: copiare su Vercel `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` da `.env.local` e verificare `CRON_SECRET`; secret su GitHub per la CI; merge del branch su `main`.
 - [ ] Approvare o rifiutare le 79 proposte in `/admin/collegamenti`.
-- [ ] Registi ancora sbagliati (attore protagonista al posto del regista, trovati confrontando `films.director` con `film_actors`): *Glass Onion* (Daniel Craig → Rian Johnson), *Kill Bill: Vol. 1* (Uma Thurman → Quentin Tarantino), *Once Upon a Time… in Hollywood* (Leonardo DiCaprio → Quentin Tarantino), *Se7en* (Morgan Freeman → David Fincher), *WALL·E* (Ben Burtt → Andrew Stanton). *GoodFellas* corretto il 07-12.
+- [x] Registi corretti il 07-12-2026 (attore protagonista al posto del regista, trovati confrontando `films.director` con `film_actors`): *GoodFellas* → Martin Scorsese, *Glass Onion* → Rian Johnson, *Kill Bill: Vol. 1* → Quentin Tarantino, *Once Upon a Time… in Hollywood* → Quentin Tarantino, *Se7en* → David Fincher, *WALL·E* → Andrew Stanton. Restano nel controllo solo registi che compaiono davvero nel cast (camei e voci).
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
 - [ ] Prove end-to-end con login non eseguite: serve un account di prova (`E2E_EMAIL`, `E2E_PASSWORD`).
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
