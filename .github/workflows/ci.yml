@@ -6,6 +6,8 @@ name: CI
 on:
   push:
   pull_request:
+  # Avvio a mano da GitHub: Actions → CI → Run workflow
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

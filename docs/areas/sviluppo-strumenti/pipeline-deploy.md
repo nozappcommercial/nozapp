@@ -24,6 +24,7 @@ Il deploy di nozapp è ottimizzato per l'ecosistema Vercel, sfruttando le funzio
 Il deploy è gestito dall'integrazione diretta Git-to-Vercel: ogni push su `main` va in produzione, i push sui branch di feature generano delle "Preview Deploy".
 
 **GitHub Actions** (`.github/workflows/ci.yml`, dal 04-12-2026), a ogni push e pull request:
+- avvio: a ogni push e pull request, oppure a mano da Actions → CI → Run workflow;
 - job `checks`: `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (Node 24);
 - job `e2e` (dopo `checks`): `npx playwright install --with-deps chromium` e `npm run test:e2e`, **solo se** sono impostati i secret di Supabase; le prove con login girano solo con `E2E_EMAIL` ed `E2E_PASSWORD`, altrimenti vengono saltate. In caso di errore il report di Playwright è un artefatto (7 giorni).
 - **Secret da impostare su GitHub** (Settings → Secrets and variables → Actions): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (servono anche alla build: `src/lib/config.ts` li richiede), facoltativi `TMDB_API_KEY`, `E2E_EMAIL`, `E2E_PASSWORD` (account di prova). Meglio un progetto Supabase di prova che quello di produzione.
