@@ -128,10 +128,23 @@ Miglioramenti e nuove funzioni del 04-12-2026 (prompt `docs/prompts/migliorament
 - **Descrizione:** lista "Da vedere" (pulsante nella scheda, scheda nel profilo), avvisi quando un film diventa incluso in un abbonamento dell'utente o arriva in sala, nell'app all'apertura della sfera e con notifiche push della PWA tramite un controllo giornaliero pianificato. Provato in locale senza scrivere: pulsante nella scheda, scheda del profilo e stati "non ancora attivi" prima della migrazione, route giornaliera che rifiuta le richieste senza `CRON_SECRET`. La prova ha trovato un bug (`web-push` 4 non ha l'export di default), corretto. Invio reale delle notifiche non provato: servono migrazione e chiavi VAPID. `npm audit`: 29 vulnerabilità già presenti prima, nessuna nuova.
 - **Impatto atteso:** un motivo per tornare: "il film che volevi vedere ora è sul tuo abbonamento".
 
+### [16] Messa in opera sul database (su richiesta dell'utente, 07-12-2026)
+- **File coinvolti:** nessun file di codice; database di produzione; `.env.local` (non versionato); `docs/session-current.md`
+- **Tipo operazione:** dati / configurazione
+- **Macroarea:** [infrastruttura, feature-redazione, amministrazione]
+- **Descrizione:** l'utente ha chiesto di procedere in automatico. Eseguito con il `SUPABASE_ACCESS_TOKEN` di `.env.local` (Management API, una migrazione per volta, non `db push`):
+  - applicate `20261205000000_edge_proposals.sql`, `20261205000100_article_films.sql`, `20261205000200_watchlist_push.sql`; verificate tabelle, RLS, policy, nomi delle chiavi esterne e accesso dall'API;
+  - `auto-link-films.mjs --relabel`: prova (186 label, tutte automatiche, nessuna della redazione), scrittura 186/186, nuova prova con 0 rimaste;
+  - `auto-link-films.mjs --propose`: con i parametri predefiniti 0 proposte (ogni film ha già 4 collegamenti); con `--per-film=6` 79 proposte tematiche, salvate in attesa in `edge_proposals` (non entrano nella sfera finché la redazione non le approva); un nuovo lancio non ne ricrea;
+  - regista di *GoodFellas* corretto in Martin Scorsese (prima Robert De Niro);
+  - chiavi VAPID generate e scritte solo in `.env.local` (contatto `mailto:nozapp.redazione@gmail.com`), verificate.
+- **Impatto atteso:** proposte, film citati e lista "Da vedere" attivi; label automatiche in italiano nel database.
+
 ## Problemi aperti
 - [ ] **Da fare a mano, in ordine**: (1) applicare `supabase/migrations/20261204000000_theme_translations.sql`; (2) applicare `supabase/migrations/20261204000100_theme_translations_data.sql` (92 temi tradotti; CSV in `scripts/data/theme-translations.csv`); (3) `node scripts/auto-link-films.mjs --relabel` (dry-run), poi `--relabel --apply`; (4) `node scripts/fix-directors.mjs --source=wikidata --out=registi.csv` (dry-run), rivedere, poi `--apply`; (5) secret su GitHub; (6) push e merge del branch.
-- [ ] **Da fare a mano (05-12)**: applicare `20261205000000_edge_proposals.sql`, `20261205000100_article_films.sql`, `20261205000200_watchlist_push.sql`; generare le chiavi VAPID e impostare `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` su Vercel; verificare che `CRON_SECRET` sia impostata.
-- [ ] *GoodFellas* ha ancora Robert De Niro come regista dopo `fix-directors` (probabilmente confidenza sotto la soglia): da correggere a mano o con `--min-confidence=bassa` dopo aver controllato il CSV.
+- [ ] **Da fare a mano**: copiare su Vercel `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` da `.env.local` e verificare `CRON_SECRET`; secret su GitHub per la CI; merge del branch su `main`.
+- [ ] Approvare o rifiutare le 79 proposte in `/admin/collegamenti`.
+- [ ] Registi ancora sbagliati (attore protagonista al posto del regista, trovati confrontando `films.director` con `film_actors`): *Glass Onion* (Daniel Craig → Rian Johnson), *Kill Bill: Vol. 1* (Uma Thurman → Quentin Tarantino), *Once Upon a Time… in Hollywood* (Leonardo DiCaprio → Quentin Tarantino), *Se7en* (Morgan Freeman → David Fincher), *WALL·E* (Ben Burtt → Andrew Stanton). *GoodFellas* corretto il 07-12.
 - [ ] 3.4 (funzione Postgres `get_personalized_graph`) non fatto: nessun Postgres né Supabase CLI in locale per provarla.
 - [ ] Prove end-to-end con login non eseguite: serve un account di prova (`E2E_EMAIL`, `E2E_PASSWORD`).
 - [ ] `package.json` dichiara React 18 (`^18`) con Next 16: da allineare in una sessione dedicata (non toccato).
