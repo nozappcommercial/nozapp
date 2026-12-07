@@ -1,13 +1,15 @@
 ---
-titolo: "Motore Grafico Three.js"
+titolo: "Motore Grafico Three.js (storico, sfera v1)"
 tipo: section
 data-creazione: 03-04-2026
-data-aggiornamento: 26-11-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
 
 # Motore Grafico Three.js
+
+> **Pagina storica (sfera v1, rimossa il 04-12-2026).** Descrive `SemanticSphere.tsx` e `useSphereEngine.ts`, che non esistono più: la sfera attuale è in [[sfera-v2]]. Resta come riferimento per la storia del progetto.
 
 ## Panoramica
 Il cuore visivo di nozapp è la Sfera Semantica, un ambiente 3D interattivo che renderizza centinaia di nodi (film/articoli) collegati tra loro. Il motore è implementato tramite `Three.js` e ottimizzato per performance elevate su WebGL.

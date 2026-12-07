@@ -1,7 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import ArticleForm from '@/components/admin/ArticleForm';
-import { getArticleById } from '@/app/actions/editorial';
+import { getArticleById, getArticleFilms } from '@/app/actions/editorial';
 
 interface EditArticlePageProps {
     params: {
@@ -11,7 +11,7 @@ interface EditArticlePageProps {
 
 export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const article = await getArticleById(id);
+    const [article, films] = await Promise.all([getArticleById(id), getArticleFilms(id)]);
 
     if (!article) {
         notFound();
@@ -26,7 +26,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
                 </p>
             </header>
 
-            <ArticleForm initialData={article} isEditing />
+            <ArticleForm initialData={article} isEditing initialFilms={films} />
         </div>
     );
 }

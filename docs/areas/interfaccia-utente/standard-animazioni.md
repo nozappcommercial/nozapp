@@ -10,7 +10,7 @@ macroarea: interfaccia-utente
 # Standard Animazioni
 
 ## Panoramica
-Le animazioni in nozapp non sono solo ornamentali, ma servono a guidare l'attenzione dell'utente e a fornire feedback immediato. Il progetto utilizza principalmente `Framer Motion` per la logica dichiarativa e `Animejs` per animazioni più specifiche o imperative.
+Le animazioni in nozapp non sono solo ornamentali, ma servono a guidare l'attenzione dell'utente e a fornire feedback immediato. Il progetto utilizza principalmente `Framer Motion` (Motion) per la logica dichiarativa e per le animazioni imperative (`animate`, es. lo scorrimento della pagina in `src/lib/scroll-utils.ts`); GSAP anima il motore della sfera. `animejs` è stato rimosso il 04-12-2026 (era usato solo da `smoothScrollTo`).
 
 ## Analisi tecnica
 

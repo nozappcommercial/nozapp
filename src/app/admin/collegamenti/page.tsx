@@ -1,6 +1,7 @@
 import React from 'react';
 import EdgeEditorForm from '@/components/admin/EdgeEditorForm';
 import GraphOverview from '@/components/admin/GraphOverview';
+import EdgeProposals from '@/components/admin/EdgeProposals';
 import { getAdminProfile } from '@/app/actions/admin_auth';
 import { redirect } from 'next/navigation';
 
@@ -28,6 +29,11 @@ export default async function CollegamentiPage() {
                         </p>
                     </div>
                 </div>
+            </div>
+
+            {/* Collegamenti automatici da approvare o rifiutare (edge_proposals) */}
+            <div className="bg-[#faf7f2] p-6 md:p-10 rounded-3xl border border-black/5">
+                <EdgeProposals />
             </div>
 
             {/* Panoramica: archi totali, film senza collegamenti, ricerca ed eliminazione */}

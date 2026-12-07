@@ -12,6 +12,26 @@ const supabaseStorageHost = (() => {
     }
 })();
 
+/**
+ * Content Security Policy.
+ * - 'unsafe-eval' solo in sviluppo: serve al dev server di Next (React Refresh, source map),
+ *   non alla build di produzione (three, GSAP, d3-force-3d non usano eval).
+ * - In sviluppo @vercel/analytics e speed-insights caricano gli script di debug da
+ *   va.vercel-scripts.com; in produzione usano /_vercel/... (stessa origine).
+ * - 'unsafe-inline' resta: i nonce obbligherebbero tutte le pagine al rendering dinamico.
+ */
+const isDev = process.env.NODE_ENV !== 'production';
+const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'", 'https://va.vercel-scripts.com'] : [])].join(' ');
+const contentSecurityPolicy = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https: wss: ws:",
+    "frame-src 'self' https://www.youtube.com",
+].join('; ') + ';';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     allowedDevOrigins: ['192.168.1.23', '192.168.1.38', 'localhost', '127.0.0.1'],
@@ -64,7 +84,7 @@ const nextConfig = {
                     },
                     {
                         key: 'Content-Security-Policy',
-                        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https: wss: ws:; frame-src 'self' https://www.youtube.com;",
+                        value: contentSecurityPolicy,
                     },
                 ],
             },

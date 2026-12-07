@@ -1,6 +1,8 @@
 "use client";
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion';
+import ShareSphereButton from './ShareSphereButton';
+import ProfileWatchlist from './ProfileWatchlist';
 import { getProfileData, type ProfileData, type PillarFilm } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -32,9 +34,10 @@ interface ProfileModalProps {
     onGoToShell?: (shell: 0 | 1 | 2) => void;
 }
 
-type Tab = 'gusti' | 'streaming' | 'account';
+type Tab = 'gusti' | 'davedere' | 'streaming' | 'account';
 const TABS: { id: Tab; label: string }[] = [
     { id: 'gusti', label: 'Gusti' },
+    { id: 'davedere', label: 'Da vedere' },
     { id: 'streaming', label: 'Streaming' },
     { id: 'account', label: 'Account' },
 ];
@@ -307,6 +310,8 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                     </nav>
                                 )}
 
+                                <ShareSphereButton />
+
                                 <div className="pf-tabs" role="tablist" aria-label="Sezioni del profilo">
                                     {TABS.map((t, i) => (
                                         <button
@@ -346,6 +351,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                             <ProfileLovedFilms films={data.lovedFilms} />
                                         </>
                                     )}
+                                    {tab === 'davedere' && <ProfileWatchlist />}
                                     {tab === 'streaming' && (
                                         <ProfileStreaming
                                             activeServices={data.streamingServices}

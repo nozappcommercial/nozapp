@@ -2,7 +2,7 @@
 titolo: "Pagine Istituzionali"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 27-11-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: architettura-core
 ---
@@ -44,6 +44,13 @@ Pagine di contorno alla Sfera, in stile editoriale (sfondo `#faf7f2`, Cormorant 
 ### Conferma email
 **Percorso:** `src/app/auth/confirmed/page.tsx`
 **Ruolo:** Schermata di "email confermata" mostrata dalla callback OAuth ai nuovi utenti con onboarding non completo, prima di proseguire verso `/onboarding`.
+
+### SEO e condivisione (04-12-2026)
+- **`/robots.txt`** (`src/app/robots.ts`): consente le pagine pubbliche, esclude `/admin`, `/api`, `/sphere`, `/onboarding`, `/auth`; i bot bloccati dal proxy (`src/lib/bots.ts`, lista condivisa con `src/proxy.ts`) non sono ammessi da nessuna parte. Indica la sitemap.
+- **`/sitemap.xml`** (`src/app/sitemap.ts`): solo le pagine che si aprono senza login, cioè `/login` e le `PUBLIC_PATHS` del middleware (`/manifesto`, `/contatti`, `/privacy`, `/cookie`). `/cinema`, `/cinema/film/[id]`, gli articoli, l'archivio e la sfera richiedono l'accesso (verificato da utente non loggato: 307 verso `/login`), quindi non ci sono. Se in futuro diventano pubblici vanno aggiunti qui e in `PUBLIC_PATHS`.
+- **Immagini Open Graph** (`next/og`, 1200×630, colori del tema e logo da `public/logo.png`, elementi condivisi in `src/lib/og/brand.tsx`): `src/app/opengraph-image.tsx` per tutto il sito (logo, "La sfera semantica del cinema", anelli dei gusci) e `src/app/redazione/[slug]/opengraph-image.tsx` per gli articoli (copertina e titolo, letti con il client anonimo: RLS solo articoli pubblicati; senza copertina valida c'è il logo; cache 1 ora). Nessuna immagine per `/cinema/film/[id]`, che non è pubblica. `twitter:card` = `summary_large_image`.
+- **URL assoluti**: `metadataBase` e robots/sitemap usano `siteUrl()` (`src/lib/site-url.ts`): `NEXT_PUBLIC_SITE_URL`, poi il dominio di produzione Vercel, poi `https://nozapp.vercel.app`.
+- Il proxy lascia passare senza redirect `robots.txt`, `sitemap.xml`, `manifest.json` e le route `…/opengraph-image` / `…/twitter-image` (anche dentro `/redazione/…`), così i bot dei social le leggono senza login.
 
 ## Punti di attenzione
 - **Footer** (`src/components/layout/Footer.tsx`): icone social e newsletter nascoste (TODO D3); link a Privacy e Cookie; "© NoZapp". Segnala all'Header con l'evento `footer-visibility` quando è visibile, così la nav si nasconde sopra il footer scuro.

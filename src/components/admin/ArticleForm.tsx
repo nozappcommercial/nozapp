@@ -10,6 +10,8 @@ import { slugify } from '@/lib/slug';
 import type { Database } from '@/types/supabase';
 import { checkImageUrl, IMAGE_URL_EXAMPLES } from '@/lib/image-hosts';
 import { getErrorMessage } from '@/lib/utils';
+import ArticleFilmsPicker from './ArticleFilmsPicker';
+import type { EdgeFilm } from '@/app/actions/editorial_edges';
 
 type EditorView = 'write' | 'preview' | 'split';
 
@@ -18,9 +20,11 @@ const noopSubscribe = () => () => {};
 interface ArticleFormProps {
     initialData?: Partial<Database['public']['Tables']['articles']['Row']>;
     isEditing?: boolean;
+    /** Film citati già collegati (article_films) */
+    initialFilms?: EdgeFilm[];
 }
 
-export default function ArticleForm({ initialData, isEditing = false }: ArticleFormProps) {
+export default function ArticleForm({ initialData, isEditing = false, initialFilms = [] }: ArticleFormProps) {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -43,6 +47,7 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
     const [slugTouched, setSlugTouched] = useState<boolean>(isEditing || !!initialData?.slug);
     const [editorView, setEditorView] = useState<EditorView>('write');
     const [coverLoadError, setCoverLoadError] = useState(false);
+    const [films, setFilms] = useState<EdgeFilm[]>(initialFilms);
 
     // Titolo su più righe: il campo cresce con il testo, così i titoli lunghi si leggono per intero
     const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -91,12 +96,19 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
         setIsLoading(true);
 
         try {
-            await upsertArticle({
+            const res = await upsertArticle({
                 ...formData,
                 published_at: new Date(formData.published_at).toISOString(),
                 expires_at: formData.expires_at ? new Date(formData.expires_at).toISOString() : null,
                 status: formData.status as 'draft' | 'published',
+                film_ids: films.map(f => f.id),
             });
+            if (res.warning) {
+                // Articolo salvato, film citati no: lo si dice invece di uscire in silenzio
+                setError(res.warning);
+                setIsLoading(false);
+                return;
+            }
             router.push('/admin/redazione');
             router.refresh();
         } catch (err: unknown) {
@@ -294,6 +306,10 @@ export default function ArticleForm({ initialData, isEditing = false }: ArticleF
                                 className="w-full max-w-full min-w-0 bg-white border border-black/5 rounded-lg px-2 py-2 text-[13px] outline-none font-fragment"
                             />
                         </div>
+
+                        <hr className="border-black/5" />
+
+                        <ArticleFilmsPicker value={films} onChange={setFilms} />
 
                         <hr className="border-black/5" />
 

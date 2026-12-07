@@ -1,25 +1,27 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import '../sphere.css';
 import './sphere-v2.css';
-import type { FilmEdge, FilmNode } from '../SemanticSphere';
-import type { ShellLevel } from '../sphere/ShellNavigator';
+import type { FilmEdge, FilmNode, ShellLevel } from '@/types/graph';
 import { upsertMovieInteraction, type InteractionType } from '@/app/actions/movies';
+import { setWatchlist, takeWatchlistAlerts } from '@/app/actions/watchlist';
 import { SphereEngineV2 } from '@/lib/sphere-v2/SphereEngineV2';
 import { computeJourney } from '@/lib/sphere-v2/journey';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import SphereFiltersV2 from './SphereFiltersV2';
 import SphereA11yNav from './SphereA11yNav';
 import DetailPanelV2, { type PanelConnection } from './DetailPanelV2';
+import TonightPanel from './TonightPanel';
+import { computeRelevance } from '@/lib/sphere-v2/relevance';
+import { strongestPath } from '@/lib/graph/traversal';
+import { LIKED_FACTOR } from '@/lib/graph/personalized';
 import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
 
 /**
- * SFERA SEMANTICA V2
- * ------------------
- * Stessi dati e stesse props della sfera attuale (SemanticSphere). Lo stato
- * dell'interfaccia vive qui in React; il motore (SphereEngineV2) disegna e anima.
- * Predefinita su /sphere; la v1 resta disponibile con ?sphere=v1 o NEXT_PUBLIC_SPHERE_VARIANT=v1.
+ * SFERA SEMANTICA
+ * ---------------
+ * Dati da getPersonalizedGraph(). Lo stato dell'interfaccia vive qui in React;
+ * il motore (SphereEngineV2) disegna e anima. Unica sfera dal 04-12-2026 (la v1 è stata rimossa).
  */
 
 interface SemanticSphereV2Props {
@@ -27,6 +29,8 @@ interface SemanticSphereV2Props {
     edges?: FilmEdge[];
     userSubscriptions?: string[];
     hideLabels?: boolean;
+    /** Film da aprire all'arrivo (/sphere?film=<id>) */
+    focusFilmId?: number | null;
 }
 
 const EMPTY_SHELL_MESSAGES: Record<ShellLevel, string> = {
@@ -50,7 +54,7 @@ function interactionTimesFromFiles(files: FilmNode[]): Record<number, number> {
     return map;
 }
 
-export default function SemanticSphereV2({ files = [], edges = [], userSubscriptions = [], hideLabels = false }: SemanticSphereV2Props) {
+export default function SemanticSphereV2({ files = [], edges = [], userSubscriptions = [], hideLabels = false, focusFilmId = null }: SemanticSphereV2Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const listboxRef = useRef<HTMLDivElement>(null);
@@ -70,6 +74,9 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         try { return localStorage.getItem('nozapp.sphere.depth') !== 'off'; } catch { return true; }
     });
     const [sheetInset, setSheetInset] = useState(0);
+    // "Stasera cosa guardo": pannello aperto e dove riportare il focus alla chiusura
+    const [tonightOpen, setTonightOpen] = useState(false);
+    const tonightReturn = useRef<HTMLElement | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const [interactionError, setInteractionError] = useState<string | null>(null);
     const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,9 +84,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     // Interazioni (visto / mi piace / ignora), riallineate quando arrivano nuovi dati
     const [interactions, setInteractions] = useState(() => interactionsFromFiles(files));
     const [interactionTimes, setInteractionTimes] = useState(() => interactionTimesFromFiles(files));
+    const [watchlist, setWatchlistState] = useState(() => new Set(files.filter(f => f.watchlisted).map(f => f.id)));
     const [dataSource, setDataSource] = useState(files);
     if (files !== dataSource) {
         setDataSource(files);
+        setWatchlistState(new Set(files.filter(f => f.watchlisted).map(f => f.id)));
         setInteractions(interactionsFromFiles(files));
         setInteractionTimes(interactionTimesFromFiles(files));
         // Gli indici cambiano con i dati: selezione e focus non sono più validi
@@ -97,20 +106,27 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [files, edges]);
     const degree = useMemo(() => adjacency.map(s => s.size), [adjacency]);
 
+    /** Film ignorati fuori dai pilastri: nascosti nella sfera (il server li sostituisce al prossimo caricamento) */
+    const hiddenIgnored = useMemo(() => {
+        const set = new Set<number>();
+        files.forEach((f, i) => { if (f.shell !== 0 && interactions[f.id] === 'ignored') set.add(i); });
+        return set;
+    }, [files, interactions]);
+
     const shellCounts = useMemo(() => {
         const counts: Record<ShellLevel, number> = { 0: 0, 1: 0, 2: 0 };
-        files.forEach(f => { if (f.shell in counts) counts[f.shell as ShellLevel]++; });
+        files.forEach((f, i) => { if (f.shell in counts && !hiddenIgnored.has(i)) counts[f.shell as ShellLevel]++; });
         return counts;
-    }, [files]);
+    }, [files, hiddenIgnored]);
 
     const searchIndex = useMemo(() => files.map(f => normalizeText(`${f.title} ${f.dir} ${f.tags.join(' ')}`)), [files]);
     const matches = useMemo(() => {
         const q = normalizeText(query.trim());
         if (q.length < 2) return null;
         const set = new Set<number>();
-        searchIndex.forEach((text, i) => { if (text.includes(q)) set.add(i); });
+        searchIndex.forEach((text, i) => { if (text.includes(q) && !hiddenIgnored.has(i)) set.add(i); });
         return set;
-    }, [query, searchIndex]);
+    }, [query, searchIndex, hiddenIgnored]);
 
     // ── Percorso: tappe (film visti), "Sei qui", prossime tappe ──
     const journey = useMemo(() => computeJourney(
@@ -128,6 +144,40 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // /sphere?film=<id>: il film si apre all'arrivo (una volta sola); se non è nella sfera lo si dice
+    const [focusHandled, setFocusHandled] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+    if (!focusHandled && focusFilmId && files.length > 0) {
+        setFocusHandled(true);
+        const i = files.findIndex(f => f.id === focusFilmId);
+        if (i >= 0 && !(files[i].shell !== 0 && interactions[files[i].id] === 'ignored')) setSelected(i);
+        else setNotice('Questo film non è ancora nella tua sfera: segna altri film che ti piacciono per arrivarci.');
+    }
+    useEffect(() => {
+        if (!focusHandled || !focusFilmId) return;
+        // Il parametro non serve più: ricaricando la pagina non si riapre il film
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('film')) { url.searchParams.delete('film'); window.history.replaceState(null, '', url.toString()); }
+    }, [focusHandled, focusFilmId]);
+    // Avvisi della lista "Da vedere": film appena arrivati su un abbonamento o in sala (una volta sola)
+    useEffect(() => {
+        let cancelled = false;
+        takeWatchlistAlerts()
+            .then(alerts => {
+                if (cancelled || alerts.length === 0) return;
+                setNotice(alerts.length === 1
+                    ? `Da vedere: ${alerts[0].text}.`
+                    : `Da vedere: ${alerts.length} film della tua lista sono disponibili (${alerts.map(a => a.title).slice(0, 3).join(', ')}${alerts.length > 3 ? '…' : ''}).`);
+            })
+            .catch(() => { /* senza avvisi la sfera funziona come sempre */ });
+        return () => { cancelled = true; };
+    }, []);
+    useEffect(() => {
+        if (!notice) return;
+        const t = setTimeout(() => setNotice(null), 6000);
+        return () => clearTimeout(t);
+    }, [notice]);
+
     const connections: PanelConnection[] = useMemo(() => {
         if (selected === null) return [];
         return edges
@@ -136,11 +186,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 const other = e.from === selected ? e.to : e.from;
                 return { index: other, film: files[other], type: e.type, label: e.label };
             })
-            .filter(c => c.film)
+            .filter(c => c.film && !hiddenIgnored.has(c.index))
             // Prima le prossime tappe del percorso, poi per guscio e titolo
             .sort((a, b) => Number(journey.next.includes(b.index)) - Number(journey.next.includes(a.index))
                 || a.film.shell - b.film.shell || (b.film.title < a.film.title ? 1 : -1));
-    }, [selected, edges, files, edgeTypes, journey]);
+    }, [selected, edges, files, edgeTypes, journey, hiddenIgnored]);
 
     /** Nodi raggiungibili da tastiera: quelli visibili nella sfera adesso */
     const a11yOptions = useMemo(() => {
@@ -149,12 +199,49 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             let ok = f.shell <= activeShell;
             if (matches) ok = matches.has(i);
             if (selected !== null && (i === selected || adjacency[selected]?.has(i))) ok = true;
+            if (hiddenIgnored.has(i) && i !== selected) ok = false;
             if (ok) list.push(i);
         });
         return list.sort((a, b) => files[a].shell - files[b].shell || degree[b] - degree[a]);
-    }, [files, activeShell, matches, selected, adjacency, degree]);
+    }, [files, activeShell, matches, selected, adjacency, degree, hiddenIgnored]);
 
     const selectedFilm = selected !== null ? files[selected] ?? null : null;
+
+    // "Perché questo film?": percorso più forte da un pilastro o da un "Mi piace" (gusci 1 e 2)
+    const why = useMemo(() => {
+        if (selected === null || !files[selected] || files[selected].shell === 0) return null;
+        const sources = new Map<number, number>();
+        files.forEach((f, i) => {
+            if (f.shell === 0) sources.set(i, 1);
+            else if (interactions[f.id] === 'liked' && i !== selected && !hiddenIgnored.has(i)) sources.set(i, LIKED_FACTOR);
+        });
+        const path = strongestPath(edges, sources, selected, { blocked: hiddenIgnored });
+        return path ? { path, sourceLiked: files[path.source].shell !== 0 } : null;
+    }, [selected, files, edges, interactions, hiddenIgnored]);
+
+    // Rilevanza con le interazioni attuali: ordina le proposte di "Stasera cosa guardo"
+    const tonightRelevance = useMemo(
+        () => (tonightOpen ? computeRelevance(files.map(f => ({ shell: f.shell, interaction: interactions[f.id] ?? null })), edges) : new Float32Array(0)),
+        [tonightOpen, files, edges, interactions],
+    );
+    const openTonight = useCallback(() => {
+        tonightReturn.current = document.activeElement as HTMLElement | null;
+        setSelected(null);
+        setTonightOpen(true);
+    }, []);
+    const closeTonight = useCallback(() => {
+        setTonightOpen(false);
+        const back = tonightReturn.current;
+        requestAnimationFrame(() => {
+            if (back && back !== document.body && document.contains(back)) back.focus({ preventScroll: true });
+            else listboxRef.current?.focus({ preventScroll: true });
+        });
+    }, []);
+    // Scelta una proposta: il film si apre nella sfera, come dai collegamenti
+    const pickTonightFilm = useCallback((index: number) => {
+        setTonightOpen(false);
+        setSelected(index);
+    }, []);
 
     // ── Motore: creazione una sola volta ──
     useEffect(() => {
@@ -307,6 +394,25 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     };
     useEffect(() => () => { if (errorTimer.current) clearTimeout(errorTimer.current); }, []);
 
+    // "Da vedere": ottimistico, con rollback e messaggio se il salvataggio non riesce
+    const toggleWatchlist = async (filmId: number) => {
+        const on = !watchlist.has(filmId);
+        const apply = (value: boolean) => setWatchlistState(prev => {
+            const next = new Set(prev);
+            if (value) next.add(filmId); else next.delete(filmId);
+            return next;
+        });
+        apply(on);
+        setInteractionError(null);
+        const res = await setWatchlist(filmId, on).catch(() => ({ success: false, missing: false }));
+        if (!res.success) {
+            apply(!on);
+            setInteractionError(res.missing ? 'La lista "Da vedere" non è ancora attiva.' : 'Non è stato possibile aggiornare la lista. Riprova.');
+            if (errorTimer.current) clearTimeout(errorTimer.current);
+            errorTimer.current = setTimeout(() => setInteractionError(null), 4000);
+        }
+    };
+
     const toggleType = (type: string) => setEdgeTypes(prev => {
         const next = new Set(prev);
         if (next.has(type)) next.delete(type); else next.add(type);
@@ -333,6 +439,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         key={f.id}
                         ref={el => { labelRefs.current[i] = el; }}
                         className={`sv2-label sv2-label-s${f.shell}`}
+                        // Il motore riconosce l'etichetta e apre il film (stessa soglia di trascinamento del nodo)
+                        data-sv2-label={i}
                     >
                         <span className="sv2-label-title">
                             {(interactions[f.id] === 'seen' || interactions[f.id] === 'liked') && (
@@ -397,6 +505,22 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 )}
             </AnimatePresence>
 
+            <AnimatePresence>
+                {notice && (
+                    <motion.div
+                        key="notice"
+                        className="sv2-journey-toast"
+                        role="status"
+                        initial={{ opacity: 0, y: reducedMotion ? 0 : -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reducedMotion ? 0.12 : 0.35 }}
+                    >
+                        <span className="sv2-journey-toast-title">{notice}</span>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             {!hideLabels && (
                 <SphereFiltersV2
                     activeShell={activeShell}
@@ -411,6 +535,8 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                     isMobile={isMobile}
                     depth={depth}
                     onToggleDepth={() => setDepth(d => !d)}
+                    tonightOpen={tonightOpen}
+                    onOpenTonight={openTonight}
                 />
             )}
 
@@ -449,6 +575,23 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             )}
 
             <AnimatePresence>
+                {tonightOpen && !hideLabels && (
+                    <TonightPanel
+                        key="tonight"
+                        films={files}
+                        interactions={interactions}
+                        relevance={tonightRelevance}
+                        nextSteps={journey.next}
+                        subscriptions={userSubscriptions}
+                        isMobile={isMobile}
+                        reducedMotion={reducedMotion}
+                        onPick={pickTonightFilm}
+                        onClose={closeTonight}
+                    />
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
                 {selectedFilm && (
                     <DetailPanelV2
                         key="panel"
@@ -468,6 +611,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                         isNextStep={journey.next.includes(selected!)}
                         nextSteps={journey.next}
                         visited={journey.stepOf}
+                        why={why}
+                        films={files}
+                        inWatchlist={watchlist.has(selectedFilm.id)}
+                        onToggleWatchlist={toggleWatchlist}
                     />
                 )}
             </AnimatePresence>

@@ -31,7 +31,6 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
-! .env.example
 
 # vercel
 .vercel
@@ -42,7 +41,20 @@ next-env.d.ts
 
 # Local data & documents
 /dataset
-/scripts
 /sandbox
-.agents
 .env*
+!.env.example
+
+# Output generati dagli script di manutenzione (gli script sono versionati)
+scripts/auto-links-*.json
+scripts/out/
+*.csv
+!scripts/data/*.csv
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Worktree locali di Claude Code
+.claude/worktrees/

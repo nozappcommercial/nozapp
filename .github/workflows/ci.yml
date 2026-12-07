@@ -1,0 +1,86 @@
+# Controlli a ogni push e pull request: lint, tipi, test unitari, build.
+# Le prove end-to-end (Playwright) girano solo se sono configurati i secret di Supabase;
+# quelle con login solo se ci sono anche E2E_EMAIL ed E2E_PASSWORD (account di prova).
+name: CI
+
+on:
+  push:
+  pull_request:
+  # Avvio a mano da GitHub: Actions → CI → Run workflow
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+  NEXT_PUBLIC_SITE_URL: https://nozapp.vercel.app
+
+jobs:
+  checks:
+    name: Lint, tipi, test e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tipi
+        run: npx tsc --noEmit
+      - name: Test unitari
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: Prove end-to-end (Playwright)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - name: Secret configurati?
+        id: gate
+        run: |
+          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Secret di Supabase mancanti: prove end-to-end saltate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.gate.outputs.enabled == 'true'
+        run: npm ci
+      - name: Browser di Playwright
+        if: steps.gate.outputs.enabled == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Prove (build e next start)
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm run test:e2e
+      - name: Report
+        if: failure() && steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

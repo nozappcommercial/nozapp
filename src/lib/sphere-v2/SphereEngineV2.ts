@@ -240,7 +240,9 @@ export class SphereEngineV2 {
 
     // Input
     private pointers = new Map<number, { x: number; y: number }>();
-    private down: { x: number; y: number; type: string; t: number } | null = null;
+    private down: { x: number; y: number; type: string; t: number; label: number | null } | null = null;
+    /** Etichetta sotto il mouse (il nodo corrispondente resta in hover anche fuori dal canvas) */
+    private labelHover: number | null = null;
     private dragging = false;
     private lastMove = { x: 0, y: 0, t: 0 };
     private pinchStart = 0;
@@ -348,6 +350,10 @@ export class SphereEngineV2 {
         this.canvas.addEventListener('pointercancel', this.onPointerUp);
         this.canvas.addEventListener('pointerleave', this.onPointerLeave);
         this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+        // Etichette cliccabili (delegazione sul contenitore): stessa logica del canvas
+        this.container.addEventListener('pointerdown', this.onLabelPointerDown);
+        this.container.addEventListener('pointerover', this.onLabelPointerOver);
+        this.container.addEventListener('pointerout', this.onLabelPointerOut);
 
         this.resizeObserver = new ResizeObserver(() => this.resize());
         this.resizeObserver.observe(this.container);
@@ -625,6 +631,9 @@ export class SphereEngineV2 {
         this.canvas.removeEventListener('pointercancel', this.onPointerUp);
         this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
         this.canvas.removeEventListener('wheel', this.onWheel);
+        this.container.removeEventListener('pointerdown', this.onLabelPointerDown);
+        this.container.removeEventListener('pointerover', this.onLabelPointerOver);
+        this.container.removeEventListener('pointerout', this.onLabelPointerOut);
         document.body.classList.remove('dragging');
         this.disposeGpuData();
         this.shellTween?.kill();
@@ -820,7 +829,12 @@ export class SphereEngineV2 {
                 scale = Math.max(scale, 0.85);
                 if (this.selected === null && !this.matches) emph = Math.max(emph, 0.9);
             }
-            if (this.nodes[i].interaction === 'ignored') emph *= 0.6;
+            if (this.nodes[i].interaction === 'ignored') {
+                // "Ignora": il film esce dalla sfera con una dissolvenza (startState); al prossimo
+                // caricamento il server lo sostituisce. I pilastri restano, solo attenuati.
+                if (shell === 0) emph *= 0.6;
+                else { vis = 0; emph = 0; }
+            }
             if (vis === 0) scale = 0.3;
             this.stateTarget[i * 3] = emph;
             this.stateTarget[i * 3 + 1] = vis;
@@ -996,13 +1010,50 @@ export class SphereEngineV2 {
         return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
-    private onPointerDown = (e: PointerEvent) => {
+    /** Indice del nodo dell'etichetta sotto l'evento (attributo data-sv2-label), o null */
+    private labelIndexOf(e: Event): number | null {
+        const el = (e.target as Element | null)?.closest?.('[data-sv2-label]');
+        if (!el || !this.container.contains(el)) return null;
+        const i = Number(el.getAttribute('data-sv2-label'));
+        return Number.isInteger(i) && i >= 0 && i < this.n ? i : null;
+    }
+
+    /**
+     * Pressione su un'etichetta: è una pressione sulla sfera (stessa soglia di trascinamento,
+     * il trascinamento ruota la sfera); se non diventa un trascinamento apre il film
+     * dell'etichetta, come il clic sul nodo. La cattura passa al canvas, che riceve il resto.
+     */
+    private onLabelPointerDown = (e: PointerEvent) => {
+        const i = this.labelIndexOf(e);
+        if (i === null) return;
+        e.preventDefault(); // niente selezione del testo né focus
+        this.onPointerDown(e, i);
+    };
+
+    private onLabelPointerOver = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse' || this.pointers.size) return;
+        const i = this.labelIndexOf(e);
+        if (i === null) return;
+        this.labelHover = i;
+        this.hoverPoint = null;
+        this.setHovered(i);
+    };
+
+    private onLabelPointerOut = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse' || this.labelHover === null) return;
+        const to = (e.relatedTarget as Element | null)?.closest?.('[data-sv2-label]');
+        if (to && Number(to.getAttribute('data-sv2-label')) === this.labelHover) return;
+        this.labelHover = null;
+        if (e.relatedTarget !== this.canvas) this.setHovered(null);
+    };
+
+    private onPointerDown = (e: PointerEvent, label: number | null = null) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         try { this.canvas.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato: si prosegue senza cattura */ }
         const p = this.localXY(e);
         this.pointers.set(e.pointerId, p);
         if (this.pointers.size === 1) {
-            this.down = { x: p.x, y: p.y, type: e.pointerType, t: e.timeStamp };
+            this.down = { x: p.x, y: p.y, type: e.pointerType, t: e.timeStamp, label };
             this.lastMove = { x: p.x, y: p.y, t: e.timeStamp };
             this.dragging = false;
             this.wasPinch = false;
@@ -1071,7 +1122,7 @@ export class SphereEngineV2 {
             // Inerzia solo se il dito/mouse si muoveva al momento del rilascio
             if (e.timeStamp - this.lastMove.t > 90 || this.reducedMotion) this.angularVel.set(0, 0, 0);
         } else if (this.down && e.type === 'pointerup') {
-            this.callbacks.onSelect?.(this.pick(p.x, p.y, this.down.type));
+            this.callbacks.onSelect?.(this.down.label ?? this.pick(p.x, p.y, this.down.type));
         }
         this.down = null;
         this.touch();
@@ -1237,7 +1288,7 @@ export class SphereEngineV2 {
         this.updateCamera();
         this.updateFrame();
         this.updatePath();
-        if (this.hoverPoint && this.pointers.size === 0) {
+        if (this.hoverPoint && this.pointers.size === 0 && this.labelHover === null) {
             this.setHovered(this.pick(this.hoverPoint.x, this.hoverPoint.y, 'mouse'));
         }
         this.sortByDepth();

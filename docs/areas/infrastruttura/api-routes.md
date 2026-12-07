@@ -2,7 +2,7 @@
 titolo: "API Routes"
 tipo: section
 data-creazione: 26-11-2026
-data-aggiornamento: 02-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: infrastruttura
 ---
@@ -54,6 +54,16 @@ Ogni operazione è avvolta da `fetchWithRetry` (3 tentativi, 1,5 s) per gli erro
 - Prende fino a 100 film con `streaming_providers IS NULL` e per ciascuno interroga la Streaming Availability API (RapidAPI), con 600 ms di pausa tra le chiamate.
 - Sceglie il risultato con anno di uscita entro ±2 anni, estrae le offerte `it` e salva un array `{ name, type, price?, link }` deduplicato per servizio (l'abbonamento ha la precedenza).
 - Usa un client Supabase con service role creato al volo.
+
+### `GET /api/share/my-sphere` (05-12-2026)
+Immagine PNG "La mia sfera" dell'utente autenticato (vedi [[areas/feature-sphere/profilo-utente]]). 401 senza sessione, `Cache-Control: private, no-store`.
+
+### `POST` / `DELETE /api/push/subscription` (05-12-2026)
+Iscrizione Web Push del browser per gli avvisi della lista "Da vedere": corpo `PushSubscription.toJSON()` (endpoint `https://`, chiavi `p256dh` e `auth`), validato con zod; `DELETE` con `{ endpoint }`. Solo utente autenticato, RLS sulle proprie righe di `push_subscriptions`. 503 prima della migrazione.
+
+### `GET /api/cron/watchlist-alerts` (05-12-2026)
+Controllo giornaliero della lista "Da vedere" (vercel.json → `schedules.watchlist-alerts`, ogni giorno alle 17:00 Europe/Rome). `Authorization: Bearer <CRON_SECRET>` confrontato a tempo costante; `?dryRun=1` calcola senza inviare né scrivere. Con la service role legge iscrizioni, liste, abbonamenti e film; per ogni utente calcola gli avvisi (`evaluateWatch`), manda una notifica che li raccoglie (`pushPayload`) e segna gli avvisi solo se almeno un invio è riuscito (altrimenti restano per l'avviso nell'app); cancella le iscrizioni scadute (404/410); azzera lo stato dei film non più disponibili. Senza chiavi VAPID non invia nulla.
+**Nota:** è un target `path` (pubblico, protetto da `CRON_SECRET`). La guida di Vercel consiglia una funzione privata (`handleSchedule` di `@vercel/schedules` e trigger `schedule/v1beta`): da fare dopo aver verificato con `vercel build` il percorso della funzione nell'output di Next.js, mantenendo lo stesso nome `watchlist-alerts`.
 
 ## Punti di attenzione
 - **Durata**: 100 film × ~0,6 s supera i limiti di esecuzione delle funzioni serverless su piani base; il commento nel codice indica che è pensata per l'uso in locale.

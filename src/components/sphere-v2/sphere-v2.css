@@ -1,7 +1,355 @@
 /*
- * SFERA SEMANTICA V2 — stili
- * Tutto è sotto .sv2 (la sfera attuale non viene toccata). Variabili colore in sphere.css.
+ * SFERA SEMANTICA — stili
+ * Prima la base condivisa (variabili, intestazione, sezioni della scheda film),
+ * poi la sfera, tutta sotto .sv2.
  */
+
+/* ═══════════════════════════════════════════════════════════
+   BASE DELLA SFERA (ex src/components/sphere.css, sfera v1 rimossa il 04-12-2026)
+   Variabili colore, intestazione, messaggi, sezioni della scheda film
+   (MovieDetailSections: temi, "Guarda ora su", feedback). Caricate con la sfera.
+   ═══════════════════════════════════════════════════════════ */
+/* Font caricati con next/font/google in src/app/layout.tsx (--font-cormorant, --font-fragment-mono) */
+
+/* [...] Global Resets & Variables */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
+
+:root {
+    --ember: rgb(120, 39, 46);
+    --ember-dim: rgba(120, 39, 46, 0.3);
+    --gold: rgb(181, 140, 42);
+    --gold-dim: rgba(181, 140, 42, 0.3);
+    --cold: rgb(59, 139, 158);
+    --cold-dim: rgba(59, 139, 158, 0.3);
+    --bg: rgb(248, 248, 238);
+    --surface: rgba(252, 252, 246, 0.92);
+    --text: rgb(22, 10, 12);
+    --dim: rgba(22, 10, 12, 0.5);
+}
+
+body.dragging {
+    cursor: grabbing !important
+}
+
+/* Suggerimento gesti: rotella su desktop, pizzico sugli schermi touch */
+.sh-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+    .sh-hint-desktop { display: none; }
+    .sh-hint-touch { display: inline; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI HEADERS & HINTS
+   ═══════════════════════════════════════════════════════════ */
+.sphere-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 24px;
+    padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.sh-logo {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -0.01em;
+}
+
+.sh-logo em {
+    font-style: italic;
+    color: var(--gold);
+}
+
+.sh-hint {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--gold);
+    letter-spacing: 0.25em;
+    opacity: 0.8;
+}
+
+.hints {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    text-align: right;
+    line-height: 1.8;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    opacity: 0.6;
+}
+
+.p-feedback-error {
+    margin-top: 10px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .06em;
+    color: #8a1f25;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid rgba(138, 31, 37, .3);
+    border-radius: 6px;
+    padding: 6px 10px;
+    text-align: center;
+}
+
+/* Messaggio in sovrimpressione quando il guscio attivo non ha nodi */
+.shell-empty-overlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    max-width: min(420px, calc(100vw - 48px));
+    padding: 22px 26px;
+    text-align: center;
+    background: rgba(252, 252, 246, 0.9);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(22, 10, 12, 0.12);
+    pointer-events: none;
+    animation: shellEmptyIn .4s ease both;
+}
+
+.shell-empty-overlay .se-eyebrow {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    opacity: .6;
+    margin-bottom: 8px;
+}
+
+.shell-empty-overlay .se-text {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 20px;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+@keyframes shellEmptyIn {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.p-section {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text);
+    opacity: 0.72;
+    margin: 12px 0 6px;
+}
+
+.p-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.p-tag {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    color: var(--text);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* ─── Dove vedere il film (StreamingSection) ─── */
+.p-watch-summary {
+    margin: 2px 0 8px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+.p-watch-summary.is-ok {
+    color: #1f5b2c;
+}
+
+.p-watch-summary.is-paid {
+    color: #8a1f25;
+}
+
+.p-watch-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.p-watch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(22, 10, 12, 0.12);
+    color: var(--text);
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.p-watch:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(22, 10, 12, 0.24);
+    transform: translateY(-1px);
+}
+
+.p-watch.is-free {
+    background: rgba(232, 243, 234, 0.92);
+    border-color: rgba(31, 91, 44, 0.35);
+}
+
+.p-watch-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.p-watch-name {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.p-watch-tag {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.07);
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-arrow {
+    margin-left: auto;
+    font-size: 12px;
+    color: rgba(22, 10, 12, 0.55);
+}
+
+.p-watch-offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.p-watch-offer {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    color: rgba(22, 10, 12, 0.75);
+}
+
+.p-watch-offer.k-included,
+.p-watch-offer.k-free {
+    color: #1f5b2c;
+    font-weight: 700;
+}
+
+.p-watch-note {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    color: #8a1f25;
+}
+
+.p-feedback-actions {
+    margin-top: auto;
+    padding-top: 30px;
+    display: flex;
+    gap: 10px;
+}
+
+.feedback-btn {
+    flex: 1;
+    height: 50px;
+    border-radius: 16px;
+    border: 1px solid rgba(22, 10, 12, 0.20);
+    background: rgba(255, 255, 255, 0.65);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text);
+}
+
+.feedback-btn:hover {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(22, 10, 12, 0.3);
+    transform: translateY(-2px);
+}
+
+.feedback-btn.active {
+    background: var(--gold);
+    color: white;
+    border-color: var(--gold);
+    box-shadow: 0 10px 30px rgba(181, 140, 42, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VERTICAL HEADER HIDING (when panel is open)
+   ═══════════════════════════════════════════════════════════ */
+.header-hidden-right {
+    transform: translate(100px, -50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+@media (max-width: 768px) {
+    .sphere-header {
+        /* Sotto ora e batteria (app installata, barra di stato trasparente) con un margine */
+        padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 20px 20px;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .sh-left {
+        flex: 1;
+    }
+
+    .sh-logo {
+        font-size: 20px;
+        white-space: nowrap;
+    }
+
+    .sh-hint {
+        font-size: 8px;
+    }
+
+    .hints {
+        display: none;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SFERA (sphere-v2)
+   ═══════════════════════════════════════════════════════════ */
 
 .sv2 {
     position: absolute;
@@ -47,26 +395,60 @@
     opacity: 0;
 }
 
+/* Etichette cliccabili: le gestisce il motore (clic = apre il film, trascinamento = ruota) */
+.sv2-label {
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.sv2-labels.is-hidden .sv2-label {
+    pointer-events: none;
+}
+
+/* Area di tocco di almeno 44px di altezza sugli schermi touch */
+.sv2-label::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 50%;
+    height: 100%;
+    min-height: 44px;
+    transform: translateY(-50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sv2-label::after {
+        min-height: 0;
+    }
+}
+
 .sv2-label {
     position: absolute;
     left: 0;
     top: 0;
     visibility: hidden;
     opacity: 0;
-    transform-origin: 50% 100%;
+    /* La scala si applica attorno al centro: è il punto usato da labels.ts per le collisioni */
+    transform-origin: 50% 50%;
     will-change: transform, opacity;
     transition: opacity 0.18s ease;
-    white-space: nowrap;
-    max-width: min(300px, calc(100vw - 24px));
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Larghezza massima, testo a sinistra, titolo su al massimo due righe (vedi .sv2-label-title) */
+    width: max-content;
+    max-width: min(var(--sv2-label-max, 220px), calc(100vw - 24px));
+    white-space: normal;
+    text-align: left;
     font-family: var(--font-fragment-mono), ui-monospace, monospace;
     font-size: 11px;
     line-height: 1.2;
     letter-spacing: 0.02em;
     color: var(--sv2-ink);
     padding: 3px 9px 4px;
-    border-radius: 999px;
+    border-radius: 11px;
     background: rgba(252, 251, 246, 0.94);
     border: 1px solid rgba(22, 10, 12, 0.14);
     box-shadow: 0 1px 2px rgba(22, 10, 12, 0.06);
@@ -94,11 +476,17 @@
     box-shadow: 0 4px 14px rgba(22, 10, 12, 0.14);
 }
 
-/* Film visto: spunta prima del titolo (come quella sul nodo) */
+/* Titolo: al massimo due righe, puntini alla fine (mai tagliato ai lati) */
 .sv2-label-title {
-    display: inline; /* l'etichetta resta una riga con i puntini se il titolo è lungo */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
+/* Film visto: spunta prima del titolo (come quella sul nodo) */
 .sv2-label-check {
     margin-right: 5px;
     vertical-align: -2px;
@@ -121,13 +509,11 @@
 .sv2-label-s1 .sv2-label-check { background: var(--gold); }
 .sv2-label-s2 .sv2-label-check { background: var(--cold); }
 
-/* Percorso: "Sei qui" e "Prossima tappa" sopra il titolo */
-.sv2-label.is-here,
-.sv2-label.is-next {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
+/* Percorso: "Sei qui" e "Prossima tappa" sopra il titolo, allineati a sinistra */
+.sv2-label.is-here::before,
+.sv2-label.is-next::before {
+    display: block;
+    margin-bottom: 1px;
 }
 
 .sv2-label.is-here::before,
@@ -897,6 +1283,7 @@
     }
 
     .sv2-label {
+        --sv2-label-max: 170px;
         font-size: 10.5px;
     }
 
@@ -965,9 +1352,13 @@
     font-family: var(--font-cormorant), Georgia, serif;
     font-size: 17px;
     line-height: 1.1;
-    white-space: nowrap;
+    /* Al massimo due righe, puntini alla fine */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .sv2-here-steps {
@@ -1060,4 +1451,414 @@
     .sv2-journey-toast {
         top: calc(max(20px, calc(env(safe-area-inset-top) + 12px)) + 112px);
     }
+}
+
+/* ── "Stasera cosa guardo" (TonightPanel) ── */
+.sv2-tonight-toggle {
+    margin-left: 8px;
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--sv2-ink);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--sv2-glass-bg);
+    backdrop-filter: var(--sv2-glass-blur);
+    -webkit-backdrop-filter: var(--sv2-glass-blur);
+    border: 1px solid var(--sv2-glass-border);
+    border-top: 1.5px solid var(--sv2-glass-border-top);
+    box-shadow: var(--sv2-glass-shadow);
+}
+
+.sv2-tonight-toggle:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.sv2-tonight-chip svg {
+    margin-right: 2px;
+}
+
+.sv2-tonight {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    translate: -50% 0;
+    z-index: 25;
+    width: min(640px, calc(100% - 48px));
+    padding: 16px 18px 14px;
+    border-radius: 20px;
+    color: var(--sv2-ink);
+    /* Vetro più coprente dei comandi: il testo resta leggibile sopra nodi ed etichette */
+    background: rgba(252, 250, 245, 0.94);
+    backdrop-filter: var(--sv2-glass-blur);
+    -webkit-backdrop-filter: var(--sv2-glass-blur);
+    border: 1px solid var(--sv2-glass-border);
+    border-top: 1.5px solid var(--sv2-glass-border-top);
+    box-shadow: 0 20px 50px rgba(22, 10, 12, 0.16);
+    outline: none;
+}
+
+.sv2-tonight:focus-visible {
+    outline: 2px solid var(--sv2-ink);
+    outline-offset: 2px;
+}
+
+.sv2-tonight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sv2-tonight-title {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.sv2-tonight-head .sv2-close {
+    position: static;
+}
+
+.sv2-tonight-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 10px 0 12px;
+}
+
+.sv2-tonight-durations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.sv2-tonight-filters .sv2-chip {
+    border: 1px solid rgba(22, 10, 12, 0.14);
+}
+
+.sv2-tonight-filters .sv2-chip.is-on {
+    background: rgba(22, 10, 12, 0.08);
+    border-color: rgba(22, 10, 12, 0.4);
+}
+
+.sv2-tonight-switch {
+    position: relative;
+    width: 22px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(22, 10, 12, 0.18);
+    transition: background 0.15s ease;
+}
+
+.sv2-tonight-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.sv2-chip.is-on .sv2-tonight-switch {
+    background: #1f5b2c;
+}
+
+.sv2-chip.is-on .sv2-tonight-switch::after {
+    transform: translateX(10px);
+}
+
+.sv2-tonight-cards {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sv2-tonight-card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid rgba(22, 10, 12, 0.1);
+    border-top: 3px solid var(--shell-color);
+    background: rgba(255, 255, 255, 0.7);
+    text-align: left;
+    color: var(--sv2-ink);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sv2-tonight-card:hover {
+    background: #fff;
+    transform: translateY(-1px);
+}
+
+.sv2-tonight-poster {
+    flex-shrink: 0;
+    width: 48px;
+    height: 72px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(22, 10, 12, 0.08);
+}
+
+.sv2-tonight-poster img,
+.sv2-tonight-poster .sv2-poster-fallback {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sv2-tonight-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sv2-tonight-film {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 17px;
+    line-height: 1.1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.sv2-tonight-meta,
+.sv2-tonight-watch {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    line-height: 1.35;
+    color: rgba(22, 10, 12, 0.7);
+}
+
+.sv2-tonight-watch.k-included,
+.sv2-tonight-watch.k-free {
+    color: #1f5b2c;
+    font-weight: 700;
+}
+
+.sv2-tonight-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.sv2-tonight-more {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--sv2-ink);
+    background: var(--sv2-ink);
+    color: #fff;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+.sv2-tonight-more:hover {
+    background: #3a2a2c;
+}
+
+.sv2-tonight-empty {
+    padding: 6px 2px 2px;
+}
+
+.sv2-tonight-empty-title {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 19px;
+    line-height: 1.2;
+}
+
+.sv2-tonight-empty-text {
+    margin-top: 4px;
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(22, 10, 12, 0.72);
+}
+
+.sv2-tonight-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* Mobile: bottom sheet sopra la navigazione */
+@media (max-width: 768px) {
+    .sv2-tonight.is-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        translate: none;
+        width: auto;
+        z-index: 2100;
+        max-height: 85vh;
+        overflow-y: auto;
+        border-radius: 20px 20px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+        background: rgba(252, 250, 245, 0.97);
+    }
+
+    .sv2-tonight-cards {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .sv2-tonight-card {
+        min-height: 88px;
+        align-items: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sv2-tonight-card,
+    .sv2-tonight-switch,
+    .sv2-tonight-switch::after {
+        transition: none;
+    }
+
+    .sv2-tonight-card:hover {
+        transform: none;
+    }
+}
+
+/* ── "Perché questo film?" nella scheda ── */
+.sv2-why {
+    flex-shrink: 0;
+}
+
+.sv2-why .p-section {
+    margin: 4px 0 4px;
+}
+
+.sv2-why-path {
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: rgba(22, 10, 12, 0.78);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.sv2-why-film {
+    padding: 0 2px;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 15px;
+    font-style: italic;
+    line-height: 1.1;
+    color: var(--sv2-ink);
+    cursor: pointer;
+}
+
+.sv2-why-film:hover {
+    color: var(--ember);
+}
+
+.sv2-why-target {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 15px;
+    color: var(--sv2-ink);
+}
+
+.sv2-why-arrow {
+    color: var(--shell-color);
+}
+
+/* ── "Ne abbiamo parlato": articoli della redazione che citano il film ── */
+.sv2-talked {
+    flex-shrink: 0;
+}
+
+.sv2-talked .p-section {
+    margin: 4px 0 2px;
+}
+
+.sv2-talked ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sv2-talked-link {
+    display: block;
+    padding: 3px 0;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 16px;
+    line-height: 1.15;
+    color: var(--ember);
+    text-decoration: underline;
+    text-decoration-color: rgba(120, 39, 46, 0.35);
+    text-underline-offset: 3px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.sv2-talked-link:hover {
+    text-decoration-color: currentColor;
+}
+
+/* ── "Da vedere" nella scheda ── */
+.sv2-watchlist {
+    width: 100%;
+    min-height: 40px;
+    margin-top: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 14px;
+    border: 1px dashed rgba(22, 10, 12, 0.3);
+    background: transparent;
+    color: var(--sv2-ink);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sv2-watchlist:hover {
+    background: rgba(22, 10, 12, 0.04);
+}
+
+.sv2-watchlist.is-on {
+    border-style: solid;
+    border-color: var(--ember);
+    color: var(--ember);
+    background: rgba(120, 39, 46, 0.06);
 }

@@ -64,8 +64,8 @@ const getCachedCatalogLink = unstable_cache(
         const themes = (await themesFor([film.id])).get(film.id) ?? [];
         return { id: film.id, themes: themes.slice(0, 5) };
     },
-    ['cinema-movie-catalog-v1'],
-    { revalidate: DAY, tags: ['cinema-movie-details'] },
+    ['cinema-movie-catalog-v2'],
+    { revalidate: DAY, tags: ['cinema-movie-details', 'theme-translations'] },
 );
 
 /** Dettagli di un film TMDB (cache 24 ore); null se non esiste. Gli errori di rete risalgono. */

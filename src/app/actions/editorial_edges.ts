@@ -261,3 +261,115 @@ export async function getGraphOverview(): Promise<{ data: GraphOverview | null; 
         error: null,
     };
 }
+
+/* ─── Proposte di collegamento (edge_proposals) ─────────────────────────────────── */
+
+export interface EdgeProposal {
+    id: string;
+    type: EdgeType;
+    weight: number;
+    label: string | null;
+    similarity: number | null;
+    source: EdgeFilm | null;
+    target: EdgeFilm | null;
+}
+
+/** Codice PostgREST/Postgres di "tabella inesistente": la migrazione non è ancora applicata */
+const isMissingTable = (code?: string) => code === '42P01' || code === 'PGRST205';
+
+/**
+ * Proposte in attesa, dalla più simile. `missing`: la tabella non esiste ancora
+ * (migrazione 20261205000000_edge_proposals.sql non applicata).
+ */
+export async function getEdgeProposals(limit = 50): Promise<{ data: EdgeProposal[] | null; pending: number; missing: boolean; error: string | null }> {
+    if (!(await isEditor())) return { data: null, pending: 0, missing: false, error: 'Non autorizzato' };
+    const supabase = await createClient();
+    const { data, error, count } = await supabase
+        .from('edge_proposals')
+        .select(`id, type, weight, label, similarity,
+            source_film:films!edge_proposals_from_film_id_fkey(${FILM_FIELDS}),
+            target_film:films!edge_proposals_to_film_id_fkey(${FILM_FIELDS})`, { count: 'exact' })
+        .eq('status', 'pending')
+        .order('similarity', { ascending: false, nullsFirst: false })
+        .limit(Math.min(Math.max(limit, 1), 200));
+    if (error) {
+        if (isMissingTable(error.code)) return { data: [], pending: 0, missing: true, error: null };
+        return { data: null, pending: 0, missing: false, error: error.message };
+    }
+    return {
+        data: (data || []).map(p => ({
+            id: p.id as string,
+            type: p.type as EdgeType,
+            weight: Number(p.weight ?? 1),
+            label: p.label as string | null,
+            similarity: p.similarity as number | null,
+            source: pickJoinedFilm(p.source_film),
+            target: pickJoinedFilm(p.target_film),
+        })),
+        pending: count ?? 0,
+        missing: false,
+        error: null,
+    };
+}
+
+/**
+ * Approva una proposta: inserisce l'arco in editorial_edges (label eventualmente
+ * corretta dalla redazione) e segna la proposta come approvata. Se la coppia è già
+ * collegata, la proposta viene solo chiusa.
+ */
+export async function approveEdgeProposal(id: string, label?: string): Promise<{ success: boolean; error?: string; alreadyLinked?: boolean }> {
+    if (!(await isEditor())) return { success: false, error: 'Non autorizzato' };
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    const { data: p, error: readErr } = await supabase
+        .from('edge_proposals')
+        .select('id, from_film_id, to_film_id, type, weight, label, status')
+        .eq('id', id)
+        .maybeSingle();
+    if (readErr) return { success: false, error: readErr.message };
+    if (!p || p.status !== 'pending') return { success: false, error: 'Proposta non trovata o già esaminata' };
+
+    const finalLabel = label === undefined ? p.label ?? '' : label;
+    const labelCheck = validateEdgeLabel(finalLabel);
+    if (!labelCheck.ok) return { success: false, error: labelCheck.error };
+
+    const { data: existing } = await supabase
+        .from('editorial_edges')
+        .select('id')
+        .or(`and(from_film_id.eq.${p.from_film_id},to_film_id.eq.${p.to_film_id}),and(from_film_id.eq.${p.to_film_id},to_film_id.eq.${p.from_film_id})`)
+        .limit(1);
+    const alreadyLinked = !!existing && existing.length > 0;
+
+    if (!alreadyLinked) {
+        const { error: insErr } = await supabase.from('editorial_edges').insert({
+            from_film_id: p.from_film_id,
+            to_film_id: p.to_film_id,
+            type: p.type,
+            label: labelCheck.value,
+            weight: p.weight ?? 1,
+        });
+        if (insErr) return { success: false, error: insErr.message };
+    }
+
+    const { error: updErr } = await supabase
+        .from('edge_proposals')
+        .update({ status: 'approved', label: labelCheck.value, reviewed_at: new Date().toISOString(), reviewed_by: user?.id ?? null })
+        .eq('id', id);
+    if (updErr) return { success: false, error: updErr.message };
+    return { success: true, alreadyLinked };
+}
+
+/** Rifiuta una proposta: resta registrata, così lo script non la ripropone */
+export async function rejectEdgeProposal(id: string): Promise<{ success: boolean; error?: string }> {
+    if (!(await isEditor())) return { success: false, error: 'Non autorizzato' };
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabase
+        .from('edge_proposals')
+        .update({ status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user?.id ?? null })
+        .eq('id', id)
+        .eq('status', 'pending');
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+}

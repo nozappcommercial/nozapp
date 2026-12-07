@@ -37,7 +37,7 @@ Per gli utenti autenticati legge `onboarding_complete` e `role` da `public.users
 
 **Log:** solo errori, con codice e messaggio Supabase; nessuna email o ID utente nei log (prima venivano scritti a ogni richiesta).
 
-**Matcher del proxy** (`src/proxy.ts`): esclude `_next/static`, `_next/image`, `_vercel`, `favicon.ico`, `manifest.json`, `robots.txt`, `sitemap.xml` e i file statici con estensione `svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2`. Prima `/manifest.json` veniva reindirizzato al login.
+**Matcher del proxy** (`src/proxy.ts`): esclude `_next/static`, `_next/image`, `_vercel`, `favicon.ico`, `manifest.json`, `robots.txt`, `sitemap.xml`, le immagini Open Graph generate (`…/opengraph-image`, `…/twitter-image`, dal 04-12-2026) e i file statici con estensione `svg|png|jpg|jpeg|gif|webp|ico|json|txt|xml|webmanifest|woff|woff2`. Prima `/manifest.json` veniva reindirizzato al login.
 
 ## Punti di attenzione
 - **Server Actions**: Tutte le Server Actions che interagiscono con il DB devono utilizzare il client creato da `server.ts` per garantire che l'identità dell'utente sia verificata correttamente.

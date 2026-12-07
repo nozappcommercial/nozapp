@@ -34,7 +34,7 @@ Tutti i font sono caricati in `src/app/layout.tsx` e self-hosted da Next (nessun
 Variabili e classi:
 - `globals.css`: `--font-serif` = Cormorant Garamond, `--font-mono` = Geist Mono, `--font-editorial-mono` = Fragment Mono. La pagina di login ridefinisce `--font-serif` su Playfair Display.
 - `tailwind.config.ts` → `fontFamily`: classi `font-cormorant`, `font-fragment`, `font-playfair` (sostituiscono le vecchie classi arbitrarie `font-['Cormorant_Garamond']` / `font-['Fragment_Mono']`).
-- CSS dei componenti (`sphere.css`, `Header.module.css`, `AppLoader`, `onboarding.css.ts`) e stili inline usano `var(--font-cormorant)` / `var(--font-fragment-mono)`.
+- CSS dei componenti (`sphere-v2.css`, `Header.module.css`, `AppLoader`, `onboarding.css.ts`) e stili inline usano `var(--font-cormorant)` / `var(--font-fragment-mono)`.
 
 Vedi [[areas/interfaccia-utente/tematizzazione-branding]] per i dettagli e i rischi legati alla CSP.
 

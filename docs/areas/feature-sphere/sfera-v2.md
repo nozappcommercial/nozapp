@@ -1,23 +1,20 @@
 ---
-titolo: "Sfera Semantica v2"
+titolo: "Sfera Semantica"
 tipo: section
 data-creazione: 01-12-2026
-data-aggiornamento: 01-12-2026
+data-aggiornamento: 04-12-2026
 agente: relatore
 macroarea: feature-sphere
 ---
 
-# Sfera Semantica v2
+# Sfera Semantica
 
 ## Panoramica
-Nuova versione della sfera, attivabile accanto a quella attuale per confrontarle. Stessi dati (`getPersonalizedGraph()`), stesse props, stesso profilo e stesse interazioni Visto / Mi piace / Ignora. Cambiano layout, rendering, animazioni, accessibilità e pannello.
+La sfera di `/sphere` (nata come "sfera v2" il 01-12-2026, predefinita dal 01-12, **unica dal 04-12-2026**: la v1 e il flag `?sphere=v1` / `NEXT_PUBLIC_SPHERE_VARIANT` sono stati rimossi). Dati da `getPersonalizedGraph()`, interazioni Visto / Mi piace / Ignora. I file mantengono il suffisso `V2`/`sphere-v2` per non rompere la storia di git.
 
-**Attivazione**
-- **Predefinita dal 01-12-2026**: `/sphere` mostra la v2.
-- Versione precedente per una visita: `/sphere?sphere=v1`; per tutti: `NEXT_PUBLIC_SPHERE_VARIANT=v1` (vuoto o `v2` = sfera v2).
-- Solo in sviluppo: `/sphere?sphere=v2&mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
-
-La v2 è caricata con `next/dynamic` da `SphereWithProfile`: chi forza la v1 non scarica GSAP né d3-force-3d.
+- Solo in sviluppo: `/sphere?mock=300` sostituisce il grafo con un dataset sintetico di 300 film (titoli inventati) per i test di carico.
+- Caricata con `next/dynamic` (`ssr: false`) da `SphereWithProfile`. Tipi in `src/types/graph.ts`.
+- Stili: `sphere-v2.css`, che in testa contiene la base ex `sphere.css` (variabili colore, intestazione, sezioni della scheda film e pulsanti di feedback).
 
 ## Analisi tecnica
 
@@ -40,7 +37,7 @@ Il layout calcola una **direzione** per ogni film; il raggio dipende solo dal gu
 - Posizioni, stati (enfasi, visibilità, scala) e stile per nodo stanno in **texture float**. Le transizioni sono guidate da due uniform (`uMoveT`, `uStateT`) con un ritardo per nodo (ingresso a cascata): nessun tween per nodo in JavaScript. `posAt` / `stateAt` replicano le formule dello shader per picking ed etichette: vanno tenuti allineati.
 - **Un solo loop**: `gsap.ticker` chiama `tick()`; GSAP anima solo uniform, quaternione della sfera e parametri della camera. Il loop salta il disegno quando nulla cambia e si ferma con la sfera fuori schermo (`IntersectionObserver`).
 - **Profondità**: nello shader dimensione, opacità e colore (verso il colore della carta) dipendono da quanto il nodo è rivolto verso la camera; i nodi sono ordinati dal più lontano al più vicino (insertion sort, quasi O(n)).
-- **Etichette** HTML (con un film aperto al massimo 7 collegati, 4 su mobile; gli altri al passaggio del mouse; ogni etichetta prova lato esterno rispetto al film, sopra, sotto, destra, sinistra e non copre i nodi in evidenza): candidati per priorità (selezionato, focus da tastiera, hover, collegati, risultati, più rilevanti), opacità/scala/sfocatura per profondità, collisioni per priorità, misure in cache e scritture nel DOM solo se il valore cambia.
+- **Etichette** HTML, **cliccabili** (dal 04-12-2026): il clic apre il film come il clic sul nodo, con la stessa soglia di trascinamento; la pressione su un'etichetta passa al motore (delegazione su `data-sv2-label` e cattura del puntatore sul canvas), quindi trascinare partendo da un'etichetta ruota la sfera; il passaggio del mouse tiene il nodo in evidenza; area di tocco di almeno 44 px su schermi touch (`::after`). Larghezza massima 220 px (170 su mobile), testo a sinistra, titolo su al massimo due righe con i puntini; "Sei qui" / "Prossima tappa" sopra il titolo, allineati a sinistra. Le classi che cambiano la misura (`is-here`, `is-next`, `is-active`) si applicano prima della misura, quindi le collisioni usano la misura reale (con un film aperto al massimo 7 collegati al massimo 7 collegati, 4 su mobile; gli altri al passaggio del mouse; ogni etichetta prova lato esterno rispetto al film, sopra, sotto, destra, sinistra e non copre i nodi in evidenza): candidati per priorità (selezionato, focus da tastiera, hover, collegati, risultati, più rilevanti), opacità/scala/sfocatura per profondità, collisioni per priorità, misure in cache e scritture nel DOM solo se il valore cambia.
 - **Rotazione** a quaternioni con inerzia a tempo (uguale a 60 e 120 Hz); autorotazione solo attorno all'asse verticale (la sfera non si capovolge).
 - **Focus**: la sfera ruota portando il nodo davanti, la camera si avvicina un po', i collegati si avvicinano (anche dai gusci esterni), gli altri si attenuano. Con la scheda aperta la vista si sposta nell'area libera (`setViewOffset`).
 - **Input** con Pointer Events (mouse, touch, penna): soglia di trascinamento, tocco con area più ampia, pizzico per cambiare guscio, `ctrl/⌘ + rotella` (e il pizzico del trackpad) per cambiare guscio; la rotella normale scorre la pagina.
@@ -60,7 +57,7 @@ Misura (dataset di prova, 300 nodi e 427 archi): circa 0,17 ms per frame tra pro
 La sfera è una mappa con un itinerario:
 - **Partenza:** i Pilastri.
 - **Tappe:** i film segnati "Visto" o "Mi piace" (una sola interazione per film; "Mi piace" implica la visione), in ordine di `user_film_interactions.updated_at` (passato da `graph.ts` come `interaction_at`). **Tratti del percorso** (oro, spessi; LineSegments2 di three, larghezza in px): tutti i collegamenti tra una tappa e un altro film già percorso (tappa o pilastro); una nuova tappa li accende tutti insieme. Una tappa senza collegamenti con il percorso apre un nuovo ramo.
-- **Sei qui:** l'ultima tappa (o il pilastro al vertice): anello che pulsa con alone, etichetta "Sei qui" e pulsante in alto a sinistra che apre la scheda.
+- **Sei qui:** l'ultima tappa (o il pilastro al vertice): anello che pulsa con alone, etichetta "Sei qui" e pulsante in alto a sinistra che apre la scheda (titolo su al massimo due righe).
 - **Prossime tappe:** fino a 3 film collegati a "Sei qui", non visti né ignorati, per forza del collegamento e preferendo chi va verso l'esterno; tratteggio che scorre da "Sei qui", anello tratteggiato, etichetta "Prossima tappa". In un vicolo cieco si riparte dalle tappe precedenti.
 - Segnando "Visto" il film diventa la nuova tappa: il tratto si accende dal film di partenza verso il nuovo (1,4 s), compare l'avviso "Tappa n" con le prossime tappe (annunciato anche allo screen reader), "Sei qui" si sposta.
 - Tappe, "Sei qui" e prossime tappe sono visibili in ogni guscio. All'avvio la sfera si apre sul guscio che le contiene e si gira verso "Sei qui"; con un percorso non c'è rotazione automatica.
@@ -75,7 +72,21 @@ La sfera è una mappa con un itinerario:
 - `SphereFiltersV2.tsx`: comandi della sfera. Da chiusi sono un pulsante con un pallino del colore del guscio attivo (su desktop con "Guscio · n film", badge se c'è una ricerca o un tipo di collegamento nascosto); cliccata si allarga (layoutId di Motion) nella barra con guscio, tipi di collegamento (anche legenda) e ricerca. Su mobile chiusa sta sulla riga della navigazione globale (che si sposta a sinistra: classe `sv2-dock-active` sul body), aperta ne prende il posto (la nav viene nascosta). Si chiude con ×, Esc o toccando fuori; resta aperta durante una ricerca; tasto `/` = apre con il cursore nella ricerca; su mobile si richiude da sola dopo aver scelto un guscio.
 - `SphereA11yNav.tsx`: listbox con `aria-activedescendant`, una sola fermata di Tab. Frecce = nodo più vicino in quella direzione a schermo, Invio = apri, Esc = chiudi, PagSu/PagGiù = guscio. Annunci in una regione `aria-live`.
 - `DetailPanelV2.tsx` (Motion): pannello laterale su desktop; su mobile bottom sheet con maniglia (metà schermo / quasi tutto, trascina in giù per chiudere). I collegamenti sono pulsanti che spostano il focus della sfera. Ogni scheda ha la stessa misura (desktop 380×680 al massimo, testata alta 128px con titolo su due righe): temi, collegamenti e "Guarda ora su" stanno in aree di altezza fissa che scorrono all'interno.
-- `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback condivisi con la scheda della v1.
+- `src/components/sphere/MovieDetailSections.tsx`: temi, piattaforme e pulsanti di feedback della scheda. "Guarda ora su": prima le piattaforme dell'utente; la sintesi dice "Incluso in Prime Video, che non hai tra i tuoi abbonamenti." quando il film è in un abbonamento che l'utente non ha, e le righe di quei servizi dicono "Con abbonamento a <servizio>" (testi in `streaming-services.ts`: `streamingSummary`, `offerText`, con test).
+
+### "Stasera cosa guardo" (04-12-2026)
+**Percorso:** `src/lib/sphere-v2/tonight.ts` (logica pura, con test), `src/components/sphere-v2/TonightPanel.tsx`
+- **Apertura**: pulsante "Stasera" accanto ai comandi chiusi (desktop) e chip "Stasera cosa guardo" nella barra aperta (anche su mobile).
+- **Scelta** (nessuna query: solo i nodi già caricati): esclude visti, piaciuti e ignorati; "Solo sui miei abbonamenti" (attivo di default) tiene i film con un'offerta inclusa in un abbonamento dell'utente (`classifyStreamingOffers`); durata da `films.minute` (`minutes` nei nodi): fino a 100, fino a 130 o qualsiasi (con un limite i film senza durata sono esclusi). Punteggio = rilevanza (`computeRelevance` con le interazioni attuali) + 0,35 se è una prossima tappa + variazione casuale con seme (mulberry32, ampiezza 0,25). Al massimo 2 film per guscio, poi si completa fino a 3. "Altri 3" cambia seme ed evita i film appena proposti, se ne restano abbastanza.
+- **Schede**: poster, titolo (2 righe), anno · durata, dove vederlo ("Su Netflix", "Gratis su …", "Con abbonamento a …", "A pagamento su …"). Il clic apre il film nella sfera (`setSelected`, come i collegamenti) e chiude il pannello.
+- **Stati vuoti**: "Nessun abbonamento impostato" (pulsante che apre il profilo con l'evento `open-profile`, oppure "Mostra tutti i film"); "Nessun film della tua sfera è incluso nei tuoi abbonamenti" con "Mostra anche a noleggio"; nessun film con la durata scelta ("Qualsiasi durata").
+- **Accessibilità**: `role="dialog"`, focus nel pannello all'apertura (`preventScroll`, altrimenti lo scatto di sezione porta alla redazione), Esc chiude e riporta il focus al pulsante (o alla sfera), filtri come `switch` e `radiogroup`, titoli proposti annunciati in `aria-live`, transizioni brevi con "riduci movimento". Su mobile è un bottom sheet sopra la navigazione.
+
+### "Perché questo film?" (04-12-2026)
+Nella scheda dei film dei gusci 1 e 2, sopra i temi: il percorso più forte da un pilastro (o da un "Mi piace", peso 0,6) al film, in al massimo due passaggi (`strongestPath` in `src/lib/graph/traversal.ts`, con test: peso medio degli archi × fattore della sorgente × 0,75 se i passaggi sono due). Testo: "Ami *Parasite* → stesso tema: … → *Knives Out*" ("Ti è piaciuto" per i "Mi piace"); il collegamento mostra il tema o i generi in comune delle label automatiche (tradotte), la label della redazione o il tipo. I film del percorso sono pulsanti che spostano la sfera su quel film; i film ignorati non si attraversano. Per i pilastri il blocco non compare.
+
+### Film ignorati
+Il clic su "Ignora" (ottimistico, con rollback se il salvataggio fallisce) dissolve il nodo dei gusci 1 e 2 (`computeStateTargets`: visibilità 0): non è più cliccabile, cercabile, raggiungibile da tastiera, né elencato tra i collegamenti e nei conteggi. La scheda aperta resta, così si può annullare. I pilastri ignorati restano, attenuati. Al caricamento successivo il server non lo include più e mette al suo posto il candidato seguente.
 
 ### Accessibilità e movimento
 - `prefers-reduced-motion`: niente autorotazione, inerzia, voli o cascate; restano solo dissolvenze brevi (≤ 150 ms).
@@ -89,5 +100,5 @@ La sfera è una mappa con un itinerario:
 
 ## Vedi anche
 - [[feature-sphere]] — torna alla panoramica dell'area
-- [[algoritmo-posizionamento]] — layout della sfera attuale
-- [[motore-grafico-threejs]] — motore della sfera attuale
+- [[algoritmo-posizionamento]] — storico: layout della sfera v1
+- [[motore-grafico-threejs]] — storico: motore della sfera v1

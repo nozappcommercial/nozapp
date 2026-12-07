@@ -12,7 +12,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import SectionScrollSnap from '@/components/layout/SectionScrollSnap';
-import { getArticleBySlug } from '@/app/actions/editorial';
+import { getArticleBySlug, getArticleFilms } from '@/app/actions/editorial';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
 import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
@@ -54,8 +54,6 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 160);
-    const cover = safeImageSrc(article.cover_image, 'article');
-
     return {
         title: article.title,
         description,
@@ -69,13 +67,12 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
             locale: 'it_IT',
             publishedTime: article.published_at || undefined,
             authors: [getAuthorName(article.author)],
-            ...(cover ? { images: [{ url: cover }] } : {}),
+            // Immagine: opengraph-image.tsx della stessa cartella (copertina e titolo)
         },
         twitter: {
-            card: cover ? 'summary_large_image' : 'summary',
+            card: 'summary_large_image',
             title: article.title,
             description,
-            ...(cover ? { images: [cover] } : {}),
         },
     };
 }
@@ -96,6 +93,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     }
 
     const readingTime = getReadingTime(article.content);
+    // Film citati dalla redazione: si aprono nella sfera (/sphere?film=<id>)
+    const citedFilms = await getArticleFilms(article.id);
     const cover = safeImageSrc(article.cover_image, 'article');
 
     return (
@@ -188,6 +187,34 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                         {article.content}
                     </ReactMarkdown>
                 </div>
+
+                {citedFilms.length > 0 && (
+                    <section aria-labelledby="film-citati" className="space-y-6">
+                        <h2 id="film-citati" className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
+                            I film di cui parliamo
+                        </h2>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {citedFilms.map(f => (
+                                <li key={f.id}>
+                                    <Link
+                                        href={`/sphere?film=${f.id}`}
+                                        className="group flex items-center justify-between gap-4 min-h-[56px] px-5 py-3 rounded-xl ring-1 ring-black/10 bg-white/60 hover:bg-white transition-colors"
+                                    >
+                                        <span className="min-w-0">
+                                            <span className="block text-2xl leading-tight">{f.title}</span>
+                                            <span className="block font-fragment text-[10px] tracking-wider opacity-50 mt-1">
+                                                {[f.director, f.year].filter(Boolean).join(' · ')}
+                                            </span>
+                                        </span>
+                                        <span className="font-fragment text-[9px] uppercase tracking-[0.2em] opacity-60 group-hover:opacity-100 whitespace-nowrap">
+                                            Apri nella sfera →
+                                        </span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <div className="pt-12">
                     <hr className="border-black/5" />

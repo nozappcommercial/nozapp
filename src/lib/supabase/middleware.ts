@@ -7,7 +7,7 @@ import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-sessi
  * Pagine istituzionali accessibili senza login (decisione D1, audit 26-11-2026).
  * Sfera, archivio, articoli e redazione restano riservati agli utenti autenticati.
  */
-const PUBLIC_PATHS = ['/manifesto', '/contatti', '/privacy', '/cookie'];
+export const PUBLIC_PATHS = ['/manifesto', '/contatti', '/privacy', '/cookie'];
 
 export function isPublicPath(path: string): boolean {
     return PUBLIC_PATHS.some(p => path === p || path.startsWith(`${p}/`));

@@ -70,3 +70,33 @@ describe('computeJourney', () => {
         expect(j.segments).toEqual([]);
     });
 });
+
+import { selectShell1, selectShell2, type GraphEdgeRow } from '../graph/personalized';
+
+describe('percorso con i gusci scelti dal server (Fase 3)', () => {
+    it('le tappe restano nella sfera e un "Mi piace" del guscio 2 porta nuove prossime tappe', () => {
+        // Pilastro 1; guscio 1: 10, 11; 20 nel guscio 2 (piaciuto), 30 collegato solo a 20
+        const rows: GraphEdgeRow[] = [
+            { from_film_id: 1, to_film_id: 10, type: 'thematic', weight: 1 },
+            { from_film_id: 1, to_film_id: 11, type: 'thematic', weight: 0.5 },
+            { from_film_id: 10, to_film_id: 20, type: 'thematic', weight: 1 },
+            { from_film_id: 20, to_film_id: 30, type: 'stylistic', weight: 1 },
+        ];
+        const input = { pillars: [1], liked: new Set([20]), ignored: new Set<number>(), visited: new Set([10, 20]) };
+        const s1 = selectShell1(input, rows);
+        const s2 = selectShell2(input, s1, rows, 10);
+        expect(s1).toEqual([10, 11]);
+        expect(s2).toEqual([20, 30]);
+
+        const ids = [1, ...s1, ...s2];
+        const shellOf = new Map<number, number>([[1, 0], ...s1.map(id => [id, 1] as [number, number]), ...s2.map(id => [id, 2] as [number, number])]);
+        const idx = new Map(ids.map((id, i) => [id, i]));
+        const j = computeJourney(
+            ids.map(id => ({ shell: shellOf.get(id)!, interaction: id === 10 ? 'seen' : id === 20 ? 'liked' : null, interactionAt: id === 10 ? 1 : id === 20 ? 2 : null })),
+            rows.map(r => ({ from: idx.get(r.from_film_id)!, to: idx.get(r.to_film_id)!, weight: r.weight ?? 1 })),
+        );
+        expect(j.steps.map(i => ids[i])).toEqual([10, 20]);
+        expect(ids[j.current!]).toBe(20);
+        expect(j.next.map(i => ids[i])).toEqual([30]);
+    });
+});

@@ -16,14 +16,17 @@ const formatRelease = (date: string | null) => {
  * presenti nel catalogo nozapp.
  * @param windowFrom inizio della finestra delle uscite (YYYY-MM-DD): le date precedenti sono
  *   riedizioni (es. un classico tornato in sala), che TMDB riporta con la data originale.
+ * @param upcoming film non ancora usciti (sezione "Prossimamente"): etichetta "Dal 9 dic".
  */
-export default function NowPlayingGrid({ movies, windowFrom }: { movies: NowPlayingMovie[]; windowFrom?: string | null }) {
+export default function NowPlayingGrid({ movies, windowFrom, upcoming = false }: { movies: NowPlayingMovie[]; windowFrom?: string | null; upcoming?: boolean }) {
     return (
         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {movies.map(movie => {
                 const release = formatRelease(movie.releaseDate);
-                const isReissue = Boolean(windowFrom && movie.releaseDate && movie.releaseDate < windowFrom);
-                const label = isReissue
+                const isReissue = !upcoming && Boolean(windowFrom && movie.releaseDate && movie.releaseDate < windowFrom);
+                const label = upcoming
+                    ? (release ? `Dal ${release}` : 'Prossimamente')
+                    : isReissue
                     ? `Di nuovo in sala${movie.year ? ` · ${movie.year}` : ''}`
                     : release ? `In sala dal ${release}` : 'In sala';
                 const showOriginal = movie.originalTitle && movie.originalTitle !== movie.title;

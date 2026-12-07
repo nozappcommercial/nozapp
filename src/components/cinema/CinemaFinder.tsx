@@ -6,7 +6,8 @@ import {
     DEFAULT_RADIUS_KM, findNearby, formatDistance, isValidLatLng, mapsUrl, recommendCinema, roundCoord,
     type DirectoryCinema, type LatLng, type NearbyCinema,
 } from '@/lib/cinema/geo';
-import { ITALIAN_CITIES } from '@/lib/cinema/cities';
+import ComuneSearch from './ComuneSearch';
+import { comuneLabel, type Comune } from '@/lib/cinema/comuni';
 
 /**
  * TROVA UN CINEMA VICINO
@@ -40,7 +41,6 @@ export default function CinemaFinder() {
     const [directory, setDirectory] = useState<DirectoryCinema[] | null>(null);
     const [directoryError, setDirectoryError] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [city, setCity] = useState('');
     const directoryPromise = useRef<Promise<DirectoryCinema[] | null> | null>(null);
     const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -86,7 +86,6 @@ export default function CinemaFinder() {
                     setGeoError('unavailable');
                     return;
                 }
-                setCity('');
                 showResults({ ...p, label: 'la tua posizione', kind: 'device' });
             },
             err => {
@@ -97,12 +96,10 @@ export default function CinemaFinder() {
         );
     }, [loadDirectory, showResults]);
 
-    const chooseCity = useCallback((name: string) => {
-        setCity(name);
-        const c = ITALIAN_CITIES.find(x => x.name === name);
-        if (!c) return;
+    // Qualsiasi comune italiano (elenco statico, ricerca nel browser)
+    const chooseComune = useCallback((c: Comune) => {
         void loadDirectory();
-        showResults({ lat: c.lat, lng: c.lng, label: c.name, kind: 'city' });
+        showResults({ lat: c.lat, lng: c.lng, label: comuneLabel(c), kind: 'city' });
     }, [loadDirectory, showResults]);
 
     const search = useMemo(() => {
@@ -143,20 +140,10 @@ export default function CinemaFinder() {
                         {locating ? 'Cerco la posizione…' : 'Usa la mia posizione'}
                     </button>
 
-                    <label className="flex items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.2em] opacity-80">
-                        <span className="shrink-0">oppure</span>
-                        <select
-                            value={city}
-                            onChange={e => chooseCity(e.target.value)}
-                            className="w-full md:w-64 min-h-[48px] rounded-full border border-black/15 bg-white/80 px-5 font-cormorant text-lg normal-case tracking-normal"
-                            aria-label="Scegli una città"
-                        >
-                            <option value="">Scegli una città…</option>
-                            {ITALIAN_CITIES.map(c => (
-                                <option key={c.name} value={c.name}>{c.name}</option>
-                            ))}
-                        </select>
-                    </label>
+                    <div className="flex items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.2em]">
+                        <span className="shrink-0 opacity-80">oppure</span>
+                        <ComuneSearch onChoose={chooseComune} />
+                    </div>
                 </div>
 
                 <p className="mt-6 text-base opacity-60 max-w-2xl leading-relaxed">
@@ -166,13 +153,13 @@ export default function CinemaFinder() {
 
                 {geoError === 'denied' && (
                     <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
-                        Non hai concesso la posizione. Nessun problema: scegli una città qui sopra,
+                        Non hai concesso la posizione. Nessun problema: cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
                 )}
                 {geoError === 'unavailable' && (
                     <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
-                        Non riesco a determinare la posizione su questo dispositivo. Scegli una città qui sopra,
+                        Non riesco a determinare la posizione su questo dispositivo. Cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
                 )}

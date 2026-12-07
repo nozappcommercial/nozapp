@@ -76,7 +76,7 @@
 /* ─── Riduci movimento ──────────────────────────────────────────────
    Rispetta l'impostazione di sistema "riduci movimento": niente splash animato,
    animazioni e transizioni CSS ridotte al minimo, scroll non animato.
-   (La sfera smette di ruotare da sola: vedi useSphereEngine; ScrollReveal mostra subito i contenuti.) */
+   (La sfera smette di ruotare da sola: vedi SphereEngineV2; ScrollReveal mostra subito i contenuti.) */
 @media (prefers-reduced-motion: reduce) {
   #nz-loader {
     display: none !important;

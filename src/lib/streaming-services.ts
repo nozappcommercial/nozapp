@@ -4,7 +4,7 @@
  * Lista unica dei servizi streaming, usata da:
  *  - onboarding (OnboardingFlow, passo "abbonamenti")
  *  - profilo (ProfileStreaming)
- *  - pannello film (MovieDetailPanel) per evidenziare le piattaforme dell'utente
+ *  - scheda film della sfera (MovieDetailSections) per evidenziare le piattaforme dell'utente
  *
  * `id` è il valore salvato in `users.streaming_subscriptions` ed è il nome del servizio
  * come lo restituisce l'API Streaming Availability (RapidAPI) e come viene salvato in
@@ -162,6 +162,49 @@ export function classifyStreamingOffers(offers: StreamingOffer[] | null | undefi
         g.paidDespiteSubscription = g.subscribed && !g.noExtraCost;
         g.link = g.offers[0]?.link ?? g.link;
     }
+    // Prima le piattaforme dell'utente (incluse, poi a pagamento), poi gratis, in abbonamento, a pagamento
     const rank = (g: ServiceAvailability) => (g.noExtraCost ? (g.subscribed ? 0 : 1) : g.offers.some(o => o.kind === 'subscription') ? 2 : 3);
-    return result.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'));
+    return result.sort((a, b) => Number(b.subscribed) - Number(a.subscribed) || rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'));
+}
+
+/* ─── Testi della scheda film ─────────────────────────────────────────────────── */
+
+/** "A", "A e B", "A, B e C" */
+export function joinItalian(names: string[]): string {
+    return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+/** Testo di un'offerta nella riga della piattaforma (serviceLabel: nome del servizio della riga) */
+export function offerText(o: ClassifiedOffer, serviceLabel: string): string {
+    const price = formatOfferPrice(o.price);
+    switch (o.kind) {
+        case 'included': return '✓ Incluso nel tuo abbonamento';
+        case 'subscription': return `Con abbonamento a ${serviceLabel}`;
+        case 'free': return 'Gratis';
+        case 'addon': return `Con canale aggiuntivo${o.addon ? ` ${o.addon}` : ''}`;
+        case 'buy': return `Acquisto${price ? ` ${price}` : ''}`;
+        default: return `Noleggio${price ? ` ${price}` : ''}`;
+    }
+}
+
+/**
+ * Frase di sintesi: si può vedere con gli abbonamenti dell'utente? Se no, dice in quali
+ * servizi è incluso (che l'utente non ha) e dove, pur abbonato, è solo a pagamento.
+ */
+export function streamingSummary(groups: ServiceAvailability[], hasSubscriptions: boolean): { text: string; tone: 'ok' | 'paid' } | null {
+    const names = (list: ServiceAvailability[]) => joinItalian(list.map(g => g.label));
+    const included = groups.filter(g => g.subscribed && g.noExtraCost);
+    if (included.length) return { text: `Puoi vederlo con il tuo abbonamento a ${names(included)}.`, tone: 'ok' };
+    const free = groups.filter(g => g.noExtraCost);
+    if (free.length) return { text: `Disponibile gratis su ${names(free)}.`, tone: 'ok' };
+    const otherSubs = groups.filter(g => !g.subscribed && g.offers.some(o => o.kind === 'subscription'));
+    const paid = groups.filter(g => g.paidDespiteSubscription);
+    const paidText = paid.length ? `su ${names(paid)} è solo a pagamento.` : '';
+    if (otherSubs.length) {
+        const text = `Incluso in ${names(otherSubs)}, che non hai tra i tuoi abbonamenti.`;
+        return { text: paidText ? `${text} ${paidText[0].toUpperCase()}${paidText.slice(1)}` : text, tone: 'paid' };
+    }
+    if (paid.length) return { text: `Non è incluso nei tuoi abbonamenti: ${paidText}`, tone: 'paid' };
+    if (hasSubscriptions) return { text: 'Non è incluso nei tuoi abbonamenti.', tone: 'paid' };
+    return null;
 }

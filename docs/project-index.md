@@ -2,7 +2,7 @@
 titolo: "Project Index — nozapp"
 tipo: index
 data-creazione: 03-04-2026
-data-aggiornamento: 02-12-2026
+data-aggiornamento: 05-12-2026
 agente: scanner
 versione: 2
 ---
@@ -39,12 +39,17 @@ versione: 2
 > Motore interattivo "Semantic Sphere" basato su Three.js per l'esplorazione dei contenuti.
 
 **File:**
-- `src/components/SemanticSphere.tsx` — Componente principale della sfera
-- `src/hooks/useSphereEngine.ts` — Logica di rendering e interazione 3D
+- `src/components/sphere-v2/` — La sfera (componente React, scheda, comandi, stili); la v1 è stata rimossa il 04-12-2026
+- `src/lib/sphere-v2/` — Motore Three.js/GSAP, layout, etichette, percorso
+- `src/types/graph.ts` — Tipi del grafo (`FilmNode`, `FilmEdge`, `StreamingProvider`, `ShellLevel`)
 - `src/app/sphere/` — Pagina dedicata alla visualizzazione sferica
-- `src/components/sphere/` — Pannello film, navigatore gusci, overlay HUD
+- `src/components/sphere/MovieDetailSections.tsx` — Sezioni della scheda film
 - `src/components/profile/` — Modale profilo utente
 - `src/app/actions/graph.ts`, `src/app/actions/movies.ts` — Grafo personalizzato e interazioni
+- `src/lib/graph/personalized.ts` — Scelta dei film dei gusci (ordinamento, ignorati, "Mi piace")
+- `src/lib/sphere-v2/tonight.ts`, `src/components/sphere-v2/TonightPanel.tsx` — "Stasera cosa guardo"
+- `src/lib/watchlist/`, `src/app/actions/watchlist.ts`, `public/sw.js` — Lista "Da vedere", avvisi e notifiche push
+- `src/lib/share/`, `src/app/api/share/my-sphere/` — Immagine "La mia sfera" da condividere
 
 **Documentazione:** [[areas/feature-sphere/feature-sphere]]
 
@@ -53,7 +58,8 @@ versione: 2
 
 **File:**
 - `src/app/redazione/` — Pagina principale e gestione slug articoli
-- `src/lib/graph/` — Utility per la gestione del grafo dei contenuti
+- `src/lib/graph/` — Grafo dei contenuti: gusci personalizzati, percorsi, collegamenti automatici
+- `src/lib/theme-translations.ts` — Temi in italiano (`theme_translations`)
 - `src/app/archivio/` — Archivio articoli
 - `src/components/home/` — Sezione editoriale e carosello cinema della home
 - `src/app/actions/editorial.ts`, `editorial_edges.ts`, `cinema.ts` — Server Actions
@@ -66,7 +72,8 @@ versione: 2
 **File:**
 - `src/app/cinema/` — Pagina `/cinema`
 - `src/components/cinema/` — Ricerca della sala e griglia dei film in sala
-- `src/lib/cinema/` — Distanze, città, import OSM, cache elenco sale, TMDB, collegamento al catalogo
+- `src/lib/cinema/` — Distanze, città e comuni, import OSM, cache elenco sale, TMDB, collegamento al catalogo
+- `public/data/comuni.json` — Tutti i comuni italiani con coordinate (da `scripts/build-comuni.mjs`)
 - `src/app/api/cinema/directory/`, `src/app/api/admin/sync-cinemas/` — Elenco pubblico delle sale e import
 
 **Documentazione:** [[areas/feature-cinema/feature-cinema]]
@@ -94,7 +101,7 @@ versione: 2
 
 **File:**
 - `src/components/ui/` — Componenti atomici (Shadcn UI)
-- `src/components/animations/` — Wrapper per animazioni Framer Motion / Animejs
+- `src/components/animations/` — Wrapper per animazioni Framer Motion
 - `src/components/layout/` — Componenti strutturali (Navbar, Footer)
 
 **Documentazione:** [[areas/interfaccia-utente/interfaccia-utente]]
@@ -110,6 +117,8 @@ versione: 2
 - `src/proxy.ts` — Proxy globale (filtro bot, rate limit, sessione)
 - `src/lib/logger.ts` — Log di sicurezza
 - `src/lib/admin-session.ts` — Token firmato del cookie `admin_session`
+- `src/lib/master-otp.ts` — Codice master dell'accesso admin (solo fuori produzione)
+- `src/app/robots.ts`, `src/app/sitemap.ts`, `src/app/opengraph-image.tsx` — SEO e condivisione
 
 **Documentazione:** [[areas/infrastruttura/infrastruttura]]
 
@@ -118,9 +127,11 @@ versione: 2
 
 **File:**
 - `sandbox/` — Prototipi e specifiche (onboarding, data visualization)
-- `utility/` — Patch Python una tantum su `SemanticSphere.tsx`
-- `scripts/` — Script di correzione dati da lanciare a mano (`fix-directors.mjs`, `editorial-edges-labels.sql`)
-- `supabase_reset_users.sql` — Reset completo degli utenti (distruttivo)
+- `scripts/` — Script di manutenzione da lanciare a mano, **versionati dal 04-12-2026** (`fix-directors.mjs`, `auto-link-films.mjs`, `resync-streaming.mjs`, `export-themes.mjs`, `theme-translations-sql.mjs`, `editorial-edges-labels.sql`); output generati ignorati da git
+- `scripts/data/` — Dati rivisti da caricare (es. `theme-translations.csv`)
+- `e2e/`, `playwright.config.ts` — Prove end-to-end (Playwright, `npm run test:e2e`)
+- `.github/workflows/ci.yml` — CI: lint, tipi, test, build e prove end-to-end
+- `scripts/db/supabase_reset_users.sql` — Reset completo degli utenti (distruttivo, mai in produzione)
 - `.agents/workflows/` — Istruzioni agenti Relatore e Aggiornatore
 
 **Documentazione:** [[areas/sviluppo-strumenti/sviluppo-strumenti]]
@@ -130,4 +141,4 @@ versione: 2
 ## Indice file totali
 Scan iniziale completato con 9 macroaree identificate.
 Ultimo scan: 03-04-2026
-Ultimo allineamento con il codice: 26-11-2026 (correzioni dell'audit: reintrodotta `scripts/`, nuove pagine Privacy/Cookie, helper in `src/lib/`).
+Ultimo allineamento con il codice: 05-12-2026 (proposte di collegamento, film citati negli articoli, ricerca per comune, "La mia sfera", lista "Da vedere"); 04-12-2026 (sfera v1 rimossa, `scripts/` versionata, `src/types/graph.ts`, traduzioni dei temi, SEO, prove end-to-end e CI).

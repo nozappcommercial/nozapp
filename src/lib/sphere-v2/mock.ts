@@ -1,8 +1,8 @@
-import type { FilmEdge, FilmNode } from '@/components/SemanticSphere';
+import type { FilmEdge, FilmNode } from '@/types/graph';
 
 /**
  * Dataset sintetico per provare la sfera v2 con molti nodi (solo sviluppo:
- * /sphere?sphere=v2&mock=300). Titoli inventati, nessun dato reale.
+ * /sphere?mock=300). Titoli inventati, nessun dato reale.
  */
 
 const WORDS_A = ['La notte', 'Il silenzio', 'Ombre', 'Il giardino', 'Lettere', 'Il ritorno', 'La stanza', 'Echi', 'Il fiume', 'Luce'];

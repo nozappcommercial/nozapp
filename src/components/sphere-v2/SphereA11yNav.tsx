@@ -1,6 +1,6 @@
 "use client";
 import React, { forwardRef } from 'react';
-import type { FilmNode } from '../SemanticSphere';
+import type { FilmNode } from '@/types/graph';
 import { SHELL_NAMES } from './constants';
 
 interface SphereA11yNavProps {

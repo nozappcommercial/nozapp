@@ -7,8 +7,10 @@
  * - opacità, scala e sfocatura dipendono da quanto il nodo è rivolto verso la camera
  *   (sul retro le etichette sono quasi nascoste);
  * - le collisioni si risolvono per priorità;
- * - le dimensioni sono misurate una sola volta (niente letture di layout per frame)
- *   e si scrive nel DOM solo se il valore è cambiato.
+ * - le dimensioni sono misurate una sola volta (niente letture di layout per frame),
+ *   di nuovo solo quando cambia una classe che ne cambia la misura; si scrive nel DOM
+ *   solo se il valore è cambiato. Le etichette hanno una larghezza massima e il titolo va
+ *   su al massimo due righe (sphere-v2.css): la misura è quella reale, a capo compreso.
  */
 
 export interface LabelFrame {
@@ -174,11 +176,14 @@ export class LabelLayer {
         for (const c of cands) {
             const el = els[c.i];
             if (!el) continue;
-            // Percorso: "Sei qui" e "Prossima tappa" cambiano la misura dell'etichetta
-            const here = c.i === ctx.here, next = !here && !!ctx.next?.has(c.i);
-            if (el.classList.contains('is-here') !== here || el.classList.contains('is-next') !== next) {
+            // Percorso ("Sei qui", "Prossima tappa") ed evidenza cambiano la misura dell'etichetta:
+            // le classi si applicano PRIMA di misurare, così le collisioni usano la misura reale
+            const here = c.i === ctx.here, next = !here && !!ctx.next?.has(c.i), active = c.prio >= 4;
+            if (el.classList.contains('is-here') !== here || el.classList.contains('is-next') !== next
+                || el.classList.contains('is-active') !== active) {
                 el.classList.toggle('is-here', here);
                 el.classList.toggle('is-next', next);
+                el.classList.toggle('is-active', active);
                 this.widths[c.i] = -1;
             }
             if (this.widths[c.i] < 0) {
@@ -245,7 +250,6 @@ export class LabelLayer {
             if (this.lastOpacity[c.i] !== opacity) { el.style.opacity = opacity; this.lastOpacity[c.i] = opacity; }
             if (this.lastFilter[c.i] !== filter) { el.style.filter = filter; this.lastFilter[c.i] = filter; }
             if (!this.shown[c.i]) { el.style.visibility = 'visible'; this.shown[c.i] = 1; }
-            el.classList.toggle('is-active', c.prio >= 4);
         }
 
         for (let i = 0; i < this.shown.length; i++) {

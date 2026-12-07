@@ -307,6 +307,77 @@ export interface Database {
                     updated_at?: string
                 }
             }
+            edge_proposals: {
+                // 20261205000000_edge_proposals.sql: collegamenti automatici da approvare
+                Row: {
+                    id: string
+                    from_film_id: number
+                    to_film_id: number
+                    type: 'thematic' | 'stylistic' | 'contrast'
+                    weight: number
+                    label: string | null
+                    similarity: number | null
+                    status: 'pending' | 'approved' | 'rejected'
+                    created_at: string
+                    reviewed_at: string | null
+                    reviewed_by: string | null
+                }
+                Insert: {
+                    id?: string
+                    from_film_id: number
+                    to_film_id: number
+                    type: 'thematic' | 'stylistic' | 'contrast'
+                    weight?: number
+                    label?: string | null
+                    similarity?: number | null
+                    status?: 'pending' | 'approved' | 'rejected'
+                    created_at?: string
+                    reviewed_at?: string | null
+                    reviewed_by?: string | null
+                }
+                Update: {
+                    status?: 'pending' | 'approved' | 'rejected'
+                    label?: string | null
+                    reviewed_at?: string | null
+                    reviewed_by?: string | null
+                }
+            }
+            article_films: {
+                // 20261205000100_article_films.sql: film citati in un articolo
+                Row: {
+                    article_id: string
+                    film_id: number
+                    position: number
+                    created_at: string
+                }
+                Insert: {
+                    article_id: string
+                    film_id: number
+                    position?: number
+                    created_at?: string
+                }
+                Update: {
+                    position?: number
+                }
+            }
+            theme_translations: {
+                // 20261204000000_theme_translations.sql: tema originale (film_themes.theme) → italiano
+                Row: {
+                    theme: string
+                    theme_it: string
+                    updated_at: string
+                }
+                Insert: {
+                    theme: string
+                    theme_it: string
+                    updated_at?: string
+                }
+                Update: {
+                    theme?: string
+                    theme_it?: string
+                    updated_at?: string
+                }
+            }
             user_pillars: {
                 Row: {
                     id: string

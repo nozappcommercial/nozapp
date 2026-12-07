@@ -113,9 +113,9 @@ async function loadNowPlaying(): Promise<Omit<NowPlayingResult, 'available'>> {
 }
 
 // Un errore non viene messo in cache: alla richiesta successiva si riprova
-const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v3'], {
+const getCachedNowPlaying = unstable_cache(loadNowPlaying, ['cinema-now-playing-it-v4'], {
     revalidate: REVALIDATE_SECONDS,
-    tags: ['cinema-now-playing'],
+    tags: ['cinema-now-playing', 'theme-translations'],
 });
 
 const UNAVAILABLE: NowPlayingResult = { available: false, movies: [], dates: null };

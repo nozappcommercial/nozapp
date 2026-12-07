@@ -5,6 +5,7 @@ import { getPublishedArticles } from "@/app/actions/editorial";
 import { getCinemaMoviesPublic } from "@/app/actions/cinema";
 import { getNowPlayingItaly } from "@/lib/cinema/now-playing";
 import { buildCarouselMovies } from "@/lib/cinema/carousel";
+import { splitByRelease, todayInRome } from "@/lib/cinema/release-order";
 import SphereWithProfile from "@/components/profile/SphereWithProfile";
 import SectionScrollSnap from "@/components/layout/SectionScrollSnap";
 import EditorialSection from "@/components/home/EditorialSection";
@@ -19,19 +20,12 @@ import { Database } from "@/types/supabase";
 
 type CinemaMovie = Database['public']['Tables']['cinema_movies']['Row'];
 
-type SphereSearchParams = { sphere?: string; mock?: string };
-
-/** Variante della sfera: ?sphere=v1|v2 ha la precedenza su NEXT_PUBLIC_SPHERE_VARIANT (default v2) */
-function resolveSphereVariant(param?: string): 'v1' | 'v2' {
-  const value = (param || process.env.NEXT_PUBLIC_SPHERE_VARIANT || 'v2').toLowerCase();
-  return value === 'v1' ? 'v1' : 'v2';
-}
+type SphereSearchParams = { mock?: string; film?: string };
 
 export default async function Home({ searchParams }: { searchParams: Promise<SphereSearchParams> }) {
   const params = await searchParams;
-  const variant = resolveSphereVariant(params.sphere);
-  // Dataset sintetico per i test di carico della v2: solo in sviluppo (es. ?sphere=v2&mock=300)
-  const mockCount = process.env.NODE_ENV !== 'production' && variant === 'v2' && params.mock ? Number(params.mock) : 0;
+  // Dataset sintetico per i test di carico: solo in sviluppo (es. ?mock=300)
+  const mockCount = process.env.NODE_ENV !== 'production' && params.mock ? Number(params.mock) : 0;
   const cookieStore = await cookies();
   // Removed forced admin redirect to allow admins to view the public sphere
   // Admin access will be handled via a dedicated entry point in the header
@@ -81,12 +75,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
     // Solo URL su host consentiti da next.config.mjs, altrimenti /_next/image risponde 400
     poster: safeImageSrc(m.poster_url, 'cinema') || undefined
   }));
-  const carouselMovies = buildCarouselMovies(editorialPicks, nowPlaying.movies);
+  // Solo i film già in sala (uscita oggi o prima, Europe/Rome), come la griglia di /cinema
+  const carouselMovies = buildCarouselMovies(editorialPicks, splitByRelease(nowPlaying.movies, todayInRome()).released);
 
   return (
     <main className="w-full min-h-screen m-0 p-0 relative">
       <section id="sfera" className="relative w-full h-[100vh] overflow-clip">
-        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} variant={variant} />
+        <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} focusFilmId={Number(params.film) || null} />
       </section>
       {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
       <SectionScrollSnap sectionId="sfera" />

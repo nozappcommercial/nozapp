@@ -2,7 +2,7 @@
 titolo: "Film al cinema"
 tipo: section
 data-creazione: 02-12-2026
-data-aggiornamento: 03-12-2026
+data-aggiornamento: 05-12-2026
 agente: relatore
 macroarea: feature-cinema
 ---
@@ -33,7 +33,7 @@ La pagina è riservata agli utenti autenticati, come la sfera. La nav ad ancore 
 ### Ripieghi
 | Situazione | Cosa vede l'utente |
 |---|---|
-| Permesso negato | Messaggio + "Scegli una città" (elenco statico in `cities.ts`, nessun geocoder) |
+| Permesso negato | Messaggio + "Cerca un comune" (elenco statico di tutti i comuni, nessun geocoder) |
 | Geolocalizzazione assente, errore o timeout | Stesso messaggio, con il testo "non riesco a determinare la posizione" |
 | Nessuna sala entro 50 km | "Nessuna sala entro 50 km" + lista nazionale sotto |
 | Elenco sale non disponibile (tabella vuota, Supabase giù) | Messaggio + lista nazionale |
@@ -59,6 +59,12 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
 - **Link "indietro"**: i link interni aggiungono `?da=sfera` o `?da=cinema`. In quel caso il link torna indietro nella cronologia, così la sfera non ricarica il grafo; aperta da fuori, la pagina porta a `/sphere#cinema` o `/cinema`. Serve soprattutto nella PWA, che non ha il pulsante indietro.
 - **TMDB non disponibile** (chiave mancante, timeout, errore): la pagina resta visibile, con i dati della redazione se ci sono, e dice che la scheda non è disponibile.
 - Riservata agli utenti autenticati come il resto di `/cinema`; la nav della home è nascosta.
+
+## Ricerca di un comune (05-12-2026)
+La casella "Cerca un comune" (`ComuneSearch.tsx`, combobox ARIA: frecce, Invio, Esc) sostituisce il menu dei capoluoghi.
+- **Dati**: `public/data/comuni.json` (281 KB, ~100 KB compresso), `[nome, sigla, lat, lng]` per 7892 comuni, generato con `node scripts/build-comuni.mjs` da OpenStreetMap (confini `admin_level=8` con `ref:ISTAT`, centro della relazione; sigla dalla provincia `admin_level=6`, con ripieghi per la Valle d'Aosta e per i codici delle vecchie province sarde). Da rigenerare quando cambiano i comuni.
+- **Caricamento**: il file si scarica solo al primo focus sulla casella; nel frattempo i suggerimenti vengono dai capoluoghi di `cities.ts`. La ricerca avviene nel browser (`searchComuni`: nome uguale, poi inizio, poi parola interna; senza accenti né apostrofi; "castro le" o "Castro (LE)" filtra per provincia). Nessun dato inviato al server.
+- Provato: "San Giovanni Rotondo" da tastiera, "Livigno" → Cinelux a 2,5 km.
 
 ## Privacy
 - Il server non riceve mai le coordinate: nessuna richiesta porta lat/lng, né in URL né nel body.
@@ -97,10 +103,11 @@ Stessa pagina per tutti i film, cambia solo il contenuto (come `/redazione/[slug
 
 ### Film in sala: `src/lib/cinema/now-playing.ts`
 - TMDB `/movie/now_playing?region=IT&language=it-IT`, 2 pagine (~40 film).
-- **Ordine**: dalla data di uscita più recente (`sortByReleaseDesc`), sia nella griglia sia nel carosello della sfera; i film della redazione restano in testa al carosello. Con `region=IT` la data è quella dell'uscita italiana, e i film in uscita nei giorni successivi compaiono per primi.
+- **Ordine**: dalla data di uscita più recente (`sortByReleaseDesc`), sia nella griglia sia nel carosello della sfera; i film della redazione restano in testa al carosello. Con `region=IT` la data è quella dell'uscita italiana.
+- **In sala e Prossimamente** (dal 04-12-2026, `release-order.ts`): TMDB comprende anche film che escono nei giorni successivi. Un film è "in sala" se esce oggi o prima, con la data di oggi nel fuso `Europe/Rome` (`todayInRome`, `splitByRelease`); senza data si considera in sala. La divisione si fa a ogni richiesta, non dentro la cache di 6 ore. "In sala in Italia" mostra solo i film usciti; sotto, la sezione **Prossimamente** elenca gli altri dal più vicino, con l'etichetta "Dal 9 dic". Il sottotitolo "Uscite dal … al …" va dall'inizio della finestra TMDB all'uscita più recente tra i film in sala (`releasedRange`). Il carosello della sfera usa solo i film in sala.
 - **Riedizioni**: TMDB include classici tornati in sala con la data di uscita originale (es. "2001: Odissea nello spazio", 1968). Nella griglia le date precedenti alla finestra delle uscite diventano "Di nuovo in sala · anno"; nell'ordine finiscono in fondo.
 - `unstable_cache` per 6 h: circa 2 chiamate TMDB ogni 6 ore, a prescindere dal traffico. Gli errori non vengono messi in cache.
-- Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`).
+- Collegamento al catalogo: `films.id` non è un id TMDB, quindi il match si fa per titolo normalizzato (italiano o originale) e anno ±1 (`catalog-match.ts`). I film collegati mostrano il badge "Nella sfera" e fino a 2 temi (`film_themes`, tradotti con `theme_translations`: vedi [[areas/feature-redazione/grafo-editoriale]]).
 - Richiede `TMDB_API_KEY`, chiave v3 o token v4 `eyJ…`. Senza chiave la sezione mostra il ripiego.
 
 ## Termini d'uso delle fonti

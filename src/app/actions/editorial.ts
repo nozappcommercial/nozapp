@@ -79,6 +79,8 @@ const ArticleSchema = z.object({
     status: z.enum(['draft', 'published']),
     published_at: z.string().optional(),
     expires_at: z.string().optional().nullable(),
+    /** Film citati nell'articolo (article_films), in ordine */
+    film_ids: z.array(z.number().int().positive()).max(30).optional(),
 });
 
 export async function upsertArticle(formData: z.infer<typeof ArticleSchema>) {
@@ -107,6 +109,7 @@ export async function upsertArticle(formData: z.infer<typeof ArticleSchema>) {
     };
 
     let error;
+    let articleId = validatedData.id;
     if (validatedData.id) {
         const { error: updateError } = await supabase
             .from('articles')
@@ -114,10 +117,13 @@ export async function upsertArticle(formData: z.infer<typeof ArticleSchema>) {
             .eq('id', validatedData.id);
         error = updateError;
     } else {
-        const { error: insertError } = await supabase
+        const { data: inserted, error: insertError } = await supabase
             .from('articles')
-            .insert(articleData);
+            .insert(articleData)
+            .select('id')
+            .single();
         error = insertError;
+        articleId = inserted?.id;
     }
 
     if (error) {
@@ -125,10 +131,61 @@ export async function upsertArticle(formData: z.infer<typeof ArticleSchema>) {
         throw new Error('Errore durante il salvataggio dell\'articolo');
     }
 
+    // Film citati: si sostituisce l'elenco. Prima della migrazione article_films la
+    // tabella non esiste: l'articolo resta salvato e l'elenco viene ignorato.
+    let filmsWarning: string | null = null;
+    if (articleId && validatedData.film_ids) {
+        filmsWarning = await saveArticleFilms(articleId, validatedData.film_ids);
+    }
+
     revalidatePath('/admin/redazione');
     revalidatePath('/redazione');
     revalidatePath('/sphere'); // Because of EditorialSection
-    return { success: true };
+    return { success: true, warning: filmsWarning };
+}
+
+async function saveArticleFilms(articleId: string, filmIds: number[]): Promise<string | null> {
+    const supabase = await createClient();
+    const ids = Array.from(new Set(filmIds));
+    const { error: delErr } = await supabase.from('article_films').delete().eq('article_id', articleId);
+    if (delErr) {
+        console.error('article_films non aggiornata', delErr.code, delErr.message);
+        return 'Articolo salvato, ma i film citati non sono stati salvati (migrazione article_films non applicata?).';
+    }
+    if (ids.length === 0) return null;
+    const { error: insErr } = await supabase
+        .from('article_films')
+        .insert(ids.map((film_id, position) => ({ article_id: articleId, film_id, position })));
+    if (insErr) {
+        console.error('article_films non aggiornata', insErr.code, insErr.message);
+        return 'Articolo salvato, ma i film citati non sono stati salvati.';
+    }
+    return null;
+}
+
+export interface CitedFilm {
+    id: number;
+    title: string;
+    year: number | null;
+    director: string | null;
+    poster_url: string | null;
+}
+
+/**
+ * Film citati in un articolo, in ordine. Usa le RLS dell'utente: per un articolo non
+ * visibile restituisce un elenco vuoto; [] anche prima della migrazione.
+ */
+export async function getArticleFilms(articleId: string): Promise<CitedFilm[]> {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+        .from('article_films')
+        .select('position, films(id, title, year, director, poster_url)')
+        .eq('article_id', articleId)
+        .order('position');
+    if (error) return [];
+    return (data || [])
+        .map(r => (Array.isArray(r.films) ? r.films[0] : r.films) as CitedFilm | null)
+        .filter((f): f is CitedFilm => !!f);
 }
 
 export async function deleteArticle(id: string) {

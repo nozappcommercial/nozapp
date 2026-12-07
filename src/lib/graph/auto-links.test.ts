@@ -40,3 +40,22 @@ describe('proposeLinks', () => {
         expect(proposeLinks(films).some(l => l.from === 6 || l.to === 6)).toBe(false);
     });
 });
+
+import { autoLinkLabel, isAutoLinkLabel } from './auto-links';
+
+describe('label dei collegamenti automatici', () => {
+    it('usa i temi e i generi tradotti', () => {
+        const tr = { translateTheme: (t: string) => (t === 'heist' ? 'colpo grosso' : t), translateGenre: (g: string) => (g === 'Crime' ? 'poliziesco' : g) };
+        expect(autoLinkLabel('thematic', ['heist', 'common'], ['Crime'], tr)).toBe('Temi in comune: colpo grosso (+1)');
+        expect(autoLinkLabel('stylistic', [], ['Crime', 'Drama'], tr)).toBe('Generi in comune: poliziesco, Drama');
+        const links = proposeLinks(films, tr);
+        expect(links.find(l => l.from === 1 && l.to === 2)!.label).toMatch(/colpo grosso|crime family/);
+    });
+
+    it('riconosce solo le label scritte dallo script', () => {
+        expect(isAutoLinkLabel('Temi in comune: x')).toBe(true);
+        expect(isAutoLinkLabel('Generi in comune: Drama')).toBe(true);
+        expect(isAutoLinkLabel('Due sguardi sulla solitudine')).toBe(false);
+        expect(isAutoLinkLabel(null)).toBe(false);
+    });
+});
