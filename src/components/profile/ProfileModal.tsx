@@ -372,6 +372,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                             onSave={track}
                                             onRedoOnboarding={() => setConfirm('onboarding')}
                                             onLogout={() => setConfirm('logout')}
+                                            onGoTab={setTab}
                                         />
                                     )}
                                 </div>

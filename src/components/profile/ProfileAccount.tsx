@@ -1,6 +1,9 @@
 "use client";
 import { resetSphereOnboarding } from '@/components/sphere-v2/SphereCoachmark';
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import { version } from '../../../package.json';
 import { saveProfileMetadata } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
 import { getAdminStatus } from '@/lib/supabase/auth-client';
@@ -22,8 +25,9 @@ function useIsAdmin() {
 /**
  * ACCOUNT DEL PROFILO
  * -------------------
- * Dati personali (salvati a ogni modifica, esito mostrato dal pannello) e azioni
- * sull'account: rifare l'onboarding e uscire. Le conferme le gestisce il pannello.
+ * Dati personali (salvati a ogni modifica, esito mostrato dal pannello), poi due liste:
+ * ACCOUNT (Da vedere, Streaming, onboarding, guida, admin) e INFORMAZIONI (manifesto,
+ * contatti, privacy), infine "Esci" e la versione. Le conferme le gestisce il pannello.
  */
 
 const GENDERS = ['Uomo', 'Donna', 'Altro', 'Non specificato'];
@@ -37,9 +41,11 @@ interface ProfileAccountProps {
     onSave: (task: Promise<unknown>, label?: string) => void;
     onRedoOnboarding: () => void;
     onLogout: () => void;
+    /** Porta a un'altra scheda del profilo (Da vedere, Streaming) */
+    onGoTab: (tab: 'davedere' | 'streaming') => void;
 }
 
-export default function ProfileAccount({ birthDate, country, gender, onChange, onSave, onRedoOnboarding, onLogout }: ProfileAccountProps) {
+export default function ProfileAccount({ birthDate, country, gender, onChange, onSave, onRedoOnboarding, onLogout, onGoTab }: ProfileAccountProps) {
     const isAdmin = useIsAdmin();
     const save = (next: { birthDate: string | null; country: string | null; gender: string | null }) => {
         onChange(next);
@@ -87,44 +93,35 @@ export default function ProfileAccount({ birthDate, country, gender, onChange, o
             </section>
 
             <section className="pf-section" aria-labelledby="pf-account-title">
-                <h3 id="pf-account-title" className="pf-section-title">Account</h3>
-                <div className="pf-action-row">
-                    <div>
-                        <div className="pf-action-name">Rifai l’onboarding</div>
-                        <div className="pf-action-desc">Scegli di nuovo i tuoi pilastri. Quelli attuali verranno sostituiti.</div>
-                    </div>
-                    <button type="button" className="pf-btn" onClick={onRedoOnboarding}>Ricomincia</button>
-                </div>
-                <div className="pf-action-row">
-                    <div>
-                        <div className="pf-action-name">Guida della sfera</div>
-                        <div className="pf-action-desc">Rivedi i tre passi che spiegano come leggere la sfera.</div>
-                    </div>
-                    <a
-                        href="/sphere"
-                        className="pf-btn"
-                        onClick={() => resetSphereOnboarding()}
-                    >
-                        Rivedi
-                    </a>
-                </div>
-                {isAdmin && (
-                    <div className="pf-action-row">
-                        <div>
-                            <div className="pf-action-name">Area amministrazione</div>
-                            <div className="pf-action-desc">Contenuti, utenti e analisi. Serve il codice di verifica.</div>
-                        </div>
-                        <a href="/admin/verify" className="pf-btn">Apri</a>
-                    </div>
-                )}
-                <div className="pf-action-row">
-                    <div>
-                        <div className="pf-action-name">Esci</div>
-                        <div className="pf-action-desc">Dovrai accedere di nuovo per tornare alla tua sfera.</div>
-                    </div>
-                    <button type="button" className="pf-btn pf-btn-danger" onClick={onLogout}>Esci</button>
-                </div>
+                <h3 id="pf-account-title" className="pf-list-title">Account</h3>
+                <ul className="pf-list">
+                    <li><button type="button" className="pf-row pressable-card" onClick={() => onGoTab('davedere')}><span>Da vedere</span><ChevronRight size={18} aria-hidden /></button></li>
+                    <li><button type="button" className="pf-row pressable-card" onClick={() => onGoTab('streaming')}><span>Servizi streaming</span><ChevronRight size={18} aria-hidden /></button></li>
+                    <li><button type="button" className="pf-row pressable-card" onClick={onRedoOnboarding}><span>Rifai l’onboarding</span><span className="pf-row-hint">Sostituisce i pilastri</span></button></li>
+                    <li>
+                        {/* Ricarica la sfera: la guida riparte dal primo passo */}
+                        <a href="/sphere" className="pf-row pressable-card" onClick={() => resetSphereOnboarding()}><span>Guida della sfera</span><ChevronRight size={18} aria-hidden /></a>
+                    </li>
+                    {isAdmin && (
+                        <li><a href="/admin/verify" className="pf-row pressable-card"><span>Area amministrazione</span><ChevronRight size={18} aria-hidden /></a></li>
+                    )}
+                </ul>
             </section>
+
+            {/* Nell'app installata non c'è il footer: le pagine istituzionali sono qui */}
+            <section className="pf-section" aria-labelledby="pf-info-title">
+                <h3 id="pf-info-title" className="pf-list-title">Informazioni</h3>
+                <ul className="pf-list">
+                    <li><Link href="/manifesto" className="pf-row pressable-card"><span>Manifesto</span><ChevronRight size={18} aria-hidden /></Link></li>
+                    <li><Link href="/contatti" className="pf-row pressable-card"><span>Contatti</span><ChevronRight size={18} aria-hidden /></Link></li>
+                    <li><Link href="/privacy" className="pf-row pressable-card"><span>Privacy e cookie</span><ChevronRight size={18} aria-hidden /></Link></li>
+                </ul>
+            </section>
+
+            <div className="pf-section">
+                <button type="button" className="pf-logout pressable" onClick={onLogout}>Esci</button>
+                <p className="pf-version">NoZapp v{version} · © {new Date().getFullYear()}</p>
+            </div>
         </>
     );
 }
