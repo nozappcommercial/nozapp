@@ -1,4 +1,5 @@
 "use client";
+import { resetSphereOnboarding } from '@/components/sphere-v2/SphereCoachmark';
 import React, { useEffect, useState } from 'react';
 import { saveProfileMetadata } from '@/lib/actions/profile_actions';
 import { createClient } from '@/lib/supabase/client';
@@ -93,6 +94,19 @@ export default function ProfileAccount({ birthDate, country, gender, onChange, o
                         <div className="pf-action-desc">Scegli di nuovo i tuoi pilastri. Quelli attuali verranno sostituiti.</div>
                     </div>
                     <button type="button" className="pf-btn" onClick={onRedoOnboarding}>Ricomincia</button>
+                </div>
+                <div className="pf-action-row">
+                    <div>
+                        <div className="pf-action-name">Guida della sfera</div>
+                        <div className="pf-action-desc">Rivedi i tre passi che spiegano come leggere la sfera.</div>
+                    </div>
+                    <a
+                        href="/sphere"
+                        className="pf-btn"
+                        onClick={() => resetSphereOnboarding()}
+                    >
+                        Rivedi
+                    </a>
                 </div>
                 {isAdmin && (
                     <div className="pf-action-row">

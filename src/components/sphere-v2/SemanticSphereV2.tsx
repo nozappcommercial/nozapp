@@ -12,10 +12,13 @@ import SphereFiltersV2 from './SphereFiltersV2';
 import SphereA11yNav from './SphereA11yNav';
 import DetailPanelV2, { type PanelConnection } from './DetailPanelV2';
 import TonightPanel from './TonightPanel';
+import SphereCard from './SphereCard';
+import SphereCoachmark, { SPHERE_ONBOARDING_EVENT, shouldShowSphereOnboarding, type Spot } from './SphereCoachmark';
+import { SlidersHorizontal } from 'lucide-react';
 import { computeRelevance } from '@/lib/sphere-v2/relevance';
 import { strongestPath } from '@/lib/graph/traversal';
 import { LIKED_FACTOR } from '@/lib/graph/personalized';
-import { ALL_EDGE_TYPES, normalizeText, SHELL_NAMES } from './constants';
+import { ALL_EDGE_TYPES, normalizeText, SHELL_DOT, SHELL_NAMES } from './constants';
 
 /**
  * SFERA SEMANTICA
@@ -40,6 +43,8 @@ const EMPTY_SHELL_MESSAGES: Record<ShellLevel, string> = {
 };
 
 const DESKTOP_PANEL_INSET = 420; // 380px di pannello + margini
+/** Spazio in basso occupato da card (≈84px) e barra di navigazione (≈96px) */
+const BOTTOM_UI = 196;
 
 function interactionsFromFiles(files: FilmNode[]): Record<number, InteractionType | undefined> {
     const map: Record<number, InteractionType | undefined> = {};
@@ -66,6 +71,21 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
 
     const [activeShell, setActiveShell] = useState<ShellLevel>(0);
     const [selected, setSelected] = useState<number | null>(null);
+    // La scheda completa si apre dalla card in basso (il tocco su un nodo lo seleziona soltanto)
+    const [panelOpen, setPanelOpen] = useState(false);
+    // Legenda: guscio isolato (gli altri restano sullo sfondo)
+    const [isolated, setIsolated] = useState<ShellLevel | null>(null);
+    // Guida al primo accesso (localStorage nozapp.sphereOnboarding=done)
+    const [coachOpen, setCoachOpen] = useState(false);
+    // Card fissa in basso: solo con la sfera in vista (sotto ci sono le altre sezioni della home)
+    const [sphereInView, setSphereInView] = useState(true);
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        const io = new IntersectionObserver(([entry]) => setSphereInView(entry.intersectionRatio >= 0.5), { threshold: [0, 0.5, 1] });
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
     const [focusIndex, setFocusIndex] = useState<number | null>(null);
     const [edgeTypes, setEdgeTypes] = useState<Set<string>>(() => new Set(ALL_EDGE_TYPES));
     const [query, setQuery] = useState('');
@@ -93,6 +113,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
         setInteractionTimes(interactionTimesFromFiles(files));
         // Gli indici cambiano con i dati: selezione e focus non sono più validi
         setSelected(null);
+        setPanelOpen(false);
         setFocusIndex(null);
     }
 
@@ -150,7 +171,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     if (!focusHandled && focusFilmId && files.length > 0) {
         setFocusHandled(true);
         const i = files.findIndex(f => f.id === focusFilmId);
-        if (i >= 0 && !(files[i].shell !== 0 && interactions[files[i].id] === 'ignored')) setSelected(i);
+        if (i >= 0 && !(files[i].shell !== 0 && interactions[files[i].id] === 'ignored')) { setSelected(i); setPanelOpen(true); }
         else setNotice('Questo film non è ancora nella tua sfera: segna altri film che ti piacciono per arrivarci.');
     }
     useEffect(() => {
@@ -227,6 +248,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     const openTonight = useCallback(() => {
         tonightReturn.current = document.activeElement as HTMLElement | null;
         setSelected(null);
+        setPanelOpen(false);
         setTonightOpen(true);
     }, []);
     const closeTonight = useCallback(() => {
@@ -241,6 +263,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     const pickTonightFilm = useCallback((index: number) => {
         setTonightOpen(false);
         setSelected(index);
+        setPanelOpen(true);
     }, []);
 
     // ── Motore: creazione una sola volta ──
@@ -253,7 +276,10 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             getLabelElements: () => labelRefs.current,
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
             callbacks: {
-                onSelect: i => setSelected(i),
+                onSelect: i => {
+                    setSelected(i);
+                    if (i === null) setPanelOpen(false);
+                },
                 onShellRequest: s => setActiveShell(Math.max(0, Math.min(2, s)) as ShellLevel),
             },
         });
@@ -316,9 +342,13 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     }, [edgeTypes]);
 
     useEffect(() => {
-        const open = selected !== null;
-        engineRef.current?.setPanelInset(open && !isMobile ? DESKTOP_PANEL_INSET : 0, open && isMobile ? sheetInset : 0);
-    }, [selected, isMobile, sheetInset]);
+        const open = panelOpen && selected !== null;
+        // Senza scheda: la sfera sta nello spazio libero sopra card e barra
+        const bottom = open ? (isMobile ? sheetInset : 0) : hideLabels ? 0 : BOTTOM_UI;
+        engineRef.current?.setPanelInset(open && !isMobile ? DESKTOP_PANEL_INSET : 0, bottom);
+        engineRef.current?.setBottomSafe(open || hideLabels ? 0 : BOTTOM_UI);
+    }, [panelOpen, selected, isMobile, sheetInset, hideLabels]);
+    useEffect(() => { engineRef.current?.setIsolatedShell(isolated); }, [isolated]);
 
     // ── Annunci per screen reader ──
     const announcedShell = useRef<ShellLevel>(activeShell);
@@ -337,7 +367,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
 
     // ── Header globale e scroll (come la sfera attuale) ──
     useEffect(() => {
-        const open = selected !== null;
+        const open = panelOpen && selected !== null;
         window.dispatchEvent(new CustomEvent(open ? 'hide-header' : 'show-header'));
         document.querySelector('header[class*="headerVertical"]')?.classList.toggle('header-hidden-right', open);
         document.body.style.overflow = open && window.innerWidth <= 768 ? 'hidden' : '';
@@ -346,7 +376,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             document.querySelector('header[class*="headerVertical"]')?.classList.remove('header-hidden-right');
             document.body.style.overflow = '';
         };
-    }, [selected]);
+    }, [panelOpen, selected]);
 
     // Richiesta di cambio guscio dal pannello profilo (evento 'sphere-set-shell', detail 0|1|2)
     useEffect(() => {
@@ -354,6 +384,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             const s = Number((e as CustomEvent).detail);
             if (s !== 0 && s !== 1 && s !== 2) return;
             setSelected(null);
+            setPanelOpen(false);
             setActiveShell(s as ShellLevel);
         };
         window.addEventListener('sphere-set-shell', onSetShell);
@@ -367,11 +398,11 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             if (e.key !== 'Escape' || e.defaultPrevented) return;
             const t = e.target as HTMLElement | null;
             if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-            setSelected(null);
+            if (panelOpen) setPanelOpen(false); else setSelected(null);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [selected]);
+    }, [selected, panelOpen]);
 
     // ── Azioni ──
     const handleInteraction = async (filmId: number, type: InteractionType) => {
@@ -420,17 +451,69 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
     });
 
     const closePanel = useCallback((returnFocus: boolean) => {
-        setSelected(null);
+        setPanelOpen(false);
         if (returnFocus) listboxRef.current?.focus();
     }, []);
 
     const onSheetInset = useCallback((px: number) => setSheetInset(px), []);
     const findInDirection = useCallback((from: number, dx: number, dy: number) => engineRef.current?.findInDirection(from, dx, dy) ?? null, []);
 
+    // ── Legenda, card in basso e guida ──
+    const toggleIsolate = (s: ShellLevel) => {
+        setIsolated(cur => (cur === s ? null : s));
+        // Il guscio isolato deve essere visibile
+        if (s > activeShell) setActiveShell(s);
+    };
+    const cardIndex = selected ?? journey.current;
+    const cardFilm = cardIndex !== null ? files[cardIndex] ?? null : null;
+    const cardNextIndex = useMemo(() => {
+        if (cardIndex === null) return null;
+        const fromJourney = journey.next.find(i => i !== cardIndex && !hiddenIgnored.has(i));
+        if (cardIndex === journey.current && fromJourney !== undefined) return fromJourney;
+        // Altrimenti il collegamento più vicino al percorso (o il primo)
+        const linked = [...(adjacency[cardIndex] ?? [])].filter(i => !hiddenIgnored.has(i) && !journey.stepOf.has(i) && i !== journey.current);
+        linked.sort((a, b) => Number(journey.next.includes(b)) - Number(journey.next.includes(a)) || files[a].shell - files[b].shell || degree[b] - degree[a]);
+        return linked[0] ?? fromJourney ?? null;
+    }, [cardIndex, journey, adjacency, hiddenIgnored, files, degree]);
+    const openCard = () => {
+        if (cardIndex === null) return;
+        setSelected(cardIndex);
+        setPanelOpen(true);
+    };
+
+    // Guida: al primo accesso, o riaperta dal Profilo
+    useEffect(() => {
+        const t = window.setTimeout(() => { if (shouldShowSphereOnboarding()) setCoachOpen(true); }, 900);
+        const reopen = () => { setSelected(null); setPanelOpen(false); setCoachOpen(true); };
+        window.addEventListener(SPHERE_ONBOARDING_EVENT, reopen);
+        return () => { window.clearTimeout(t); window.removeEventListener(SPHERE_ONBOARDING_EVENT, reopen); };
+    }, []);
+    // Durante la guida il tocco su un nodo la chiude (passo 3: "Tocca un film")
+    const coachSelected = useRef(selected);
+    useEffect(() => {
+        if (coachOpen && selected !== null && coachSelected.current !== selected) {
+            try { localStorage.setItem('nozapp.sphereOnboarding', 'done'); } catch { /* storage non disponibile */ }
+            setCoachOpen(false);
+        }
+        coachSelected.current = selected;
+    }, [coachOpen, selected]);
+    const getSpot = useCallback((step: number): Spot => {
+        const el = containerRef.current;
+        const w = el?.clientWidth ?? window.innerWidth, h = el?.clientHeight ?? window.innerHeight;
+        // Centro della sfera: spostato in alto quanto metà dello spazio di card e barra
+        const cx = w / 2, cy = (h - BOTTOM_UI) / 2;
+        const size = Math.min(w, h - BOTTOM_UI);
+        if (step === 0) return { x: cx, y: cy, r: size * 0.2 };
+        if (step === 1) return { x: cx, y: cy, r: size * 0.47 };
+        const here = journey.current ?? 0;
+        const info = engineRef.current?.getScreenInfo(here);
+        return info && info.visible ? { x: info.x, y: info.y, r: 34 } : { x: cx, y: cy, r: 34 };
+    }, [journey]);
+
     const showEmpty = selected === null && !hideLabels && !matches && shellCounts[activeShell] === 0;
 
     return (
-        <div ref={containerRef} className={`sv2 ${selected !== null ? 'has-panel' : ''}`} data-sphere-variant="v2">
+        <div ref={containerRef} className={`sv2 ${panelOpen && selected !== null ? 'has-panel' : ''}`} data-sphere-variant="v2">
             <canvas ref={canvasRef} className="sv2-canvas" aria-hidden="true" />
 
             <div className={`sv2-labels ${hideLabels ? 'is-hidden' : ''}`} aria-hidden="true">
@@ -452,38 +535,35 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 ))}
             </div>
 
-            <header className="sphere-header sv2-header">
-                <div className="sh-left">
-                    <div className="sh-logo">SFERA <em>SEMANTICA</em></div>
-                    <div className="sh-hint">
-                        <span className="sh-hint-desktop">TRASCINA · ruota &nbsp;·&nbsp; CTRL/⌘ + SCROLL · guscio</span>
-                        <span className="sh-hint-touch">PIZZICA · cambia guscio</span>
-                    </div>
+            <header className="sphere-header sv2-header sv2-legend-head">
+                <div className="sv2-title-row">
+                    <h1 className="sv2-title">La tua <em>sfera</em></h1>
+                    <button
+                        type="button"
+                        className="sv2-legend-more pressable-icon"
+                        aria-label="Cerca e filtra i collegamenti"
+                        onClick={() => window.dispatchEvent(new CustomEvent('sphere-filters-open'))}
+                    >
+                        <SlidersHorizontal size={16} strokeWidth={1.7} aria-hidden />
+                    </button>
                 </div>
-                <div className="hints">
-                    CLICK · apri un film &nbsp;·&nbsp; TAB · naviga da tastiera<br />
-                    PAG ↑↓ · cambia guscio &nbsp;·&nbsp; ESC · chiudi
+                <div className="sv2-legend" role="group" aria-label="Isola un guscio">
+                    {([0, 1, 2] as ShellLevel[]).map(s => (
+                        <button
+                            key={s}
+                            type="button"
+                            className={`sv2-legend-chip pressable ${isolated === s ? 'is-on' : ''} ${isolated !== null && isolated !== s ? 'is-off' : ''}`}
+                            aria-pressed={isolated === s}
+                            onClick={() => toggleIsolate(s)}
+                            style={{ ['--chip' as string]: SHELL_DOT[s] }}
+                        >
+                            <span className="sv2-legend-dot" aria-hidden="true" />
+                            {SHELL_NAMES[s]} <span className="sv2-legend-n">{shellCounts[s]}</span>
+                        </button>
+                    ))}
                 </div>
             </header>
 
-            {/* Dove sei nel percorso: un tocco riporta la sfera su "Sei qui" */}
-            {!hideLabels && selected === null && journey.current !== null && files[journey.current] && (
-                <button
-                    type="button"
-                    className="sv2-here-chip"
-                    onClick={() => setSelected(journey.current)}
-                    aria-label={`Sei qui: ${files[journey.current].title}. ${journey.steps.length} ${journey.steps.length === 1 ? 'tappa' : 'tappe'} percorse. Apri la scheda`}
-                >
-                    <span className="sv2-here-dot" aria-hidden="true" />
-                    <span className="sv2-here-text">
-                        <span className="sv2-here-label">Sei qui</span>
-                        <span className="sv2-here-title">{files[journey.current].title}</span>
-                    </span>
-                    <span className="sv2-here-steps" aria-hidden="true">
-                        {journey.steps.length ? `${journey.steps.length} ${journey.steps.length === 1 ? 'tappa' : 'tappe'}` : 'partenza'}
-                    </span>
-                </button>
-            )}
 
             <AnimatePresence>
                 {journeyToast && (
@@ -574,6 +654,21 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
                 </div>
             )}
 
+            {cardFilm && !hideLabels && (
+                <SphereCard
+                    film={cardFilm}
+                    isHere={cardIndex === journey.current}
+                    next={cardNextIndex !== null ? files[cardNextIndex] ?? null : null}
+                    onOpen={openCard}
+                    onNext={() => { if (cardNextIndex !== null) setSelected(cardNextIndex); }}
+                    hidden={(panelOpen && selected !== null) || tonightOpen || coachOpen || !sphereInView}
+                />
+            )}
+
+            {coachOpen && !hideLabels && (
+                <SphereCoachmark getSpot={getSpot} onDone={() => setCoachOpen(false)} />
+            )}
+
             <AnimatePresence>
                 {tonightOpen && !hideLabels && (
                     <TonightPanel
@@ -592,7 +687,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
             </AnimatePresence>
 
             <AnimatePresence>
-                {selectedFilm && (
+                {selectedFilm && panelOpen && (
                     <DetailPanelV2
                         key="panel"
                         film={selectedFilm}
