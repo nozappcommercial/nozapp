@@ -754,7 +754,12 @@
 
 .pf-btn {
     flex-shrink: 0;
-    min-height: 40px;
+    /* Area di tocco 44px; inline-flex anche quando è un link (<a class="pf-btn">) */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    min-height: 44px;
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid rgba(22, 10, 12, 0.22);
@@ -763,7 +768,7 @@
     font-size: 12px;
     color: var(--pf-ink);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, scale var(--dur-press) var(--ease-out);
 }
 
 .pf-btn:hover {

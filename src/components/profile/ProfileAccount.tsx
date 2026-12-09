@@ -1,6 +1,22 @@
 "use client";
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { saveProfileMetadata } from '@/lib/actions/profile_actions';
+import { createClient } from '@/lib/supabase/client';
+import { getAdminStatus } from '@/lib/supabase/auth-client';
+
+/** true se l'utente è amministratore: l'accesso all'area admin sta nel profilo, non nella barra */
+function useIsAdmin() {
+    const [isAdmin, setIsAdmin] = useState(false);
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const { data: { user } } = await createClient().auth.getUser();
+            if (user && !cancelled) setIsAdmin(await getAdminStatus(user.id));
+        })();
+        return () => { cancelled = true; };
+    }, []);
+    return isAdmin;
+}
 
 /**
  * ACCOUNT DEL PROFILO
@@ -23,6 +39,7 @@ interface ProfileAccountProps {
 }
 
 export default function ProfileAccount({ birthDate, country, gender, onChange, onSave, onRedoOnboarding, onLogout }: ProfileAccountProps) {
+    const isAdmin = useIsAdmin();
     const save = (next: { birthDate: string | null; country: string | null; gender: string | null }) => {
         onChange(next);
         onSave(saveProfileMetadata(next.birthDate, next.country, next.gender), 'Dati personali salvati');
@@ -77,6 +94,15 @@ export default function ProfileAccount({ birthDate, country, gender, onChange, o
                     </div>
                     <button type="button" className="pf-btn" onClick={onRedoOnboarding}>Ricomincia</button>
                 </div>
+                {isAdmin && (
+                    <div className="pf-action-row">
+                        <div>
+                            <div className="pf-action-name">Area amministrazione</div>
+                            <div className="pf-action-desc">Contenuti, utenti e analisi. Serve il codice di verifica.</div>
+                        </div>
+                        <a href="/admin/verify" className="pf-btn">Apri</a>
+                    </div>
+                )}
                 <div className="pf-action-row">
                     <div>
                         <div className="pf-action-name">Esci</div>

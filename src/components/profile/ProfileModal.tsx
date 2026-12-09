@@ -11,6 +11,7 @@ import ProfileStreaming from './ProfileStreaming';
 import ProfileLovedFilms from './ProfileLovedFilms';
 import ProfileAccount from './ProfileAccount';
 import './profile.css';
+import { initials } from '@/lib/initials';
 
 /**
  * PANNELLO PROFILO
@@ -51,18 +52,6 @@ type SaveState = { kind: 'idle' | 'saving' | 'saved' | 'error'; message: string 
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const memberSince = (iso: string) => { const d = new Date(iso); return `Membro da ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
-
-/** Iniziali dal nome utente; l'email si usa solo se il nome manca */
-function initials(displayName: string | null, email: string): string {
-    const name = (displayName || '').trim();
-    if (name) {
-        const words = name.split(/\s+/).filter(Boolean);
-        return (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-    }
-    const local = email.split('@')[0];
-    const parts = local.split(/[._-]/).filter(Boolean);
-    return (parts.length >= 2 ? parts[0][0] + parts[1][0] : local.slice(0, 2)).toUpperCase();
-}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 

@@ -89,7 +89,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-import Header from "@/components/layout/Header";
+import BottomNav from "@/components/layout/BottomNav";
+import ProfileHost from "@/components/profile/ProfileHost";
 
 export default function RootLayout({
   children,
@@ -110,7 +111,8 @@ export default function RootLayout({
           <RouteProgress />
         </Suspense>
         <AuthHandler />
-        <Header />
+        <BottomNav />
+        <ProfileHost />
         {children}
         <Analytics />
         <SpeedInsights />
