@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Clapperboard, Film } from 'lucide-react';
+import { Clapperboard, Film } from 'lucide-react';
 import CinemaFinder from '@/components/cinema/CinemaFinder';
 import NowPlayingGrid from '@/components/cinema/NowPlayingGrid';
 import { cinemaThemeVars } from '@/components/cinema/theme';
@@ -43,13 +43,6 @@ export default async function CinemaPage() {
         >
             <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] pb-24 space-y-16 md:space-y-24">
                 <header className="space-y-8">
-                    <Link
-                        href="/sphere"
-                        className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60 hover:opacity-100 transition-opacity"
-                    >
-                        <ArrowLeft size={12} aria-hidden />
-                        Torna alla Sfera
-                    </Link>
                     <div className="space-y-5">
                         <div className="flex items-center gap-3 text-[var(--gold)]">
                             <Clapperboard size={16} strokeWidth={1.5} />

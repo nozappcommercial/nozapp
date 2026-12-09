@@ -1,0 +1,116 @@
+/* --p: 0 in cima, 1 dopo ~150px di scroll. --read: avanzamento della lettura (0..1) */
+.bar {
+    --p: 0;
+    --read: 0;
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 40;
+    padding-top: var(--safe-t);
+    background: rgba(248, 246, 241, calc(0.7 + 0.26 * var(--p)));
+    border-bottom: 1px solid rgba(226, 218, 205, var(--p));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.row {
+    height: 56px;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    max-width: 72rem;
+    margin: 0 auto;
+}
+
+.icon {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--ink);
+    transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .icon:hover {
+        background: rgba(30, 21, 20, 0.06);
+    }
+}
+
+.icon:focus-visible {
+    outline: 2px solid var(--oro);
+    outline-offset: 2px;
+}
+
+/* Sezione e titolo occupano la stessa cella: si incrociano guidati dallo scroll */
+.center {
+    display: grid;
+    min-width: 0;
+    text-align: center;
+}
+
+.section,
+.title {
+    grid-area: 1 / 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    will-change: transform, opacity;
+}
+
+.section {
+    font-family: var(--font-fragment-mono), ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    opacity: calc(1 - var(--p));
+    transform: translateY(calc(var(--p) * -10px));
+}
+
+.title {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 18px;
+    line-height: 1.2;
+    color: var(--ink);
+    opacity: var(--p);
+    transform: translateY(calc((1 - var(--p)) * 10px));
+}
+
+.progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--oro);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--read));
+}
+
+.toast {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    white-space: nowrap;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #F8F6F1;
+    font-family: var(--font-fragment-mono), ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+/* Niente traslazioni: solo dissolvenza */
+@media (prefers-reduced-motion: reduce) {
+    .section,
+    .title {
+        transform: none;
+    }
+}

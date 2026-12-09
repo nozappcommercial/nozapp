@@ -91,6 +91,7 @@ export const viewport: Viewport = {
 
 import BottomNav from "@/components/layout/BottomNav";
 import ProfileHost from "@/components/profile/ProfileHost";
+import { NavHistoryTracker } from "@/components/navigation/useBack";
 
 export default function RootLayout({
   children,
@@ -111,6 +112,7 @@ export default function RootLayout({
           <RouteProgress />
         </Suspense>
         <AuthHandler />
+        <NavHistoryTracker />
         <BottomNav />
         <ProfileHost />
         {children}
