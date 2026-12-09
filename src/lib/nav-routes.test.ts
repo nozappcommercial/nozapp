@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNavHidden, navTabFor } from './nav-routes';
+import { isNavHidden, navKind, navTabFor } from './nav-routes';
 
 describe('navTabFor', () => {
     it('tiene attiva la sezione anche sulle pagine figlie', () => {
@@ -19,5 +19,20 @@ describe('isNavHidden', () => {
     it('la nasconde su pagine push, testi, login e admin', () => {
         for (const p of ['/redazione/un-articolo', '/cinema/film/1', '/manifesto', '/privacy', '/cookie', '/contatti', '/login', '/onboarding', '/admin/utenti', '/'])
             expect(isNavHidden(p)).toBe(true);
+    });
+});
+
+describe('navKind', () => {
+    it('tab tra le pagine principali', () => {
+        expect(navKind('/sphere', '/redazione')).toBe('tab');
+        expect(navKind('/cinema', '/sphere')).toBe('tab');
+    });
+    it('push verso articoli, schede film e testi', () => {
+        expect(navKind('/redazione', '/redazione/un-articolo')).toBe('push');
+        expect(navKind('/cinema', '/cinema/film/123')).toBe('push');
+        expect(navKind('/sphere', '/manifesto')).toBe('push');
+    });
+    it('back verso una pagina principale', () => {
+        expect(navKind('/cinema/film/123', '/cinema')).toBe('back');
     });
 });

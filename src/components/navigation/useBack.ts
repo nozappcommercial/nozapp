@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { transitionBack, transitionPush } from './PageTransitions';
 
 /**
  * "Indietro" sicuro per tutta l'app.
@@ -23,8 +24,8 @@ export function NavHistoryTracker() {
 export function useBack(parent: string) {
     const router = useRouter();
     return useCallback(() => {
-        if (visited > 1 && window.history.length > 1) router.back();
-        else router.push(parent);
+        if (visited > 1 && window.history.length > 1) transitionBack(router);
+        else transitionPush(router, parent);
     }, [router, parent]);
 }
 

@@ -167,3 +167,60 @@
 
 /* Contenitori scorrevoli: la barra flottante non copre l'ultimo contenuto */
 .nav-safe-bottom { padding-bottom: var(--nav-clearance); }
+
+/* ═══════════════════════════════════════════════════════════
+   TRANSIZIONI TRA PAGINE (View Transitions API, PageTransitions.tsx)
+   html[data-nav] = tab | push | back, impostato solo durante la transizione
+   ═══════════════════════════════════════════════════════════ */
+
+/* La barra in basso resta ferma: è un gruppo a sé, uguale prima e dopo */
+:where(nav[aria-label="Navigazione principale"]) {
+    view-transition-name: bottom-nav;
+}
+
+/* Tab: la vecchia pagina si dissolve, la nuova sale di 10px */
+html[data-nav="tab"]::view-transition-old(root) {
+    animation: 220ms var(--ease-out) both vt-fade-out;
+}
+html[data-nav="tab"]::view-transition-new(root) {
+    animation: var(--dur-tab) var(--ease-out) both vt-tab-in;
+}
+
+/* Push: la nuova entra da destra con un'ombra a sinistra, la vecchia arretra */
+html[data-nav="push"]::view-transition-old(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-recede;
+}
+html[data-nav="push"]::view-transition-new(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-enter-right;
+    box-shadow: -16px 0 32px rgba(30, 21, 20, 0.14);
+}
+
+/* Indietro: l'inverso, la pagina che esce scivola a destra sopra quella che torna */
+html[data-nav="back"]::view-transition-old(root) {
+    z-index: 1;
+    animation: var(--dur-push) var(--ease-out) both vt-exit-right;
+    box-shadow: -16px 0 32px rgba(30, 21, 20, 0.14);
+}
+html[data-nav="back"]::view-transition-new(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-return;
+}
+
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-tab-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes vt-recede { to { transform: translateX(-22%); opacity: 0.55; } }
+@keyframes vt-enter-right { from { transform: translateX(100%); } }
+@keyframes vt-exit-right { to { transform: translateX(100%); } }
+@keyframes vt-return { from { transform: translateX(-22%); opacity: 0.55; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* Riduci movimento: niente traslazioni né zoom, solo dissolvenza */
+@media (prefers-reduced-motion: reduce) {
+    html[data-nav]::view-transition-old(root) {
+        animation: 150ms linear both vt-fade-out;
+        box-shadow: none;
+    }
+    html[data-nav]::view-transition-new(root) {
+        animation: 150ms linear both vt-fade-in;
+        box-shadow: none;
+    }
+}
