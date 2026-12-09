@@ -39,20 +39,14 @@ export default async function CinemaPage() {
     return (
         <main
             style={cinemaThemeVars}
-            className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-[var(--gold)]/20"
+            className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-gold/20"
         >
-            <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] pb-24 space-y-16 md:space-y-24">
+            <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] nav-safe-bottom space-y-16 md:space-y-24">
                 <header className="space-y-8">
-                    <Link
-                        href="/sphere"
-                        className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity"
-                    >
-                        ⇠ Torna alla Sfera
-                    </Link>
                     <div className="space-y-5">
                         <div className="flex items-center gap-3 text-[var(--gold)]">
                             <Clapperboard size={16} strokeWidth={1.5} />
-                            <span className="font-fragment text-[10px] uppercase tracking-[0.3em]">In sala ora</span>
+                            <span className="font-fragment text-[10px] uppercase tracking-[0.12em]">In sala ora</span>
                         </div>
                         <h1 className="text-6xl md:text-8xl font-light leading-[0.85] tracking-tighter">
                             Film al <em className="italic text-[var(--gold)]">cinema</em>

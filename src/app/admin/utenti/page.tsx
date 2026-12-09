@@ -165,7 +165,7 @@ export default function AdminUsersPage() {
                 value={user.role}
                 onChange={(e) => handleRoleChangeRequest(user.id, e.target.value)}
                 aria-label={`Ruolo di ${user.display_name || user.email || 'utente'}`}
-                className={`text-[9px] font-mono uppercase tracking-[0.2em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${compact ? 'min-h-[40px]' : ''} ${
+                className={`text-[9px] font-mono uppercase tracking-[0.12em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${compact ? 'min-h-[40px]' : ''} ${
                     user.role !== 'base'
                         ? 'bg-black text-white border-black shadow-lg shadow-black/10'
                         : 'bg-black/5 text-black/40 border-black/5 hover:border-black/20'
@@ -223,7 +223,7 @@ export default function AdminUsersPage() {
                         placeholder="Cerca per email o nome..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-11 pr-4 py-3 bg-black/5 rounded-2xl border-none outline-none focus:ring-1 ring-[var(--gold)]/30 transition-shadow transition-all"
+                        className="w-full pl-11 pr-4 py-3 bg-black/5 rounded-2xl border-none outline-none focus:ring-1 ring-gold/30 transition-shadow transition-all"
                     />
                 </div>
                 <div className="flex gap-2">
@@ -281,7 +281,7 @@ export default function AdminUsersPage() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse min-w-[900px]">
                             <thead>
-                                <tr className="bg-[#0a0a0a] font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
+                                <tr className="bg-[#0a0a0a] font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
                                     <th className="px-10 py-6 border-b border-white/5">Utente</th>
                                     <th className="px-8 py-6 border-b border-white/5">Bio & Area</th>
                                     <th className="px-8 py-6 border-b border-white/5">Genere</th>
@@ -313,7 +313,7 @@ export default function AdminUsersPage() {
                                                         <div className="text-[11px] font-mono text-black/30 flex items-center gap-2">
                                                             {user.email} 
                                                             {user.onboarding_complete && (
-                                                                <span className="flex items-center gap-1 text-[8px] bg-[var(--gold)]/10 text-[var(--gold)] px-1.5 py-0.5 rounded-sm font-bold uppercase tracking-tighter">
+                                                                <span className="flex items-center gap-1 text-[8px] bg-gold/10 text-[var(--gold)] px-1.5 py-0.5 rounded-sm font-bold uppercase tracking-tighter">
                                                                     Verified
                                                                 </span>
                                                             )}
@@ -370,7 +370,7 @@ export default function AdminUsersPage() {
                         </button>
 
                         <div className="text-center space-y-2 mb-8 mt-2">
-                            <div className="w-16 h-16 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-6">
                                 <Shield className="text-[var(--gold)]" size={32} />
                             </div>
                             <h2 className="text-2xl font-medium tracking-tight">Verifica Operazione</h2>
@@ -421,7 +421,7 @@ export default function AdminUsersPage() {
                                         className={`w-9 h-12 text-center text-xl font-light bg-black/5 border border-transparent rounded-lg focus:ring-2 outline-none transition-all ${
                                             otpError ? 'border-red-300 bg-red-50' : 
                                             otpLoading ? 'opacity-50 cursor-wait' :
-                                            digit ? 'border-[var(--gold)]/30 bg-[var(--gold)]/5' : ''
+                                            digit ? 'border-gold/30 bg-gold/5' : ''
                                         }`}
                                     />
                                 ))}

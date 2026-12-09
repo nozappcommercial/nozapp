@@ -1,6 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import TopBar from '@/components/navigation/TopBar';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
@@ -14,21 +13,14 @@ export const metadata: Metadata = {
 
 export default function ManifestoPage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
+            <TopBar section="NoZapp" title="Manifesto" parent="/" />
             {/* Full viewport Hero section */}
-            <section className="min-h-[90vh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
-                <Link 
-                    href="/sphere"
-                    prefetch={false} 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
-                    Torna alla Sfera
-                </Link>
+            <section className="min-h-[90vh] flex flex-col justify-end gap-16 px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+5rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+6rem)] md:pb-16 max-w-7xl mx-auto">
 
                 <div className="space-y-6">
                     <ScrollReveal delay={0.1}>
-                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
+                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.12em] text-[var(--gold)]">
                             Il nostro <span className="opacity-50 italic">Manifesto</span>
                         </h4>
                     </ScrollReveal>
@@ -40,7 +32,7 @@ export default function ManifestoPage() {
                 </div>
 
                 <div className="flex justify-start motion-safe:animate-bounce opacity-50">
-                    <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Il perché della Sfera ⇢</span>
+                    <span className="font-fragment text-[8px] uppercase tracking-[0.12em]">Il perché della Sfera ⇢</span>
                 </div>
             </section>
             {/* Content Section */}

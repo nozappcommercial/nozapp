@@ -120,7 +120,7 @@ export default function CinemaFinder() {
             <div className="rounded-[28px] border border-black/10 bg-white/60 p-6 md:p-10 shadow-[0_10px_40px_rgba(0,0,0,0.04)]">
                 <div className="flex items-center gap-3 text-[var(--gold)] mb-4">
                     <MapPin size={16} strokeWidth={1.5} />
-                    <span className="font-fragment text-[10px] uppercase tracking-[0.3em]">Vicino a te</span>
+                    <span className="font-fragment text-[10px] uppercase tracking-[0.12em]">Vicino a te</span>
                 </div>
                 <h2 id="cinema-vicino-title" className="text-4xl md:text-5xl font-light leading-none tracking-tight mb-4">
                     Trova un <em className="italic text-[var(--gold)]">cinema</em>
@@ -134,13 +134,13 @@ export default function CinemaFinder() {
                         type="button"
                         onClick={locate}
                         disabled={locating}
-                        className="inline-flex items-center justify-center gap-3 rounded-full bg-[var(--ember)] text-white px-7 py-4 min-h-[52px] font-fragment text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--ember)]/90 disabled:opacity-60 transition-colors"
+                        className="inline-flex items-center justify-center gap-3 rounded-full bg-[var(--ember)] text-white px-7 py-4 min-h-[52px] font-fragment text-[11px] uppercase tracking-[0.12em] hover:bg-ember/90 disabled:opacity-60 transition-colors"
                     >
                         <LocateFixed size={16} strokeWidth={1.5} aria-hidden />
                         {locating ? 'Cerco la posizione…' : 'Usa la mia posizione'}
                     </button>
 
-                    <div className="flex items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.2em]">
+                    <div className="flex items-center gap-3 font-fragment text-[10px] uppercase tracking-[0.12em]">
                         <span className="shrink-0 opacity-80">oppure</span>
                         <ComuneSearch onChoose={chooseComune} />
                     </div>
@@ -152,13 +152,13 @@ export default function CinemaFinder() {
                 </p>
 
                 {geoError === 'denied' && (
-                    <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
+                    <p role="status" className="mt-6 rounded-2xl bg-ember/5 border border-ember/15 px-5 py-4 text-lg">
                         Non hai concesso la posizione. Nessun problema: cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
                 )}
                 {geoError === 'unavailable' && (
-                    <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
+                    <p role="status" className="mt-6 rounded-2xl bg-ember/5 border border-ember/15 px-5 py-4 text-lg">
                         Non riesco a determinare la posizione su questo dispositivo. Cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
@@ -200,7 +200,7 @@ function Results({
     const from = origin.kind === 'device' ? 'da te' : `dal centro di ${origin.label}`;
 
     if (loading) {
-        return <p className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-60 py-6">Carico le sale…</p>;
+        return <p className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-60 py-6">Carico le sale…</p>;
     }
     if (directoryError || !search) {
         return (
@@ -213,7 +213,7 @@ function Results({
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Raggio di ricerca">
-                <span className="font-fragment text-[10px] uppercase tracking-[0.25em] opacity-60 mr-1">Entro</span>
+                <span className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-60 mr-1">Entro</span>
                 {RADII.map(r => (
                     <button
                         key={r}
@@ -247,7 +247,7 @@ function Results({
 
                     {search.results.length > 1 && (
                         <div>
-                            <h3 className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-60 mb-3">
+                            <h3 className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-60 mb-3">
                                 {search.results.length} sale entro {search.radiusKm} km · tocca per sceglierne un’altra
                             </h3>
                             <ul className="divide-y divide-black/5 rounded-2xl border border-black/10 bg-white/50 overflow-hidden">
@@ -258,7 +258,7 @@ function Results({
                                             onClick={() => onSelect(r.cinema.id)}
                                             aria-current={featured?.cinema.id === r.cinema.id ? 'true' : undefined}
                                             className={`w-full text-left flex items-center justify-between gap-4 px-5 py-4 min-h-[56px] transition-colors hover:bg-black/[0.03] ${
-                                                featured?.cinema.id === r.cinema.id ? 'bg-[var(--gold)]/10' : ''
+                                                featured?.cinema.id === r.cinema.id ? 'bg-gold/10' : ''
                                             }`}
                                         >
                                             <span className="min-w-0">
@@ -290,7 +290,7 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
 
     return (
         <article className="rounded-[28px] bg-[var(--text)] text-white p-6 md:p-10 space-y-6">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-fragment text-[10px] uppercase tracking-[0.3em]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-fragment text-[10px] uppercase tracking-[0.12em]">
                 <span className="text-[var(--gold)]">{isRecommended ? 'Ti consigliamo' : 'Sala scelta'}</span>
                 <span className="opacity-50 hidden sm:inline" aria-hidden>·</span>
                 <span className="opacity-70">{formatDistance(item.distanceKm)} {from}</span>
@@ -311,7 +311,7 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 px-5 py-4 text-lg leading-relaxed">
-                <span className="font-fragment text-[10px] uppercase tracking-[0.25em] text-[var(--gold)] block mb-1">Orari</span>
+                <span className="font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--gold)] block mb-1">Orari</span>
                 Gli orari delle singole sale non sono ancora integrati in NoZapp.
                 {c.website ? ' Trovi la programmazione aggiornata sul sito del cinema.' : ' Puoi cercarli sul web.'}
             </div>
@@ -322,7 +322,7 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
                         href={c.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--gold)] text-[var(--text)] px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.2em]"
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--gold)] text-[var(--text)] px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.12em]"
                     >
                         Orari sul sito del cinema <ExternalLink size={14} aria-hidden />
                     </a>
@@ -331,7 +331,7 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
                         href={searchShowtimes}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--gold)] text-[var(--text)] px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.2em]"
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--gold)] text-[var(--text)] px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.12em]"
                     >
                         Cerca gli orari <Search size={14} aria-hidden />
                     </a>
@@ -340,7 +340,7 @@ function FeaturedCinema({ item, isRecommended, from }: { item: NearbyCinema; isR
                     href={mapsUrl(c)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.2em] hover:bg-white/10 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 min-h-[48px] font-fragment text-[11px] uppercase tracking-[0.12em] hover:bg-white/10 transition-colors"
                 >
                     Indicazioni <Navigation size={14} aria-hidden />
                 </a>

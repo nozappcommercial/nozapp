@@ -89,7 +89,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-import Header from "@/components/layout/Header";
+import BottomNav from "@/components/layout/BottomNav";
+import ProfileHost from "@/components/profile/ProfileHost";
+import { NavHistoryTracker } from "@/components/navigation/useBack";
+import PageTransitions from "@/components/navigation/PageTransitions";
+import StatusBarScrim from "@/components/layout/StatusBarScrim";
 
 export default function RootLayout({
   children,
@@ -97,16 +101,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="it" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${fragmentMono.variable} ${playfair.variable} antialiased`}
-      >
+    // Variabili dei font su <html>: le variabili in :root che le richiamano (--ob-serif
+    // dell'onboarding, --font-serif del login…) erano vuote quando stavano su <body>
+    <html
+      lang="it"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${fragmentMono.variable} ${playfair.variable}`}
+    >
+      <body className="antialiased">
         <AppLoader />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>
         <AuthHandler />
-        <Header />
+        <NavHistoryTracker />
+        <PageTransitions />
+        <StatusBarScrim />
+        <BottomNav />
+        <ProfileHost />
         {children}
         <Analytics />
         <SpeedInsights />

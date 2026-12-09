@@ -1,0 +1,113 @@
+/* Barra di navigazione: pill flottante in basso, sopra la safe area.
+   Si animano transform e opacity; la voce attiva allarga la pill (padding, gap e
+   larghezza dell'etichetta): unica eccezione alla regola, piccola e isolata. */
+
+.bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--safe-b) + 16px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.94);
+    border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px -12px rgba(30, 21, 20, 0.28);
+    transform: translateX(-50%);
+    opacity: 1;
+    transition:
+        transform var(--dur-push) var(--ease-out),
+        opacity var(--dur-push) var(--ease-out);
+}
+
+.isHidden {
+    transform: translateX(-50%) translateY(140px);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    height: 46px;
+    min-width: 46px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-fragment-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        gap var(--dur-pill) var(--ease-out),
+        padding var(--dur-pill) var(--ease-out),
+        background-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out),
+        scale var(--dur-press) var(--ease-out);
+}
+
+.item:active { scale: .92; }
+
+.item:focus-visible {
+    outline: 2px solid var(--oro);
+    outline-offset: 2px;
+}
+
+.isActive {
+    gap: 8px;
+    padding: 0 18px 0 16px;
+    background: var(--ink);
+    color: #F8F6F1;
+}
+
+/* Etichetta: entra dopo l'allargamento (90ms di ritardo), esce subito in 100ms */
+.label {
+    display: inline-block;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+        max-width 100ms var(--ease-out),
+        opacity 100ms var(--ease-out);
+}
+
+.isActive .label {
+    max-width: 80px;
+    opacity: 1;
+    transition:
+        max-width var(--dur-pill) var(--ease-out) 90ms,
+        opacity var(--dur-micro) var(--ease-out) 90ms;
+}
+
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(122, 34, 48, 0.08);
+    color: var(--bordeaux);
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 12px;
+    letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Niente traslazioni: la barra appare e scompare solo in dissolvenza */
+    .isHidden { transform: translateX(-50%); }
+    .item:active { scale: none; }
+}

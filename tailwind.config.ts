@@ -3,6 +3,11 @@ import tailwindAnimate from "tailwindcss-animate";
 import typography from "@tailwindcss/typography";
 
 const config: Config = {
+	// Gli stili hover: valgono solo con un puntatore vero. Su iPhone un tocco lasciava
+	// il colore hover "incollato" (es. titoli dorati nella griglia dei film)
+	future: {
+		hoverOnlyWhenSupported: true,
+	},
 	darkMode: ["class"],
 	content: [
 		"./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -19,6 +24,12 @@ const config: Config = {
 				playfair: ['var(--font-playfair)', 'Georgia', 'serif'],
 			},
 			colors: {
+				// Colori del brand con supporto all'opacità (bg-gold/20, border-ember/40…).
+				// Le classi tipo bg-[var(--gold)]/20 in Tailwind 3 non generano CSS: venivano ignorate.
+				// Stessi valori di --gold, --ember e --text in globals.css.
+				gold: 'rgb(181 140 42 / <alpha-value>)',
+				ember: 'rgb(120 39 46 / <alpha-value>)',
+				ink: 'rgb(22 10 12 / <alpha-value>)',
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
 				card: {

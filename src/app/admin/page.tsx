@@ -60,7 +60,7 @@ export default async function AdminDashboard() {
         <div className="space-y-12 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-black/5">
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-[10px] uppercase tracking-[0.3em]">
+                    <div className="flex items-center gap-2 text-[var(--gold)] font-fragment text-[10px] uppercase tracking-[0.12em]">
                         <ShieldCheck size={12} /> ACCESSO COME {role.toUpperCase()}
                     </div>
                     <h2 className="text-4xl md:text-5xl font-light tracking-tight">Dashboard <span className="italic font-serif">Gestionale</span></h2>

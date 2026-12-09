@@ -62,7 +62,7 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
         <section 
             id="redazione" 
             ref={sectionRef}
-            className="bg-[var(--bg)] text-[var(--text)] w-full py-24 px-8 md:px-16" 
+            className="bg-[var(--bg)] text-[var(--text)] w-full py-16 md:py-24 px-8 md:px-16" 
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
         >
             <div className="max-w-6xl mx-auto">
@@ -75,12 +75,12 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
 
                 {articles.length === 0 ? (
                     <div className={`py-20 flex flex-col items-center text-center transition-all duration-1000 delay-300 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-                        <div className="w-16 h-1 w-1 bg-[var(--gold)]/30 mb-8" />
+                        <div className="w-16 h-1 w-1 bg-gold/30 mb-8" />
                         <p className="text-2xl md:text-3xl font-light italic opacity-40 max-w-2xl leading-relaxed">
                             Approfondimenti in arrivo. <br className="hidden md:block" />
                             La nostra redazione sta preparando nuovi contenuti esclusivi per te.
                         </p>
-                        <div className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-20 mt-8">
+                        <div className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-20 mt-8">
                             Stay tuned
                         </div>
                     </div>
@@ -113,7 +113,7 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
 
                                 {/* Meta & Title */}
                                 <div className="flex flex-col flex-1">
-                                    <div className="font-fragment text-[9px] uppercase tracking-[0.2em] text-[var(--ember)] mb-3 opacity-80">
+                                    <div className="font-fragment text-[9px] uppercase tracking-[0.12em] text-[var(--ember)] mb-3 opacity-80">
                                         {article.published_at ? formatDate(article.published_at) : ''}
                                     </div>
                                     <h3 className="text-2xl md:text-3xl leading-snug mb-4 group-hover:text-[var(--gold)] transition-colors">

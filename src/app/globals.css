@@ -19,6 +19,18 @@
     --font-serif: var(--font-cormorant), Georgia, serif;
     --font-editorial-mono: var(--font-fragment-mono), monospace;
     --font-mono: var(--font-geist-mono), monospace;
+    /* Colori del brand. Prima stavano solo in sphere-v2.css (caricato con la Sfera): aprendo
+       direttamente Manifesto, Contatti, Privacy… oro e rosso sparivano (es. "Sphere" nel footer) */
+    --ember: rgb(120, 39, 46);
+    --ember-dim: rgba(120, 39, 46, 0.3);
+    --gold: rgb(181, 140, 42);
+    --gold-dim: rgba(181, 140, 42, 0.3);
+    --cold: rgb(59, 139, 158);
+    --cold-dim: rgba(59, 139, 158, 0.3);
+    --bg: rgb(248, 248, 238);
+    --surface: rgba(252, 252, 246, 0.92);
+    --text: rgb(22, 10, 12);
+    --dim: rgba(22, 10, 12, 0.5);
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
@@ -90,4 +102,148 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ─── Motion e safe area (revisione di design) ───────────────────────
+   Si animano solo transform e opacity (più background/color per gli stati).
+   Le durate si accorciano con "riduci movimento"; le traslazioni spariscono. */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --dur-press: 120ms;
+  --dur-micro: 240ms;
+  --dur-tab: 320ms;
+  --dur-pill: 360ms;
+  --dur-push: 440ms;
+  --dur-sphere: 560ms;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  /* Spazio da lasciare in fondo ai contenuti scorrevoli sotto la barra flottante */
+  --nav-clearance: calc(var(--safe-b) + 96px);
+
+  /* Palette di riferimento della revisione */
+  --paper: #F8F6F1;
+  --paper-2: #FFFDF9;
+  --ink: #1E1514;
+  --ink-2: #6B6460;
+  --line: #E2DACD;
+  --bordeaux: #7A2230;
+  --oro: #B08A2E;
+  --petrolio: #3B8C9C;
+  --footer-ink: #1B1817;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-micro: 150ms;
+    --dur-tab: 150ms;
+    --dur-pill: 150ms;
+    --dur-push: 150ms;
+    --dur-sphere: 0ms;
+  }
+}
+
+/* Feedback di pressione: bottoni .97, icone della barra .92, card e righe .98.
+   Usa la proprietà `scale` (non `transform`): non interferisce con le trasformazioni
+   che i componenti già applicano. Vale per tutti i <button>; .pressable-* per il resto. */
+@layer base {
+  button, .pressable, .pressable-icon, .pressable-card {
+    transition-property: scale;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+  }
+  :where(button:not(:disabled)):active,
+  .pressable:active { scale: .97; }
+  .pressable-icon:active { scale: .92; }
+  .pressable-card:active { scale: .98; }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button:not(:disabled)):active,
+    .pressable:active,
+    .pressable-icon:active,
+    .pressable-card:active { scale: none; }
+  }
+}
+
+/* Contenitori scorrevoli: la barra flottante non copre l'ultimo contenuto */
+.nav-safe-bottom { padding-bottom: var(--nav-clearance); }
+
+/* ═══════════════════════════════════════════════════════════
+   TRANSIZIONI TRA PAGINE (View Transitions API, PageTransitions.tsx)
+   html[data-nav] = tab | push | back, impostato solo durante la transizione
+   ═══════════════════════════════════════════════════════════ */
+
+/* La barra in basso resta ferma: è un gruppo a sé, uguale prima e dopo */
+:where(nav[aria-label="Navigazione principale"]) {
+    view-transition-name: bottom-nav;
+}
+
+/* Tab: la vecchia pagina si dissolve, la nuova sale di 10px */
+html[data-nav="tab"]::view-transition-old(root) {
+    animation: 220ms var(--ease-out) both vt-fade-out;
+}
+html[data-nav="tab"]::view-transition-new(root) {
+    animation: var(--dur-tab) var(--ease-out) both vt-tab-in;
+}
+
+/* Push: la nuova entra da destra con un'ombra a sinistra, la vecchia arretra */
+html[data-nav="push"]::view-transition-old(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-recede;
+}
+html[data-nav="push"]::view-transition-new(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-enter-right;
+    box-shadow: -16px 0 32px rgba(30, 21, 20, 0.14);
+}
+
+/* Indietro: l'inverso, la pagina che esce scivola a destra sopra quella che torna */
+html[data-nav="back"]::view-transition-old(root) {
+    z-index: 1;
+    animation: var(--dur-push) var(--ease-out) both vt-exit-right;
+    box-shadow: -16px 0 32px rgba(30, 21, 20, 0.14);
+}
+html[data-nav="back"]::view-transition-new(root) {
+    animation: var(--dur-push) var(--ease-out) both vt-return;
+}
+
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-tab-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes vt-recede { to { transform: translateX(-22%); opacity: 0.55; } }
+@keyframes vt-enter-right { from { transform: translateX(100%); } }
+@keyframes vt-exit-right { to { transform: translateX(100%); } }
+@keyframes vt-return { from { transform: translateX(-22%); opacity: 0.55; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* Riduci movimento: niente traslazioni né zoom, solo dissolvenza */
+@media (prefers-reduced-motion: reduce) {
+    html[data-nav]::view-transition-old(root) {
+        animation: 150ms linear both vt-fade-out;
+        box-shadow: none;
+    }
+    html[data-nav]::view-transition-new(root) {
+        animation: 150ms linear both vt-fade-in;
+        box-shadow: none;
+    }
+}
+
+/* App installata: fascia dietro ora e batteria quando la pagina scorre (StatusBarScrim.tsx) */
+.status-scrim {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: calc(var(--safe-t) + 6px);
+  z-index: 35;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(248, 246, 241, 0.96) 80%, rgba(248, 246, 241, 0));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-out);
+  view-transition-name: status-scrim;
+}
+.status-scrim.is-on {
+  opacity: 1;
+}
+
+/* App installata: niente footer, quindi in fondo alle pagine con la barra serve lo spazio per la barra */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .pwa-nav-safe-bottom { padding-bottom: var(--nav-clearance); }
 }

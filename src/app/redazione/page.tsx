@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
@@ -19,23 +19,14 @@ export const metadata: Metadata = {
 
 export default function RedazionePage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
-            {/* Minimal Header */}
-            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
-                <Link 
-                    href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
-                    Torna alla Sfera
-                </Link>
-            </header>
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative pwa-nav-safe-bottom">
+            <div className="h-[env(safe-area-inset-top)]" aria-hidden />
 
             {/* Intro Hero */}
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 space-y-12">
                 <div className="space-y-6">
                     <ScrollReveal delay={0.1}>
-                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
+                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.12em] text-[var(--gold)]">
                             Dietro lo <span className="opacity-50 italic">Schermo</span>
                         </h4>
                     </ScrollReveal>
@@ -59,7 +50,7 @@ export default function RedazionePage() {
                         <ScrollReveal key={member.name} delay={0.2 + (i * 0.1)} y={60}>
                             <div className="space-y-4">
                                 <h3 className="text-3xl md:text-5xl font-light">{member.name}</h3>
-                                <p className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-40">{member.role}</p>
+                                <p className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-40">{member.role}</p>
                                 <p className="text-xl leading-relaxed text-[#1a1a1a]/70 max-w-md">{member.bio}</p>
                             </div>
                         </ScrollReveal>
@@ -76,7 +67,7 @@ export default function RedazionePage() {
                 <div className="flex justify-center">
                     <Link 
                         href="/contatti" 
-                        className="px-12 py-4 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.4em] rounded-full hover:bg-[var(--gold)] transition-all duration-500"
+                        className="px-12 py-4 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.12em] rounded-full hover:bg-[var(--gold)] transition-all duration-500"
                     >
                         Invia la tua candidatura
                     </Link>

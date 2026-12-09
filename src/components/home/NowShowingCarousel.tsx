@@ -180,7 +180,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
     }, [movies]);
 
     return (
-        <section id="cinema" className="bg-[var(--bg)] text-[var(--text)] w-full py-20 px-8 md:px-16" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
+        <section id="cinema" className="bg-[var(--bg)] text-[var(--text)] w-full py-16 md:py-20 px-8 md:px-16" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
             <div className="max-w-6xl mx-auto">
                 <header className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-black/5 pb-6">
                     <div>
@@ -191,7 +191,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                     </div>
                     <Link
                         href="/cinema"
-                        className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[44px] font-fragment text-[10px] uppercase tracking-[0.25em] text-[var(--ember)] hover:text-[var(--gold)] transition-colors"
+                        className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[44px] font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--ember)] hover:text-[var(--gold)] transition-colors"
                     >
                         Trova un cinema vicino ⇢
                     </Link>
@@ -204,7 +204,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                             Programmazione in aggiornamento. <br />
                             Torna presto per scoprire le nuove proiezioni selezionate.
                         </p>
-                        <div className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[#1a1a1a]/50 mt-8">
+                        <div className="font-fragment text-[10px] uppercase tracking-[0.12em] text-[#1a1a1a]/50 mt-8">
                             Selezione della redazione
                         </div>
                     </div>
@@ -255,7 +255,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                                             )}
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-50 group-hover:opacity-90 transition-opacity duration-400" />
                                             {movie.inSphere && (
-                                                <span className="absolute top-2 left-2 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[7px] uppercase tracking-[0.15em]">
+                                                <span className="absolute top-2 left-2 rounded-full bg-ink/85 text-[var(--gold)] px-2 py-1 font-fragment text-[7px] uppercase tracking-[0.15em]">
                                                     Nella sfera
                                                 </span>
                                             )}

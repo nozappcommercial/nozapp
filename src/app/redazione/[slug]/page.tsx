@@ -7,7 +7,8 @@ import { trackArticleView } from '@/lib/article-analytics';
 import { getAuthorName } from '@/lib/author';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, User, Clock } from 'lucide-react';
+import { Calendar, User, Clock } from 'lucide-react';
+import TopBar from '@/components/navigation/TopBar';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
@@ -98,28 +99,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     const cover = safeImageSrc(article.cover_image, 'article');
 
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
+            <TopBar section="Redazione" title={article.title} parent="/redazione" />
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta al contenuto */}
-            <section id="titolo" className="min-h-[100svh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
-                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60">
-                    <Link 
-                        href="/sphere" 
-                        className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity group"
-                    >
-                        <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
-                        Torna alla Sfera
-                    </Link>
-                    <span className="opacity-20">/</span>
-                    <Link 
-                        href="/archivio" 
-                        className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity"
-                    >
-                        Archivio NoZapp
-                    </Link>
-                </nav>
+            <section id="titolo" className="min-h-[100svh] flex flex-col justify-end gap-16 px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+5rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+6rem)] md:pb-16 max-w-7xl mx-auto">
                 
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-6xl">
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-fragment text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--gold)]">
                         <span className="flex items-center gap-2">
                             <Calendar size={12} strokeWidth={1.5} />
                             {article.published_at ? formatDate(article.published_at) : ''}
@@ -139,7 +125,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </div>
 
                 <div className="flex justify-start motion-safe:animate-bounce opacity-50">
-                    <a href="#contenuto" className="font-fragment text-[8px] uppercase tracking-[0.4em] py-3">Esplora il contenuto ⇣</a>
+                    <a href="#contenuto" className="font-fragment text-[8px] uppercase tracking-[0.12em] py-3">Esplora il contenuto ⇣</a>
                 </div>
             </section>
             <SectionScrollSnap sectionId="titolo" />
@@ -148,7 +134,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             {/* Featured Image - Animated on scroll (placeholder grafico se la cover manca) */}
             <ScrollReveal 
                 // Dopo lo scatto questo è il primo blocco in alto: sotto ora e batteria nell'app installata
-                className="w-full px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+1.5rem)] max-w-7xl mx-auto mb-20"
+                className="w-full px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+4.5rem)] max-w-7xl mx-auto mb-20"
             >
                 <div className="relative aspect-[21/9] md:aspect-[21/8] overflow-hidden rounded-sm ring-1 ring-black/5">
                     {cover ? (
@@ -190,7 +176,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
                 {citedFilms.length > 0 && (
                     <section aria-labelledby="film-citati" className="space-y-6">
-                        <h2 id="film-citati" className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
+                        <h2 id="film-citati" className="font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--gold)]">
                             I film di cui parliamo
                         </h2>
                         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -206,7 +192,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                                                 {[f.director, f.year].filter(Boolean).join(' · ')}
                                             </span>
                                         </span>
-                                        <span className="font-fragment text-[9px] uppercase tracking-[0.2em] opacity-60 group-hover:opacity-100 whitespace-nowrap">
+                                        <span className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-60 group-hover:opacity-100 whitespace-nowrap">
                                             Apri nella sfera →
                                         </span>
                                     </Link>
@@ -225,19 +211,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                                 <User size={24} strokeWidth={1} className="opacity-40" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="font-fragment text-[9px] uppercase tracking-[0.2em] opacity-40 mb-1">Collaboratore Redazionale</span>
+                                <span className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-40 mb-1">Collaboratore Redazionale</span>
                                 <span className="text-2xl italic">{getAuthorName(article.author)}</span>
                             </div>
-                        </div>
-
-                        <div className="flex gap-4">
-                            <Link 
-                                href="/sphere"
-                                className="flex items-center gap-3 px-8 py-3 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.2em] rounded-full hover:bg-[var(--gold)] transition-all duration-500 group"
-                            >
-                                <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
-                                TORNA ALLA SFERA
-                            </Link>
                         </div>
                     </footer>
                 </div>
