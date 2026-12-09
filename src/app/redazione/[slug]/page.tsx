@@ -7,7 +7,8 @@ import { trackArticleView } from '@/lib/article-analytics';
 import { getAuthorName } from '@/lib/author';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, User, Clock } from 'lucide-react';
+import { Calendar, User, Clock } from 'lucide-react';
+import TopBar from '@/components/navigation/TopBar';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
@@ -99,25 +100,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
+            <TopBar section="Redazione" title={article.title} parent="/redazione" />
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta al contenuto */}
-            <section id="titolo" className="min-h-[100svh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
-                {/* Su mobile i due link vanno su righe separate (prima la "/" restava appesa a fine riga) */}
-                <nav className="flex flex-col items-start gap-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60">
-                    <Link 
-                        href="/sphere" 
-                        className="inline-flex items-center gap-2 min-h-[44px] hover:opacity-100 transition-opacity group"
-                    >
-                        <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
-                        Torna alla Sfera
-                    </Link>
-                    <span className="hidden sm:inline opacity-20" aria-hidden="true">/</span>
-                    <Link 
-                        href="/archivio" 
-                        className="inline-flex items-center gap-2 min-h-[44px] hover:opacity-100 transition-opacity"
-                    >
-                        Archivio NoZapp
-                    </Link>
-                </nav>
+            <section id="titolo" className="min-h-[100svh] flex flex-col justify-end gap-16 px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+5rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+6rem)] md:pb-16 max-w-7xl mx-auto">
                 
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-6xl">
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--gold)]">
@@ -149,7 +134,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             {/* Featured Image - Animated on scroll (placeholder grafico se la cover manca) */}
             <ScrollReveal 
                 // Dopo lo scatto questo è il primo blocco in alto: sotto ora e batteria nell'app installata
-                className="w-full px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+1.5rem)] max-w-7xl mx-auto mb-20"
+                className="w-full px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+4.5rem)] max-w-7xl mx-auto mb-20"
             >
                 <div className="relative aspect-[21/9] md:aspect-[21/8] overflow-hidden rounded-sm ring-1 ring-black/5">
                     {cover ? (
@@ -229,16 +214,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                                 <span className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-40 mb-1">Collaboratore Redazionale</span>
                                 <span className="text-2xl italic">{getAuthorName(article.author)}</span>
                             </div>
-                        </div>
-
-                        <div className="flex gap-4">
-                            <Link 
-                                href="/sphere"
-                                className="flex items-center gap-3 px-8 py-3 bg-black text-white text-[10px] font-fragment uppercase tracking-[0.12em] rounded-full hover:bg-[var(--gold)] transition-all duration-500 group"
-                            >
-                                <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
-                                TORNA ALLA SFERA
-                            </Link>
                         </div>
                     </footer>
                 </div>

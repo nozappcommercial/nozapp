@@ -1,6 +1,6 @@
 import React from 'react';
-import Link from 'next/link';
-import { ArrowLeft, AlertTriangle } from 'lucide-react';
+import TopBar from '@/components/navigation/TopBar';
+import { AlertTriangle } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
 import BackToTop from '@/components/layout/BackToTop';
 
@@ -22,27 +22,23 @@ export interface LegalSection {
 export default function LegalDraftPage({
     eyebrow,
     title,
+    barTitle,
     intro,
     sections,
     lastUpdate,
 }: {
     eyebrow: string;
     title: React.ReactNode;
+    /** Titolo in testo semplice per la barra in alto */
+    barTitle: string;
     intro: string;
     sections: LegalSection[];
     lastUpdate: string;
 }) {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-8 px-8 md:px-16 lg:px-24 max-w-5xl mx-auto">
-                <Link
-                    href="/"
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-40 hover:opacity-100 transition-opacity group"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
-                    Torna a NoZapp
-                </Link>
-            </header>
+            <TopBar section="NoZapp" title={barTitle} parent="/" />
+            <div className="h-[calc(env(safe-area-inset-top)+5rem)]" aria-hidden />
 
             <section className="px-8 md:px-16 lg:px-24 max-w-5xl mx-auto pb-24 space-y-12">
                 <div

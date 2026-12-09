@@ -90,6 +90,7 @@ export const viewport: Viewport = {
 };
 
 import Header from "@/components/layout/Header";
+import { NavHistoryTracker } from "@/components/navigation/useBack";
 
 export default function RootLayout({
   children,
@@ -110,6 +111,7 @@ export default function RootLayout({
           <RouteProgress />
         </Suspense>
         <AuthHandler />
+        <NavHistoryTracker />
         <Header />
         {children}
         <Analytics />

@@ -1,10 +1,9 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clapperboard, MapPin, Play, Sparkles } from 'lucide-react';
-import BackLink from '@/components/cinema/BackLink';
+import { Clapperboard, Play, Sparkles } from 'lucide-react';
+import FilmChrome, { ParallaxHero } from '@/components/navigation/FilmChrome';
 import { cinemaThemeVars } from '@/components/cinema/theme';
 import SectionScrollSnap from '@/components/layout/SectionScrollSnap';
 import Footer from '@/components/layout/Footer';
@@ -60,9 +59,8 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
     if (data.status === 'not_found') notFound();
 
     const { details, pick, catalog, tmdbUnavailable } = data;
-    const back = da === 'sfera'
-        ? { href: '/sphere#cinema', label: 'Torna alla Sfera' }
-        : { href: '/cinema', label: 'Film al cinema' };
+    // Indietro: la pagina precedente se si arriva da dentro l'app, altrimenti la sezione d'origine
+    const parent = da === 'sfera' ? '/sphere' : '/cinema';
 
     const title = details?.title ?? pick?.title ?? 'Film';
     const poster = tmdbImage(details?.posterPath, 'w500') ?? safeImageSrc(pick?.posterUrl, 'cinema');
@@ -77,12 +75,15 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
 
     return (
         <main style={cinemaThemeVars} className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-gold/20">
+            <FilmChrome title={title} parent={parent} ctaHref="/cinema" />
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta alla scheda */}
             <section id="film-titolo" className="relative min-h-[100svh] flex flex-col overflow-hidden">
                 {backdrop ? (
                     // Su mobile l'immagine (orizzontale) occupa la parte alta; sizes ampio perché object-cover la ritaglia
                     <div className="absolute inset-x-0 top-0 h-[62%] md:h-full">
-                        <Image src={backdrop} alt="" fill priority sizes="(max-width: 768px) 250vw, 100vw" className="object-cover" />
+                        <ParallaxHero className="absolute inset-0">
+                            <Image src={backdrop} alt="" fill priority sizes="(max-width: 768px) 250vw, 100vw" className="object-cover" />
+                        </ParallaxHero>
                         <div
                             className="absolute inset-0"
                             style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(250,247,242,0) 30%, rgba(250,247,242,0.82) 62%, #faf7f2 88%)' }}
@@ -96,11 +97,8 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                     </div>
                 ) : null}
 
-                <div className={`relative z-10 w-full max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))] ${backdrop ? 'text-white' : ''}`}>
-                    <BackLink href={back.href} label={back.label} fromApp={da === 'sfera' || da === 'cinema'} onImage={Boolean(backdrop)} />
-                </div>
 
-                <div className="relative z-10 mt-auto w-full max-w-5xl mx-auto px-5 md:px-12 pb-6 md:pb-10">
+                <div className="relative z-10 mt-auto w-full max-w-5xl mx-auto px-5 md:px-12 pb-[calc(env(safe-area-inset-bottom)+5rem)]">
                     <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,11rem)_1fr] md:grid-cols-[16rem_1fr] gap-5 md:gap-10 items-end">
                         <div className="relative w-full aspect-[2/3] overflow-hidden rounded border border-black/5 bg-black/5 shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
                             {poster ? (
@@ -135,17 +133,11 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
             </section>
             <SectionScrollSnap sectionId="film-titolo" />
 
-            <div id="scheda" className="relative max-w-5xl mx-auto px-5 md:px-12 pt-[calc(env(safe-area-inset-top)+2.5rem)] md:pt-[calc(env(safe-area-inset-top)+4rem)] pb-24">
+            <div id="scheda" className="relative max-w-5xl mx-auto px-5 md:px-12 pt-[calc(env(safe-area-inset-top)+5rem)] md:pt-[calc(env(safe-area-inset-top)+6rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)]">
                 <div className="grid md:grid-cols-[16rem_1fr] gap-10">
                     {/* Colonna laterale: azioni e scheda tecnica (su mobile in testa alla scheda) */}
                     <aside className="space-y-8">
                         <div className="flex flex-col gap-3">
-                            <Link
-                                href="/cinema"
-                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full bg-[var(--ember)] text-white font-fragment text-[10px] uppercase tracking-[0.12em] hover:opacity-90 transition-opacity"
-                            >
-                                <MapPin size={14} aria-hidden /> Trova un cinema vicino
-                            </Link>
                             {details?.trailerKey && (
                                 <a
                                     href={`https://www.youtube.com/watch?v=${details.trailerKey}`}

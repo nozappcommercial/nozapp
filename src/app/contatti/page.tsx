@@ -1,7 +1,6 @@
 import React from 'react';
-import Link from 'next/link';
+import TopBar from '@/components/navigation/TopBar';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
 import { CONTACT_EMAILS } from '@/lib/site-contacts';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
@@ -23,17 +22,8 @@ function emailWithBreak(email: string) {
 export default function ContattiPage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            {/* Minimal Header */}
-            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
-                <Link 
-                    href="/sphere"
-                    prefetch={false} 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60 hover:opacity-100 transition-opacity group"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
-                    Torna alla Sfera
-                </Link>
-            </header>
+            <TopBar section="NoZapp" title="Contatti" parent="/" />
+            <div className="h-[calc(env(safe-area-inset-top)+3.5rem)]" aria-hidden />
 
             {/* Content Section */}
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 grid grid-cols-1 lg:grid-cols-2 gap-24">
