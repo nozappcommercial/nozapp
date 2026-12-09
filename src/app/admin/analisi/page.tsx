@@ -71,7 +71,7 @@ export default function AdminAnalysisPage() {
                         </div>
                         <div className="space-y-1">
                             <div className="text-4xl font-medium tracking-tighter">{m.value}{m.suffix && <span className="text-[10px] uppercase tracking-widest text-black/20 ml-2">{m.suffix}</span>}</div>
-                            <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-black/40">{m.label}</div>
+                            <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-black/40">{m.label}</div>
                         </div>
                     </div>
                 ))}
@@ -173,7 +173,7 @@ export default function AdminAnalysisPage() {
                                 <span className="text-white/20 font-serif text-3xl italic group-hover:text-[var(--gold)] transition-colors">0{i+1}</span>
                                 <div className="space-y-1">
                                     <div className="text-md font-medium text-white/90 truncate max-w-[200px] md:max-w-md">{art.title}</div>
-                                    <div className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/30">ID Articolo: {art.id.slice(0, 8)}...</div>
+                                    <div className="text-[9px] font-mono uppercase tracking-[0.12em] text-white/30">ID Articolo: {art.id.slice(0, 8)}...</div>
                                 </div>
                             </div>
                             <div className="flex flex-col items-end">

@@ -37,7 +37,7 @@ export default function LegalDraftPage({
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-8 px-8 md:px-16 lg:px-24 max-w-5xl mx-auto">
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-40 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-40 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
                     Torna a NoZapp
@@ -51,7 +51,7 @@ export default function LegalDraftPage({
                 >
                     <AlertTriangle className="shrink-0 text-[var(--ember)]" size={22} strokeWidth={1.5} />
                     <div className="space-y-1">
-                        <p className="font-fragment text-[11px] uppercase tracking-[0.3em] text-[var(--ember)]">
+                        <p className="font-fragment text-[11px] uppercase tracking-[0.12em] text-[var(--ember)]">
                             Bozza — testo da far verificare
                         </p>
                         <p className="text-lg leading-relaxed opacity-70">
@@ -62,14 +62,14 @@ export default function LegalDraftPage({
                 </div>
 
                 <div className="space-y-6">
-                    <p className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">{eyebrow}</p>
+                    <p className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.12em] text-[var(--gold)]">{eyebrow}</p>
                     <h1 className="text-6xl md:text-8xl font-light leading-[0.9] tracking-tight text-[#1a1a1a]">{title}</h1>
                     <p className="text-2xl font-light leading-relaxed text-[#1a1a1a]/60 max-w-3xl">{intro}</p>
-                    <p className="font-fragment text-[10px] uppercase tracking-[0.3em] opacity-40">Ultimo aggiornamento della struttura: {lastUpdate}</p>
+                    <p className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-40">Ultimo aggiornamento della struttura: {lastUpdate}</p>
                 </div>
 
                 <nav aria-label="Indice" className="border-y border-black/5 py-6">
-                    <ol className="grid grid-cols-1 md:grid-cols-2 gap-2 font-fragment text-[11px] uppercase tracking-[0.2em]">
+                    <ol className="grid grid-cols-1 md:grid-cols-2 gap-2 font-fragment text-[11px] uppercase tracking-[0.12em]">
                         {sections.map((s, i) => (
                             <li key={s.id}>
                                 <a href={`#${s.id}`} className="opacity-60 hover:opacity-100 hover:text-[var(--gold)]">
@@ -85,7 +85,7 @@ export default function LegalDraftPage({
                         <section key={s.id} id={s.id} className="space-y-4 scroll-mt-24">
                             <h2 className="text-3xl md:text-4xl font-light">{i + 1}. {s.title}</h2>
                             <div className="p-5 rounded-sm bg-black/[0.03] border border-black/5">
-                                <p className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-40 mb-3">Da redigere · contenuti previsti</p>
+                                <p className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-40 mb-3">Da redigere · contenuti previsti</p>
                                 <ul className="list-disc pl-5 space-y-1.5 text-lg leading-relaxed opacity-70">
                                     {s.notes.map(n => <li key={n}>{n}</li>)}
                                 </ul>

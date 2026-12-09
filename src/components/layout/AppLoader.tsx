@@ -96,7 +96,7 @@ export default function AppLoader() {
 
         .nzl-sub {
           font-family: var(--font-fragment-mono), monospace;
-          font-size: 9px; letter-spacing: 0.26em;
+          font-size: 9px; letter-spacing: 0.12em;
           text-transform: uppercase;
           color: rgba(181,140,42,0.65);
           animation: nzFadeUp 0.2s 0.12s ease both;

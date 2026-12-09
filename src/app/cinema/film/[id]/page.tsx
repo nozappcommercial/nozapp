@@ -112,7 +112,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
 
                         <header className="space-y-3 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-fragment text-[9px] uppercase tracking-[0.3em]">
+                                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-fragment text-[9px] uppercase tracking-[0.12em]">
                                     <Clapperboard size={12} strokeWidth={1.5} aria-hidden />
                                     {pick ? 'Scelto dalla redazione' : 'In sala'}
                                 </span>
@@ -124,12 +124,12 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                             </div>
                             <h1 className="text-4xl sm:text-5xl md:text-7xl font-light leading-[0.9] tracking-tight break-words">{title}</h1>
                             {details?.originalTitle && <p className={`text-lg md:text-xl opacity-55 leading-tight ${isLatinScript(details.originalTitle) ? 'italic' : ''}`}>{details.originalTitle}</p>}
-                            {meta && <p className="font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">{meta}</p>}
+                            {meta && <p className="font-fragment text-[10px] uppercase tracking-[0.12em] opacity-60">{meta}</p>}
                         </header>
                     </div>
 
                     <div className="mt-6 md:mt-10 opacity-50 motion-safe:animate-bounce">
-                        <a href="#scheda" className="inline-block py-3 font-fragment text-[8px] uppercase tracking-[0.4em]">Scopri il film ⇣</a>
+                        <a href="#scheda" className="inline-block py-3 font-fragment text-[8px] uppercase tracking-[0.12em]">Scopri il film ⇣</a>
                     </div>
                 </div>
             </section>
@@ -142,7 +142,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                         <div className="flex flex-col gap-3">
                             <Link
                                 href="/cinema"
-                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full bg-[var(--ember)] text-white font-fragment text-[10px] uppercase tracking-[0.25em] hover:opacity-90 transition-opacity"
+                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full bg-[var(--ember)] text-white font-fragment text-[10px] uppercase tracking-[0.12em] hover:opacity-90 transition-opacity"
                             >
                                 <MapPin size={14} aria-hidden /> Trova un cinema vicino
                             </Link>
@@ -151,7 +151,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                                     href={`https://www.youtube.com/watch?v=${details.trailerKey}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full border border-ink/15 font-fragment text-[10px] uppercase tracking-[0.25em] hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors"
+                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full border border-ink/15 font-fragment text-[10px] uppercase tracking-[0.12em] hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors"
                                 >
                                     <Play size={14} aria-hidden /> Guarda il trailer
                                 </a>
@@ -228,7 +228,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
     return (
-        <h2 id={id} className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[var(--gold)] border-b border-black/5 pb-3">
+        <h2 id={id} className="font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--gold)] border-b border-black/5 pb-3">
             {children}
         </h2>
     );
@@ -237,7 +237,7 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
 function Fact({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <dt className="font-fragment text-[9px] uppercase tracking-[0.2em] opacity-50">{label}</dt>
+            <dt className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-50">{label}</dt>
             <dd className="leading-snug">{value}</dd>
         </div>
     );

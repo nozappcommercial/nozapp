@@ -80,7 +80,7 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
                             Approfondimenti in arrivo. <br className="hidden md:block" />
                             La nostra redazione sta preparando nuovi contenuti esclusivi per te.
                         </p>
-                        <div className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-20 mt-8">
+                        <div className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-20 mt-8">
                             Stay tuned
                         </div>
                     </div>
@@ -113,7 +113,7 @@ export default function EditorialSection({ articles = [] }: { articles: Article[
 
                                 {/* Meta & Title */}
                                 <div className="flex flex-col flex-1">
-                                    <div className="font-fragment text-[9px] uppercase tracking-[0.2em] text-[var(--ember)] mb-3 opacity-80">
+                                    <div className="font-fragment text-[9px] uppercase tracking-[0.12em] text-[var(--ember)] mb-3 opacity-80">
                                         {article.published_at ? formatDate(article.published_at) : ''}
                                     </div>
                                     <h3 className="text-2xl md:text-3xl leading-snug mb-4 group-hover:text-[var(--gold)] transition-colors">

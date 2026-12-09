@@ -191,7 +191,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                     </div>
                     <Link
                         href="/cinema"
-                        className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[44px] font-fragment text-[10px] uppercase tracking-[0.25em] text-[var(--ember)] hover:text-[var(--gold)] transition-colors"
+                        className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[44px] font-fragment text-[10px] uppercase tracking-[0.12em] text-[var(--ember)] hover:text-[var(--gold)] transition-colors"
                     >
                         Trova un cinema vicino ⇢
                     </Link>
@@ -204,7 +204,7 @@ export default function NowShowingCarousel({ movies = [] }: NowShowingCarouselPr
                             Programmazione in aggiornamento. <br />
                             Torna presto per scoprire le nuove proiezioni selezionate.
                         </p>
-                        <div className="font-fragment text-[10px] uppercase tracking-[0.3em] text-[#1a1a1a]/50 mt-8">
+                        <div className="font-fragment text-[10px] uppercase tracking-[0.12em] text-[#1a1a1a]/50 mt-8">
                             Selezione della redazione
                         </div>
                     </div>

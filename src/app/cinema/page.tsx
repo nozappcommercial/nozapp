@@ -45,7 +45,7 @@ export default async function CinemaPage() {
                 <header className="space-y-8">
                     <Link
                         href="/sphere"
-                        className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity"
+                        className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60 hover:opacity-100 transition-opacity"
                     >
                         <ArrowLeft size={12} aria-hidden />
                         Torna alla Sfera
@@ -53,7 +53,7 @@ export default async function CinemaPage() {
                     <div className="space-y-5">
                         <div className="flex items-center gap-3 text-[var(--gold)]">
                             <Clapperboard size={16} strokeWidth={1.5} />
-                            <span className="font-fragment text-[10px] uppercase tracking-[0.3em]">In sala ora</span>
+                            <span className="font-fragment text-[10px] uppercase tracking-[0.12em]">In sala ora</span>
                         </div>
                         <h1 className="text-6xl md:text-8xl font-light leading-[0.85] tracking-tighter">
                             Film al <em className="italic text-[var(--gold)]">cinema</em>

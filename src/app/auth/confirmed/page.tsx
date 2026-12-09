@@ -28,7 +28,7 @@ export default function ConfirmedPage() {
         <div className="pt-6">
           <Link 
             href="/login"
-            className="inline-block bg-[#1A1614] text-[#F2EDE3] px-12 py-4 rounded-full text-xs tracking-[0.2em] font-mono uppercase hover:bg-[#B8895A] transition-all duration-300"
+            className="inline-block bg-[#1A1614] text-[#F2EDE3] px-12 py-4 rounded-full text-xs tracking-[0.12em] font-mono uppercase hover:bg-[#B8895A] transition-all duration-300"
           >
             Accedi
           </Link>

@@ -51,7 +51,7 @@ export const ONBOARDING_CSS = `
 .ob-eyebrow {
   font-family: var(--ob-mono);
   font-size: clamp(9px,1.5vw,11px);
-  letter-spacing: 0.28em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-gold);
   margin-bottom: clamp(20px,4vh,36px);
   animation: ob-au 0.55s ease both;
@@ -77,10 +77,11 @@ export const ONBOARDING_CSS = `
   animation: ob-au 0.55s 0.16s ease both;
 }
 .ob-w-desc {
+  /* Paragrafo: niente maiuscolo spaziato; colore con contrasto ≥ 4.5:1 sulla carta */
   font-family: var(--ob-mono);
-  font-size: clamp(9px,1.4vw,10px);
-  letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--ob-ink-faint); max-width: 320px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ob-ink-light); max-width: 340px;
   line-height: 1.9; margin: 0 0 clamp(36px,6vh,60px) 0;
   animation: ob-au 0.55s 0.24s ease both;
 }
@@ -91,7 +92,7 @@ export const ONBOARDING_CSS = `
 .ob-btn-p {
   font-family: var(--ob-mono);
   font-size: clamp(10px,1.5vw,12px);
-  letter-spacing: 0.22em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-cream); background: var(--ob-ink);
   border: none; cursor: pointer; border-radius: var(--ob-r);
   padding: clamp(14px,2vh,18px) clamp(36px,5vw,56px);
@@ -105,7 +106,7 @@ export const ONBOARDING_CSS = `
   min-height: 44px; margin-top: 14px; padding: 0 16px;
   font-family: var(--ob-mono);
   font-size: clamp(9px,1.3vw,11px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-light); text-decoration: none;
   transition: color 0.2s;
 }
@@ -139,7 +140,7 @@ export const ONBOARDING_CSS = `
 .ob-step-lbl {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.2vw,10px);
-  letter-spacing: 0.22em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -166,7 +167,7 @@ export const ONBOARDING_CSS = `
 .ob-stage-headline p {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.2vw,10px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -233,7 +234,7 @@ export const ONBOARDING_CSS = `
 /* swipe hint */
 .ob-swipe-hint {
   font-family: var(--ob-mono);
-  font-size: 9px; letter-spacing: 0.18em;
+  font-size: 9px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--ob-ink-faint);
 }
 
@@ -324,7 +325,7 @@ export const ONBOARDING_CSS = `
 .ob-btn-cont {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.1vw,10px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   padding: clamp(9px,1.4vh,12px) clamp(18px,2.5vw,28px);
   border: none; cursor: pointer; border-radius: var(--ob-r);
   transition: background 0.2s, transform 0.12s;
@@ -363,7 +364,7 @@ export const ONBOARDING_CSS = `
 .ob-conf-hero-sub {
   font-family: var(--ob-mono);
   font-size: clamp(9px,1.2vw,11px);
-  letter-spacing: 0.22em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint); margin-top: 20px;
 }
 .ob-conf-scroll-arrow {
@@ -410,7 +411,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-sub {
   font-family: var(--ob-mono);
   font-size: clamp(7px,1vw,9px);
-  letter-spacing: 0.18em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint); margin-top: 6px;
 }
 
@@ -452,7 +453,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-rank-lbl {
   font-family: var(--ob-mono);
   font-size: clamp(7px,0.9vw,9px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-gold);
   display: flex; align-items: center; gap: 5px;
   margin-bottom: 7px;
@@ -574,7 +575,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-count {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1vw,10px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -622,7 +623,7 @@ export const ONBOARDING_CSS = `
 .ob-done-card-label {
   font-family: var(--ob-mono);
   font-size: clamp(7px,1vw,9px);
-  letter-spacing: 0.2em; text-transform: uppercase;
+  letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-faint); text-align: center;
   line-height: 1.7;
 }
@@ -727,7 +728,7 @@ export const ONBOARDING_CSS = `
 }
 .ob-reserves { margin: 48px auto 0; max-width: 760px; text-align: center; }
 .ob-reserves-title {
-  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ob-ink-light); margin-bottom: 12px;
 }
 .ob-reserves-title span { opacity: 0.6; }

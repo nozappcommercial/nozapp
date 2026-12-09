@@ -51,7 +51,7 @@ export default function BackToTop() {
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-[var(--gold)] transition-all duration-500 shadow-xl group-active:scale-90 ${overFooter ? 'bg-[#f5f1ea] text-black' : 'bg-black text-white'}`}>
                         <ChevronUp size={16} strokeWidth={1.5} />
                     </div>
-                    <span aria-hidden="true" className="font-fragment text-[8px] uppercase tracking-[0.3em] opacity-0 group-hover:opacity-40 transition-opacity duration-500">
+                    <span aria-hidden="true" className="font-fragment text-[8px] uppercase tracking-[0.12em] opacity-0 group-hover:opacity-40 transition-opacity duration-500">
                         Torna Su
                     </span>
                 </motion.button>

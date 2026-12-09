@@ -55,7 +55,7 @@ export default function Footer() {
                             <h2 className="text-3xl md:text-5xl font-light tracking-tight leading-none">
                                 NoZapp <em className="text-[var(--gold)] italic">Sphere</em>
                             </h2>
-                            <p className="font-fragment text-[10px] md:text-[11px] tracking-[0.25em] uppercase text-white/60">
+                            <p className="font-fragment text-[10px] md:text-[11px] tracking-[0.12em] uppercase text-white/60">
                                 Esplorazione visiva del cinema · Dal 1990 ad oggi
                             </p>
                         </div>
@@ -66,7 +66,7 @@ export default function Footer() {
 
                     {/* Navigation Links */}
                     <div className="lg:col-span-3 space-y-6 md:space-y-8">
-                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.35em] text-white/55">Navigazione</h4>
+                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.12em] text-white/55">Navigazione</h4>
                         <nav className="flex flex-col gap-3 md:gap-4" aria-label="Navigazione del sito">
                             {footerLinks.map((link) => (
                                 <Link 
@@ -88,7 +88,7 @@ export default function Footer() {
                         TODO (D3): riattivare il blocco "Seguici" (icone social) e il blocco "Newsletter"
                         (serve un form collegato a un servizio di invio) in questa colonna. */}
                     <div className="lg:col-span-4 space-y-6 md:space-y-8">
-                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.35em] text-white/55">Informazioni</h4>
+                        <h4 className="font-fragment text-[10px] uppercase tracking-[0.12em] text-white/55">Informazioni</h4>
                         <nav className="flex flex-col gap-3 md:gap-4" aria-label="Informazioni legali">
                             {legalLinks.map((link) => (
                                 <Link
@@ -107,7 +107,7 @@ export default function Footer() {
                 <div className="pt-8 md:pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6 text-center md:text-left">
                     {/* Contrasto leggibile sul fondo scuro (prima opacità 30% su testo da 8px).
                         Privacy e Cookie sono già nella colonna "Informazioni": niente doppioni qui. */}
-                    <div className="font-fragment text-[10px] uppercase tracking-[0.2em] text-white/55">
+                    <div className="font-fragment text-[10px] uppercase tracking-[0.12em] text-white/55">
                         © {new Date().getFullYear()} NoZapp. <br className="md:hidden" /> Tutti i diritti riservati.
                     </div>
                     <div className="font-fragment text-[10px] tracking-[0.15em] italic text-white/45">
