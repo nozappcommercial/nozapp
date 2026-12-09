@@ -103,3 +103,67 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── Motion e safe area (revisione di design) ───────────────────────
+   Si animano solo transform e opacity (più background/color per gli stati).
+   Le durate si accorciano con "riduci movimento"; le traslazioni spariscono. */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --dur-press: 120ms;
+  --dur-micro: 240ms;
+  --dur-tab: 320ms;
+  --dur-pill: 360ms;
+  --dur-push: 440ms;
+  --dur-sphere: 560ms;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  /* Spazio da lasciare in fondo ai contenuti scorrevoli sotto la barra flottante */
+  --nav-clearance: calc(var(--safe-b) + 96px);
+
+  /* Palette di riferimento della revisione */
+  --paper: #F8F6F1;
+  --paper-2: #FFFDF9;
+  --ink: #1E1514;
+  --ink-2: #6B6460;
+  --line: #E2DACD;
+  --bordeaux: #7A2230;
+  --oro: #B08A2E;
+  --petrolio: #3B8C9C;
+  --footer-ink: #1B1817;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-micro: 150ms;
+    --dur-tab: 150ms;
+    --dur-pill: 150ms;
+    --dur-push: 150ms;
+    --dur-sphere: 0ms;
+  }
+}
+
+/* Feedback di pressione: bottoni .97, icone della barra .92, card e righe .98.
+   Usa la proprietà `scale` (non `transform`): non interferisce con le trasformazioni
+   che i componenti già applicano. Vale per tutti i <button>; .pressable-* per il resto. */
+@layer base {
+  button, .pressable, .pressable-icon, .pressable-card {
+    transition-property: scale;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+  }
+  :where(button:not(:disabled)):active,
+  .pressable:active { scale: .97; }
+  .pressable-icon:active { scale: .92; }
+  .pressable-card:active { scale: .98; }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button:not(:disabled)):active,
+    .pressable:active,
+    .pressable-icon:active,
+    .pressable-card:active { scale: none; }
+  }
+}
+
+/* Contenitori scorrevoli: la barra flottante non copre l'ultimo contenuto */
+.nav-safe-bottom { padding-bottom: var(--nav-clearance); }

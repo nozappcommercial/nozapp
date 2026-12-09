@@ -22,7 +22,7 @@ export default function BackLink({ href, label, fromApp, onImage = false }: { hr
                     router.back();
                 }
             }}
-            className={`inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.4em] transition-opacity ${onImage ? '-ml-3 px-4 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/55' : 'opacity-70 hover:opacity-100'}`}
+            className={`inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.12em] transition-opacity ${onImage ? '-ml-3 px-4 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/55' : 'opacity-70 hover:opacity-100'}`}
         >
             <ArrowLeft size={12} aria-hidden />
             {label}

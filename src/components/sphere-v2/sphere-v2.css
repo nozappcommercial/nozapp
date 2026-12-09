@@ -79,7 +79,7 @@ body.dragging {
     font-size: 10px;
     text-transform: uppercase;
     color: var(--gold);
-    letter-spacing: 0.25em;
+    letter-spacing: 0.12em;
     opacity: 0.8;
 }
 
@@ -127,7 +127,7 @@ body.dragging {
 .shell-empty-overlay .se-eyebrow {
     font-family: var(--font-fragment-mono), monospace;
     font-size: 10px;
-    letter-spacing: .2em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     opacity: .6;
     margin-bottom: 8px;
@@ -148,7 +148,7 @@ body.dragging {
 .p-section {
     font-family: var(--font-fragment-mono), monospace;
     font-size: 9px;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--text);
     opacity: 0.72;
@@ -936,7 +936,7 @@ body.dragging {
     gap: 6px;
     font-family: var(--font-fragment-mono), monospace;
     font-size: 9.5px;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: rgba(22, 10, 12, 0.72);
 }

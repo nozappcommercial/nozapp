@@ -20,7 +20,7 @@ export default function ManifestoPage() {
                 <Link 
                     href="/sphere"
                     prefetch={false} 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                     Torna alla Sfera
@@ -28,7 +28,7 @@ export default function ManifestoPage() {
 
                 <div className="space-y-6">
                     <ScrollReveal delay={0.1}>
-                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
+                        <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.12em] text-[var(--gold)]">
                             Il nostro <span className="opacity-50 italic">Manifesto</span>
                         </h4>
                     </ScrollReveal>
@@ -40,7 +40,7 @@ export default function ManifestoPage() {
                 </div>
 
                 <div className="flex justify-start motion-safe:animate-bounce opacity-50">
-                    <span className="font-fragment text-[8px] uppercase tracking-[0.4em]">Il perché della Sfera ⇢</span>
+                    <span className="font-fragment text-[8px] uppercase tracking-[0.12em]">Il perché della Sfera ⇢</span>
                 </div>
             </section>
             {/* Content Section */}

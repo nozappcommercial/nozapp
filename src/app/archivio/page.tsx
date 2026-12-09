@@ -36,7 +36,7 @@ export default async function ArchivioPage() {
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">
                 <Link 
                     href="/sphere" 
-                    className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.12em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
                     <ArrowLeft size={12} aria-hidden className="group-hover:-translate-x-1 transition-transform" />
                     Torna alla Sfera
@@ -45,7 +45,7 @@ export default async function ArchivioPage() {
                 <div className="space-y-6">
                     <div className="flex items-center gap-3 text-[var(--gold)]">
                         <Archive size={16} strokeWidth={1.5} />
-                        <span className="font-fragment text-[10px] uppercase tracking-[0.3em]">Memoria Storica</span>
+                        <span className="font-fragment text-[10px] uppercase tracking-[0.12em]">Memoria Storica</span>
                     </div>
                     <h1 className="text-7xl md:text-9xl font-light leading-[0.8] tracking-tighter">
                         L’<em className="italic text-[var(--gold)]">Archivio</em>
@@ -89,14 +89,14 @@ export default async function ArchivioPage() {
                                         <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-500" />
                                         
                                         {isExpired && (
-                                            <div className="absolute top-4 right-4 px-3 py-1 bg-black/80 text-white text-[8px] font-fragment uppercase tracking-[0.2em] rounded-full">
+                                            <div className="absolute top-4 right-4 px-3 py-1 bg-black/80 text-white text-[8px] font-fragment uppercase tracking-[0.12em] rounded-full">
                                                 Archiviato
                                             </div>
                                         )}
                                     </div>
                                     
                                     <div className="space-y-4">
-                                        <div className="flex items-center gap-4 font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">
+                                        <div className="flex items-center gap-4 font-fragment text-[10px] uppercase tracking-[0.12em] opacity-60">
                                             <span>{article.published_at ? formatDate(article.published_at) : ''}</span>
                                             <span className="h-px w-8 bg-black/10" />
                                             <span>{getAuthorName(article.author)}</span>
@@ -109,7 +109,7 @@ export default async function ArchivioPage() {
                                                 {article.excerpt}
                                             </p>
                                         )}
-                                        <div className="pt-4 flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.2em] opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-[-10px] group-hover:translate-x-0">
+                                        <div className="pt-4 flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.12em] opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-[-10px] group-hover:translate-x-0">
                                             Leggi il contenuto ⇢
                                         </div>
                                     </div>

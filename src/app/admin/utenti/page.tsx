@@ -165,7 +165,7 @@ export default function AdminUsersPage() {
                 value={user.role}
                 onChange={(e) => handleRoleChangeRequest(user.id, e.target.value)}
                 aria-label={`Ruolo di ${user.display_name || user.email || 'utente'}`}
-                className={`text-[9px] font-mono uppercase tracking-[0.2em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${compact ? 'min-h-[40px]' : ''} ${
+                className={`text-[9px] font-mono uppercase tracking-[0.12em] rounded-xl px-3 py-2 border outline-none cursor-pointer transition-all ${compact ? 'min-h-[40px]' : ''} ${
                     user.role !== 'base'
                         ? 'bg-black text-white border-black shadow-lg shadow-black/10'
                         : 'bg-black/5 text-black/40 border-black/5 hover:border-black/20'
@@ -281,7 +281,7 @@ export default function AdminUsersPage() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse min-w-[900px]">
                             <thead>
-                                <tr className="bg-[#0a0a0a] font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
+                                <tr className="bg-[#0a0a0a] font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
                                     <th className="px-10 py-6 border-b border-white/5">Utente</th>
                                     <th className="px-8 py-6 border-b border-white/5">Bio & Area</th>
                                     <th className="px-8 py-6 border-b border-white/5">Genere</th>
