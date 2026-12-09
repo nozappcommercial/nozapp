@@ -2,22 +2,33 @@ import { expect, test } from '@playwright/test';
 
 /** Pagine e file accessibili senza login (nessun account necessario) */
 
-test('la pagina di login si carica e le schede Login/Registrazione funzionano da tastiera', async ({ page }) => {
+test('login a ingresso unico: email, poi password con Accedi o Crea account, da tastiera', async ({ page }) => {
     await page.goto('/login');
-    const login = page.getByRole('tab', { name: 'Login' });
-    const register = page.getByRole('tab', { name: 'Registrazione' });
-    await expect(login).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continua con Google' })).toBeVisible();
+    const email = page.getByLabel('Email', { exact: true });
+    await expect(email).toBeVisible();
 
-    await login.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(register).toHaveAttribute('aria-selected', 'true');
-    await expect(register).toBeFocused();
-    await expect(page.getByLabel('Nome Utente')).toBeVisible();
+    // Email non valida: resta al primo passo con un messaggio
+    await email.fill('non-una-email');
+    await email.press('Enter');
+    await expect(page.getByText('Formato email non valido')).toBeVisible();
 
-    await page.keyboard.press('ArrowLeft');
-    await expect(login).toHaveAttribute('aria-selected', 'true');
-    await expect(login).toBeFocused();
+    // Email valida (nessun invio a Supabase): passo 2 con la password già a fuoco
+    await email.fill('prova@example.com');
+    await email.press('Enter');
+    const password = page.getByLabel('Password', { exact: true });
+    await expect(password).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Accedi', exact: true })).toBeVisible();
+
+    // "Crea account" chiede anche il nome; si torna indietro con "Ho già un account"
+    await page.getByRole('button', { name: 'Crea account', exact: true }).click();
+    await expect(page.getByLabel('Come ti chiami')).toBeVisible();
+    await page.getByRole('button', { name: 'Ho già un account: accedi' }).click();
+    await expect(page.getByLabel('Come ti chiami')).toHaveCount(0);
+
+    // "Cambia" riporta al primo passo con l'email conservata
+    await page.getByRole('button', { name: 'Cambia' }).click();
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('prova@example.com');
 });
 
 for (const path of ['/manifesto', '/contatti', '/privacy', '/cookie', '/login']) {
