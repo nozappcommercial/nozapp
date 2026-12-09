@@ -97,10 +97,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="it" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${fragmentMono.variable} ${playfair.variable} antialiased`}
-      >
+    // Variabili dei font su <html>: le variabili in :root che le richiamano (--ob-serif
+    // dell'onboarding, --font-serif del login…) erano vuote quando stavano su <body>
+    <html
+      lang="it"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${fragmentMono.variable} ${playfair.variable}`}
+    >
+      <body className="antialiased">
         <AppLoader />
         <Suspense fallback={null}>
           <RouteProgress />
