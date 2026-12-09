@@ -98,21 +98,22 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     const cover = safeImageSrc(article.cover_image, 'article');
 
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta al contenuto */}
             <section id="titolo" className="min-h-[100svh] flex flex-col justify-between px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+4rem)] md:pb-16 max-w-7xl mx-auto">
-                <nav className="flex flex-wrap items-center gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60">
+                {/* Su mobile i due link vanno su righe separate (prima la "/" restava appesa a fine riga) */}
+                <nav className="flex flex-col items-start gap-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60">
                     <Link 
                         href="/sphere" 
-                        className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity group"
+                        className="inline-flex items-center gap-2 min-h-[44px] hover:opacity-100 transition-opacity group"
                     >
                         <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
                         Torna alla Sfera
                     </Link>
-                    <span className="opacity-20">/</span>
+                    <span className="hidden sm:inline opacity-20" aria-hidden="true">/</span>
                     <Link 
                         href="/archivio" 
-                        className="inline-flex items-center gap-2 hover:opacity-100 transition-opacity"
+                        className="inline-flex items-center gap-2 min-h-[44px] hover:opacity-100 transition-opacity"
                     >
                         Archivio NoZapp
                     </Link>

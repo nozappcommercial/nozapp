@@ -1023,6 +1023,12 @@ body.dragging {
     scrollbar-color: rgba(22, 10, 12, 0.2) transparent;
 }
 
+/* C'è altro contenuto sotto: sfuma il bordo inferiore invece di tagliare a metà riga */
+.sv2-area-scroll[data-more] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
 .sv2-area-tags {
     flex: 0 0 96px;
 }

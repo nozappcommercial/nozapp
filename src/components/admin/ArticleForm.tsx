@@ -196,7 +196,7 @@ export default function ArticleForm({ initialData, isEditing = false, initialFil
                                 onChange={handleChange}
                                 required
                                 placeholder="titolo-articolo"
-                                className="flex-1 min-w-0 w-full bg-white/50 px-2 py-1.5 sm:py-0.5 rounded border border-black/5 focus:outline-none focus:border-[var(--gold)]/30"
+                                className="flex-1 min-w-0 w-full bg-white/50 px-2 py-1.5 sm:py-0.5 rounded border border-black/5 focus:outline-none focus:border-gold/30"
                             />
                         </div>
                     </div>

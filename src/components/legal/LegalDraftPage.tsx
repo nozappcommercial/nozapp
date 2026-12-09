@@ -33,7 +33,7 @@ export default function LegalDraftPage({
     lastUpdate: string;
 }) {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-8 px-8 md:px-16 lg:px-24 max-w-5xl mx-auto">
                 <Link
                     href="/"
@@ -47,7 +47,7 @@ export default function LegalDraftPage({
             <section className="px-8 md:px-16 lg:px-24 max-w-5xl mx-auto pb-24 space-y-12">
                 <div
                     role="note"
-                    className="flex items-start gap-4 p-6 rounded-sm border-2 border-dashed border-[var(--ember)]/40 bg-[var(--ember)]/[0.04]"
+                    className="flex items-start gap-4 p-6 rounded-sm border-2 border-dashed border-ember/40 bg-ember/[0.04]"
                 >
                     <AlertTriangle className="shrink-0 text-[var(--ember)]" size={22} strokeWidth={1.5} />
                     <div className="space-y-1">

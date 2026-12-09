@@ -19,6 +19,18 @@
     --font-serif: var(--font-cormorant), Georgia, serif;
     --font-editorial-mono: var(--font-fragment-mono), monospace;
     --font-mono: var(--font-geist-mono), monospace;
+    /* Colori del brand. Prima stavano solo in sphere-v2.css (caricato con la Sfera): aprendo
+       direttamente Manifesto, Contatti, Privacy… oro e rosso sparivano (es. "Sphere" nel footer) */
+    --ember: rgb(120, 39, 46);
+    --ember-dim: rgba(120, 39, 46, 0.3);
+    --gold: rgb(181, 140, 42);
+    --gold-dim: rgba(181, 140, 42, 0.3);
+    --cold: rgb(59, 139, 158);
+    --cold-dim: rgba(59, 139, 158, 0.3);
+    --bg: rgb(248, 248, 238);
+    --surface: rgba(252, 252, 246, 0.92);
+    --text: rgb(22, 10, 12);
+    --dim: rgba(22, 10, 12, 0.5);
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;

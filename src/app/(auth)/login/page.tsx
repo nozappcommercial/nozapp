@@ -384,7 +384,8 @@ const styles = `
     display: flex;
     align-items: center;
     text-align: center;
-    color: var(--cold);
+    /* Grigio come gli altri testi secondari (--cold non era mai definito qui: il testo era nero) */
+    color: var(--ink2);
     font-size: 0.8rem;
     margin: 20px 0;
   }

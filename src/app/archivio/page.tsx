@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Archive, Sparkles } from 'lucide-react';
+import { Archive, ArrowLeft, Sparkles } from 'lucide-react';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { getArchivedArticles } from '@/app/actions/editorial';
 import Footer from '@/components/layout/Footer';
@@ -31,14 +31,15 @@ export default async function ArchivioPage() {
     const articles = await getArchivedArticles();
 
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
             {/* Header / Intro */}
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">
                 <Link 
                     href="/sphere" 
-                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
+                    className="inline-flex items-center gap-2 min-h-[44px] text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
                 >
-                    ⇠ Torna alla Sfera
+                    <ArrowLeft size={12} aria-hidden className="group-hover:-translate-x-1 transition-transform" />
+                    Torna alla Sfera
                 </Link>
                 
                 <div className="space-y-6">

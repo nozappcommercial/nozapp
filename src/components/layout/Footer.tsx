@@ -42,7 +42,8 @@ export default function Footer() {
     return (
         <footer 
             ref={footerRef}
-            className="bg-[#1a1a1a] text-white/90 w-full pt-16 md:pt-24 pb-8 md:pb-12 px-6 md:px-16" 
+            // Il fondo scuro prosegue sotto la barra di Safari / home indicator (safe area)
+            className="bg-[#1a1a1a] text-white/90 w-full pt-16 md:pt-24 pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-[calc(3rem+env(safe-area-inset-bottom))] px-6 md:px-16" 
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
         >
             <div className="max-w-7xl mx-auto">

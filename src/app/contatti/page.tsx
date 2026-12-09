@@ -13,9 +13,16 @@ export const metadata: Metadata = {
     alternates: { canonical: '/contatti' },
 };
 
+/** Se l'indirizzo non sta su una riga va a capo dopo la "@", non a metà parola (prima: "gmail.c / om") */
+function emailWithBreak(email: string) {
+    const at = email.indexOf('@');
+    if (at < 0) return email;
+    return <>{email.slice(0, at + 1)}<wbr />{email.slice(at + 1)}</>;
+}
+
 export default function ContattiPage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
             {/* Minimal Header */}
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
                 <Link 
@@ -53,11 +60,11 @@ export default function ContattiPage() {
                     <div className="space-y-8 pt-8">
                         <ScrollReveal delay={0.5} y={20} className="group space-y-2">
                             <p className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-40">Collaborazioni commerciali</p>
-                            <a href={`mailto:${CONTACT_EMAILS.commercial}`} className="text-3xl md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-all">{CONTACT_EMAILS.commercial}</a>
+                            <a href={`mailto:${CONTACT_EMAILS.commercial}`} className="text-[clamp(1.375rem,6.4vw,1.875rem)] md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-words">{emailWithBreak(CONTACT_EMAILS.commercial)}</a>
                         </ScrollReveal>
                         <ScrollReveal delay={0.6} y={20} className="group space-y-2">
                             <p className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-40">Proposte editoriali · Redazione</p>
-                            <a href={`mailto:${CONTACT_EMAILS.editorial}`} className="text-3xl md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-all">{CONTACT_EMAILS.editorial}</a>
+                            <a href={`mailto:${CONTACT_EMAILS.editorial}`} className="text-[clamp(1.375rem,6.4vw,1.875rem)] md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-words">{emailWithBreak(CONTACT_EMAILS.editorial)}</a>
                         </ScrollReveal>
                     </div>
                 </div>

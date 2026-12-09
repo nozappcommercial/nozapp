@@ -247,7 +247,7 @@ export default function CinemaForm({ initialData, isEditing = false }: CinemaFor
                             />
                         </div>
 
-                        <div className="p-6 bg-[var(--gold-dim)]/5 rounded-2xl border border-[var(--gold-dim)]/20 space-y-4">
+                        <div className="p-6 bg-gold/[0.015] rounded-2xl border border-gold/[0.06] space-y-4">
                             <div className="flex items-center gap-3">
                                 <Calendar className="text-[var(--gold)]" size={20} />
                                 <div>
