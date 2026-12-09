@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion';
 import ShareSphereButton from './ShareSphereButton';
 import ProfileWatchlist from './ProfileWatchlist';
@@ -79,6 +79,19 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
     const [loadError, setLoadError] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
     const [tab, setTab] = useState<Tab>('gusti');
+    // Statistiche e "Condividi" scorrono con il contenuto; resta fissa solo la riga delle schede
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const tabsBarRef = useRef<HTMLDivElement>(null);
+    // Cambiando scheda, se le statistiche sono già scorse via il nuovo contenuto parte da sotto le schede
+    useLayoutEffect(() => {
+        const scroller = scrollRef.current;
+        const above = tabsBarRef.current?.previousElementSibling as HTMLElement | null;
+        if (!scroller || !above) return;
+        // Posizione "naturale" della barra (sotto "Condividi"): l'offsetTop della barra sticky
+        // cambierebbe mentre è agganciata. .pf-scroll è position: relative, quindi è il riferimento.
+        const barTop = above.offsetTop + above.offsetHeight;
+        if (scroller.scrollTop > barTop) scroller.scrollTop = barTop;
+    }, [tab]);
     const [confirm, setConfirm] = useState<'onboarding' | 'logout' | null>(null);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [save, setSave] = useState<SaveState>({ kind: 'idle', message: '' });
@@ -282,7 +295,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                 <p>Caricamento profilo…</p>
                             </div>
                         ) : (
-                            <>
+                            <motion.div ref={scrollRef} layoutScroll className="pf-scroll">
                                 {counts && (
                                     <nav className="pf-summary" aria-label="La tua sfera">
                                         {SHELLS.map(s => {
@@ -312,6 +325,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
 
                                 <ShareSphereButton />
 
+                                <div ref={tabsBarRef} className="pf-tabs-bar">
                                 <div className="pf-tabs" role="tablist" aria-label="Sezioni del profilo">
                                     {TABS.map((t, i) => (
                                         <button
@@ -338,8 +352,9 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                     ))}
                                 </div>
 
-                                <motion.div
-                                    layoutScroll
+                                </div>
+
+                                <div
                                     className="pf-body"
                                     role="tabpanel"
                                     id={`pf-panel-${tab}`}
@@ -370,8 +385,8 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                             onLogout={() => setConfirm('logout')}
                                         />
                                     )}
-                                </motion.div>
-                            </>
+                                </div>
+                            </motion.div>
                         )}
 
                         <div className={`pf-status is-${save.kind}`} role="status" aria-live="polite">

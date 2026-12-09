@@ -134,7 +134,7 @@ export default function CinemaFinder() {
                         type="button"
                         onClick={locate}
                         disabled={locating}
-                        className="inline-flex items-center justify-center gap-3 rounded-full bg-[var(--ember)] text-white px-7 py-4 min-h-[52px] font-fragment text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--ember)]/90 disabled:opacity-60 transition-colors"
+                        className="inline-flex items-center justify-center gap-3 rounded-full bg-[var(--ember)] text-white px-7 py-4 min-h-[52px] font-fragment text-[11px] uppercase tracking-[0.2em] hover:bg-ember/90 disabled:opacity-60 transition-colors"
                     >
                         <LocateFixed size={16} strokeWidth={1.5} aria-hidden />
                         {locating ? 'Cerco la posizione…' : 'Usa la mia posizione'}
@@ -152,13 +152,13 @@ export default function CinemaFinder() {
                 </p>
 
                 {geoError === 'denied' && (
-                    <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
+                    <p role="status" className="mt-6 rounded-2xl bg-ember/5 border border-ember/15 px-5 py-4 text-lg">
                         Non hai concesso la posizione. Nessun problema: cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
                 )}
                 {geoError === 'unavailable' && (
-                    <p role="status" className="mt-6 rounded-2xl bg-[var(--ember)]/5 border border-[var(--ember)]/15 px-5 py-4 text-lg">
+                    <p role="status" className="mt-6 rounded-2xl bg-ember/5 border border-ember/15 px-5 py-4 text-lg">
                         Non riesco a determinare la posizione su questo dispositivo. Cerca il tuo comune qui sopra,
                         oppure guarda i film in sala in Italia più in basso.
                     </p>
@@ -258,7 +258,7 @@ function Results({
                                             onClick={() => onSelect(r.cinema.id)}
                                             aria-current={featured?.cinema.id === r.cinema.id ? 'true' : undefined}
                                             className={`w-full text-left flex items-center justify-between gap-4 px-5 py-4 min-h-[56px] transition-colors hover:bg-black/[0.03] ${
-                                                featured?.cinema.id === r.cinema.id ? 'bg-[var(--gold)]/10' : ''
+                                                featured?.cinema.id === r.cinema.id ? 'bg-gold/10' : ''
                                             }`}
                                         >
                                             <span className="min-w-0">

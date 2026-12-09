@@ -104,13 +104,6 @@
     /* Tighter gap for collapsed state */
 }
 
-.navSeparator {
-    width: 1px;
-    height: 14px;
-    background: rgba(0, 0, 0, 0.08);
-    margin: 0 4px;
-}
-
 .navBubble {
     position: absolute;
     background: linear-gradient(135deg, rgba(120, 39, 46, 0.12), rgba(120, 39, 46, 0.05));
@@ -183,6 +176,12 @@
 
 .navItemActive i,
 .navItemActive svg {
+    color: rgb(181, 140, 42);
+    opacity: 1;
+}
+
+.navItemCurrent i,
+.navItemCurrent svg {
     color: rgb(181, 140, 42);
     opacity: 1;
 }

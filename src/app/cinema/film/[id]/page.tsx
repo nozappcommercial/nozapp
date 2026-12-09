@@ -14,6 +14,7 @@ import { getFilmPageData, type FilmPageData } from '@/lib/cinema/movie-details';
 import { TMDB_NOTICE } from '@/lib/cinema/now-playing';
 import { tmdbImage } from '@/lib/cinema/tmdb';
 import { safeImageSrc } from '@/lib/image-hosts';
+import { isLatinScript } from '@/lib/cinema/script';
 
 /**
  * PAGINA DEL FILM
@@ -75,7 +76,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
     const meta = [year, runtime, details?.certification].filter(Boolean).join(' · ');
 
     return (
-        <main style={cinemaThemeVars} className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-[var(--gold)]/20">
+        <main style={cinemaThemeVars} className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-gold/20">
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta alla scheda */}
             <section id="film-titolo" className="relative min-h-[100svh] flex flex-col overflow-hidden">
                 {backdrop ? (
@@ -96,7 +97,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                 ) : null}
 
                 <div className={`relative z-10 w-full max-w-5xl mx-auto px-5 md:px-12 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))] ${backdrop ? 'text-white' : ''}`}>
-                    <BackLink href={back.href} label={back.label} fromApp={da === 'sfera' || da === 'cinema'} />
+                    <BackLink href={back.href} label={back.label} fromApp={da === 'sfera' || da === 'cinema'} onImage={Boolean(backdrop)} />
                 </div>
 
                 <div className="relative z-10 mt-auto w-full max-w-5xl mx-auto px-5 md:px-12 pb-6 md:pb-10">
@@ -116,13 +117,13 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                                     {pick ? 'Scelto dalla redazione' : 'In sala'}
                                 </span>
                                 {catalog && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
                                         <Sparkles size={10} aria-hidden /> Nella sfera
                                     </span>
                                 )}
                             </div>
                             <h1 className="text-4xl sm:text-5xl md:text-7xl font-light leading-[0.9] tracking-tight break-words">{title}</h1>
-                            {details?.originalTitle && <p className="text-lg md:text-xl italic opacity-55 leading-tight">{details.originalTitle}</p>}
+                            {details?.originalTitle && <p className={`text-lg md:text-xl opacity-55 leading-tight ${isLatinScript(details.originalTitle) ? 'italic' : ''}`}>{details.originalTitle}</p>}
                             {meta && <p className="font-fragment text-[10px] uppercase tracking-[0.2em] opacity-60">{meta}</p>}
                         </header>
                     </div>
@@ -150,7 +151,7 @@ export default async function FilmPage({ params, searchParams }: FilmPageProps) 
                                     href={`https://www.youtube.com/watch?v=${details.trailerKey}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full border border-[var(--text)]/15 font-fragment text-[10px] uppercase tracking-[0.25em] hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors"
+                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full border border-ink/15 font-fragment text-[10px] uppercase tracking-[0.25em] hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors"
                                 >
                                     <Play size={14} aria-hidden /> Guarda il trailer
                                 </a>

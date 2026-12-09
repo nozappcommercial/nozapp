@@ -63,7 +63,7 @@ export default function AdminAnalysisPage() {
                 {[
                     { label: 'Utenti Totali', value: stats?.totalUsers || 0, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
                     { label: 'Engagement (Clic)', value: stats?.totalClicks || 0, icon: Activity, color: 'text-rose-600', bg: 'bg-rose-50' },
-                    { label: 'Tasso Attività', value: stats?.totalUsers ? ((stats.totalClicks / stats.totalUsers).toFixed(1)) : '0.0', icon: TrendingUp, color: 'text-[var(--gold)]', bg: 'bg-[var(--gold)]/10', suffix: ' per utente' }
+                    { label: 'Tasso Attività', value: stats?.totalUsers ? ((stats.totalClicks / stats.totalUsers).toFixed(1)) : '0.0', icon: TrendingUp, color: 'text-[var(--gold)]', bg: 'bg-gold/10', suffix: ' per utente' }
                 ].map((m, i) => (
                     <div key={i} className="p-8 rounded-[32px] bg-white ring-1 ring-black/5 shadow-sm space-y-4">
                         <div className={`w-12 h-12 ${m.bg} ${m.color} rounded-2xl flex items-center justify-center`}>
@@ -81,7 +81,7 @@ export default function AdminAnalysisPage() {
                     {/* Age Distribution */}
                     <div className="bg-white rounded-[32px] p-8 ring-1 ring-black/5 shadow-2xl shadow-black/5">
                         <div className="flex items-center gap-3 mb-8">
-                            <div className="w-8 h-8 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-full bg-gold/10 text-[var(--gold)] flex items-center justify-center">
                                 <TrendingUp size={16} />
                             </div>
                             <h2 className="font-serif text-xl">Distribuzione Età</h2>
@@ -153,7 +153,7 @@ export default function AdminAnalysisPage() {
                             <div className="text-center py-12 text-black/20 font-mono text-[10px] uppercase tracking-widest">Nessun dato geografico registrato.</div>
                         )}
                     </div>
-                    <div className="p-6 bg-[var(--gold)]/5 rounded-3xl border border-[var(--gold)]/10 text-[11px] leading-relaxed text-[var(--gold)]/80">
+                    <div className="p-6 bg-gold/5 rounded-3xl border border-gold/10 text-[11px] leading-relaxed text-gold/80">
                         <TrendingUp size={12} className="inline mr-2" />
                         Il <strong>{( (stats?.countryStats[0]?.count || 0) / (stats?.totalUsers || 1) * 100 ).toFixed(0)}%</strong> dei tuoi utenti proviene da <strong>{stats?.countryStats[0]?.country || '...'}</strong>.
                     </div>

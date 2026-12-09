@@ -282,14 +282,30 @@
 }
 
 /* ─── Corpo scorrevole ─── */
-.pf-body {
+/* Statistiche, "Condividi", schede e contenuto scorrono insieme: su mobile l'intestazione
+   fissa occupava metà schermo e lasciava pochissimo spazio al contenuto */
+.pf-scroll {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 4px 20px 72px;
     scrollbar-width: thin;
     scrollbar-color: rgba(22, 10, 12, 0.2) transparent;
+}
+
+/* La riga delle schede resta agganciata in alto mentre il resto scorre */
+.pf-tabs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 6px 0 8px;
+    background: var(--pf-paper);
+    box-shadow: 0 10px 12px -12px rgba(22, 10, 12, 0.18);
+}
+
+.pf-body {
+    padding: 4px 20px 72px;
 }
 
 .pf-section {
@@ -599,8 +615,10 @@
 
 .pf-stream-check {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    /* Sull'angolo della tessera, fuori dall'area del logo (prima copriva loghi larghi come Prime Video) */
+    top: -7px;
+    right: -7px;
+    box-shadow: 0 0 0 2px #fff;
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -682,6 +700,20 @@
     font-size: 14px;
     color: var(--pf-ink);
     width: 100%;
+}
+
+/* iOS Safari: l'input data ha una larghezza minima propria (usciva dal pannello) e il testo centrato */
+.pf-input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    text-align: left;
+    line-height: 40px;
+}
+
+.pf-input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
 }
 
 .pf-select {
@@ -937,7 +969,9 @@
 
 .pf-share-note {
     margin-top: 6px;
-    font-size: 12px;
+    /* Stesso carattere delle altre note del profilo (prima ereditava il font di sistema) */
+    font-family: var(--pf-mono);
+    font-size: 11px;
     line-height: 1.45;
     opacity: 0.65;
 }
@@ -968,7 +1002,7 @@
 
 .pf-watch-item {
     display: grid;
-    grid-template-columns: 44px 1fr 36px;
+    grid-template-columns: 44px 1fr 44px;
     gap: 12px;
     align-items: center;
     padding: 8px;
@@ -994,7 +1028,7 @@
 }
 
 .pf-watch-title {
-    font-family: var(--font-cormorant), Georgia, serif;
+    font-family: var(--pf-serif);
     font-size: 18px;
     line-height: 1.15;
     color: inherit;
@@ -1007,8 +1041,9 @@
 }
 
 .pf-watch-meta {
+    font-family: var(--pf-mono);
     font-size: 11px;
-    opacity: 0.6;
+    color: var(--pf-ink-3);
 }
 
 .pf-watch-status {
@@ -1018,7 +1053,8 @@
 }
 
 .pf-badge {
-    font-size: 10.5px;
+    font-family: var(--pf-mono);
+    font-size: 10px;
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(22, 10, 12, 0.07);
@@ -1032,8 +1068,9 @@
 }
 
 .pf-watch-remove {
-    width: 36px;
-    height: 36px;
+    /* Area di tocco minima 44×44 */
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: none;
     background: transparent;

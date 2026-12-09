@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RedazionePage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
             {/* Minimal Header */}
             <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
                 <Link 

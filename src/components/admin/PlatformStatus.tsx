@@ -117,7 +117,7 @@ export default function PlatformStatus() {
             </AnimatePresence>
 
             {/* Abstract light effect */}
-            <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-[var(--gold)]/5 blur-[120px] rounded-full pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-gold/5 blur-[120px] rounded-full pointer-events-none" />
         </div>
     );
 }

@@ -279,7 +279,9 @@ export default function Header() {
                             key={item.id}
                             href={item.href}
                             ref={(el) => { navItemsRef.current[item.id] = el; }}
-                            className={`${styles.navItem} ${isExpanded ? styles.navItemActive : ''} ${isHidden ? styles.hiddenContent : ''}`}
+                            // Con la barra compressa la bolla è nascosta: l'icona dorata indica comunque la sezione attuale
+                            className={`${styles.navItem} ${isExpanded ? styles.navItemActive : ''} ${activeSection === item.id ? styles.navItemCurrent : ''} ${isHidden ? styles.hiddenContent : ''}`}
+                            aria-current={activeSection === item.id ? 'location' : undefined}
                             onClick={(e) => handleNavClick(e, item.id)}
                             onMouseEnter={() => !isVertical && setHoveredSection(item.id)}
                             onMouseLeave={() => !isVertical && setHoveredSection(null)}
@@ -289,7 +291,8 @@ export default function Header() {
                         </Link>
                     );
                 })}
-                {!isVertical && <div className={`${styles.navSeparator} ${(isCollapsed) ? '' : styles.hiddenContent}`} />}
+                {/* Niente separatore qui: lo fa già il bordo sinistro di .headerActions
+                    (con la barra compressa ne comparivano due affiancati) */}
             </nav>
 
             <div className={`${styles.headerActions} ${isVertical ? styles.verticalActions : ''}`}>
