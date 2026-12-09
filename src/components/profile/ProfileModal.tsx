@@ -212,7 +212,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
 
     const redoOnboarding = () => {
         navigatingAway.current = true;
-        window.location.href = '/onboarding';
+        window.location.href = '/onboarding?rifai=1';
     };
 
     const handlePillarReorder = useCallback((pillars: PillarFilm[]) => {
@@ -414,7 +414,7 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
                                         </h3>
                                         <p id="pf-confirm-desc" className="pf-confirm-desc">
                                             {confirm === 'onboarding'
-                                                ? 'I tuoi pilastri attuali verranno sostituiti con quelli nuovi. L’operazione non è reversibile.'
+                                                ? 'Scegli di nuovo i tuoi pilastri. Quelli attuali restano finché non confermi i nuovi alla fine.'
                                                 : 'Dovrai accedere di nuovo per entrare in NoZapp.'}
                                         </p>
                                         <div className="pf-confirm-row">

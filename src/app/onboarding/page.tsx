@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { createClient } from "@/lib/supabase/server";
-import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
+import OnboardingFlow, { type OnboardingInitialProfile } from "@/components/onboarding/OnboardingFlow";
 import { getErrorMessage } from '@/lib/utils';
 
 export interface OnboardingFilm {
@@ -16,8 +16,9 @@ export interface OnboardingFilm {
     onboarding_group: number;
 }
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ rifai?: string }> }) {
     const supabase = await createClient();
+    const redo = (await searchParams).rifai === '1';
 
     // Helper for network retries (e.g., UND_ERR_CONNECT_TIMEOUT)
     const fetchWithRetry = async <T,>(operation: () => Promise<{ data: T | null, error: { message?: string; code?: string } | null }>, retries = 3, delayMs = 1500) => {
@@ -75,5 +76,26 @@ export default async function OnboardingPage() {
         onboarding_group: f.onboarding_group || 1,
     }));
 
-    return <OnboardingFlow films={typedFilms} />;
+    // Rifai l'onboarding: il salvataggio finale riscrive anche abbonamenti e dati personali,
+    // quindi partono dai valori attuali invece che vuoti (altrimenti andrebbero persi)
+    let initialProfile: OnboardingInitialProfile | undefined;
+    if (redo) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+            const { data: profile } = await supabase
+                .from("users")
+                .select("streaming_subscriptions, birth_date, country, gender")
+                .eq("id", user.id)
+                .maybeSingle();
+            const row = profile as { streaming_subscriptions: string[] | null; birth_date: string | null; country: string | null; gender: string | null } | null;
+            initialProfile = {
+                subscriptions: row?.streaming_subscriptions ?? [],
+                birthDate: row?.birth_date ?? "",
+                country: row?.country ?? "",
+                gender: row?.gender ?? "Non specificato",
+            };
+        }
+    }
+
+    return <OnboardingFlow films={typedFilms} redo={redo} initialProfile={initialProfile} />;
 }

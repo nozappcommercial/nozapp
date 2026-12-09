@@ -13,8 +13,19 @@ import {
   STREAMING_PLATFORMS,
 } from "./types";
 
+/** Valori già salvati, per non perderli quando l'onboarding viene rifatto dal profilo */
+export interface OnboardingInitialProfile {
+  subscriptions: string[];
+  birthDate: string;
+  country: string;
+  gender: string;
+}
+
 interface OnboardingFlowProps {
   films: OnboardingFilm[];
+  /** Aperto da "Rifai l'onboarding" nel profilo: l'utente ha già una sfera */
+  redo?: boolean;
+  initialProfile?: OnboardingInitialProfile;
 }
 
 const noopSubscribe = () => () => {};
@@ -27,7 +38,7 @@ function plural(n: number, singular: string, pluralForm: string) {
   return `${n} ${n === 1 ? singular : pluralForm}`;
 }
 
-export default function OnboardingFlow({ films }: OnboardingFlowProps) {
+export default function OnboardingFlow({ films, redo = false, initialProfile }: OnboardingFlowProps) {
   const isMobile = useIsMobile(640);
 
   // Split films into 3 groups based on onboarding_group
@@ -42,11 +53,11 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
   const [filmIndex, setFilmIndex] = useState(0);
   const [reactions, setReactions] = useState<Record<number, Reaction>>({});
   const [pillars, setPillars] = useState<OnboardingFilm[]>([]);
-  const [subscriptions, setSubscriptions] = useState<string[]>([]);
-  const [birthDate, setBirthDate] = useState("");
+  const [subscriptions, setSubscriptions] = useState<string[]>(initialProfile?.subscriptions ?? []);
+  const [birthDate, setBirthDate] = useState(initialProfile?.birthDate ?? "");
   // "" = Non specificato: non viene salvato alcun paese se l'utente non lo sceglie
-  const [country, setCountry] = useState("");
-  const [gender, setGender] = useState("Non specificato");
+  const [country, setCountry] = useState(initialProfile?.country ?? "");
+  const [gender, setGender] = useState(initialProfile?.gender ?? "Non specificato");
   const [cardAnim, setCardAnim] = useState("idle");
   const [stepDone, setStepDone] = useState(false);
   const [replacingPillar, setReplacingPillar] = useState<number | null>(null);
@@ -283,9 +294,20 @@ export default function OnboardingFlow({ films }: OnboardingFlowProps) {
               Dicci cosa ami, cosa non fa per te,<br />
               cosa non hai ancora visto.
             </p>
+            {redo && (
+              <p className="ob-w-desc">
+                I pilastri attuali restano finché non confermi i nuovi.<br />
+                Abbonamenti e dati personali sono già compilati.
+              </p>
+            )}
             <button className="ob-btn-p" onClick={() => pageTransition(() => setPhase("step"))}>
-              Inizia →
+              {redo ? "Ricomincia →" : "Inizia →"}
             </button>
+            {redo && (
+              <Link href="/sphere" className="ob-btn-g">
+                Annulla, torna alla sfera
+              </Link>
+            )}
           </div>
         )}
 
