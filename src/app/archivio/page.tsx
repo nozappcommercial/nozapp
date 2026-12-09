@@ -32,7 +32,7 @@ export default async function ArchivioPage() {
     const articles = await getArchivedArticles();
 
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative pwa-nav-safe-bottom">
             <TopBar section="Redazione" title="Archivio" parent="/redazione" />
             {/* Header / Intro */}
             <header className="pt-[calc(env(safe-area-inset-top)+5.5rem)] pb-20 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto space-y-12">

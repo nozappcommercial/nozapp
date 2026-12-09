@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RedazionePage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative pwa-nav-safe-bottom">
             <div className="h-[env(safe-area-inset-top)]" aria-hidden />
 
             {/* Intro Hero */}

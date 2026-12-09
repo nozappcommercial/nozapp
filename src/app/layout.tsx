@@ -93,6 +93,7 @@ import BottomNav from "@/components/layout/BottomNav";
 import ProfileHost from "@/components/profile/ProfileHost";
 import { NavHistoryTracker } from "@/components/navigation/useBack";
 import PageTransitions from "@/components/navigation/PageTransitions";
+import StatusBarScrim from "@/components/layout/StatusBarScrim";
 
 export default function RootLayout({
   children,
@@ -115,6 +116,7 @@ export default function RootLayout({
         <AuthHandler />
         <NavHistoryTracker />
         <PageTransitions />
+        <StatusBarScrim />
         <BottomNav />
         <ProfileHost />
         {children}

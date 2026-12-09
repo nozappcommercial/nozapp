@@ -7,7 +7,8 @@ import { useSyncExternalStore } from 'react';
  * Sul server e al primo render vale false: il footer del sito esiste sempre nell'HTML,
  * nell'app installata sparisce subito dopo l'idratazione.
  */
-const QUERY = '(display-mode: standalone)';
+// Il manifest usa "fullscreen": a seconda del sistema l'app installata risponde a uno di questi
+const QUERY = '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)';
 
 function subscribe(onChange: () => void) {
     const mq = window.matchMedia(QUERY);

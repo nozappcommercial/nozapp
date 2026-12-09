@@ -16,7 +16,7 @@ import { navKind, type NavKind } from '@/lib/nav-routes';
  */
 
 type Router = ReturnType<typeof useRouter>;
-type StartVT = (cb: () => Promise<void>) => { finished: Promise<void> };
+type StartVT = (cb: () => Promise<void>) => { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void> };
 
 let pending: (() => void) | null = null;
 let pendingKind: NavKind | null = null;
@@ -40,7 +40,11 @@ function run(kind: NavKind, navigate: () => void) {
         // Sicurezza: se la pagina non cambia (stesso indirizzo, errore) la transizione finisce comunque
         window.setTimeout(() => { if (pending === resolve) { pending = null; resolve(); } }, 1500);
     }));
-    transition.finished.finally(() => {
+    // Una transizione saltata (ne parte un'altra) o scaduta non è un errore: la navigazione avviene comunque
+    const ignore = () => {};
+    transition.ready.catch(ignore);
+    transition.updateCallbackDone.catch(ignore);
+    transition.finished.catch(ignore).finally(() => {
         if (document.documentElement.dataset.nav === kind) delete document.documentElement.dataset.nav;
     });
 }

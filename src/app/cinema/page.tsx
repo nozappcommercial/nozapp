@@ -41,7 +41,7 @@ export default async function CinemaPage() {
             style={cinemaThemeVars}
             className="min-h-screen bg-[#faf7f2] text-[var(--text)] font-cormorant selection:bg-gold/20"
         >
-            <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] pb-24 space-y-16 md:space-y-24">
+            <div className="max-w-6xl mx-auto px-5 md:px-12 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.25rem))] nav-safe-bottom space-y-16 md:space-y-24">
                 <header className="space-y-8">
                     <div className="space-y-5">
                         <div className="flex items-center gap-3 text-[var(--gold)]">
