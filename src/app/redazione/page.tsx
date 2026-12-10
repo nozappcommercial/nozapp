@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { Sparkles } from 'lucide-react';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
+import TopBar from '@/components/navigation/TopBar';
 import BackToTop from '@/components/layout/BackToTop';
 
 // TODO (D3): riattivare la griglia del team quando ci saranno nomi, ruoli e foto reali.
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
 export default function RedazionePage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <div className="h-[env(safe-area-inset-top)]" aria-hidden />
+            <TopBar section="NoZapp" title="Redazione" parent="/sphere#redazione" />
+            <div className="h-[calc(env(safe-area-inset-top)+2.5rem)]" aria-hidden />
 
             {/* Intro Hero */}
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 space-y-12">

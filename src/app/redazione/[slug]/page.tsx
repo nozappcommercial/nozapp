@@ -100,7 +100,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <TopBar section="Redazione" title={article.title} parent="/redazione" />
+            <TopBar section="Redazione" title={article.title} parent="/sphere#redazione" />
             {/* Titolo a schermo intero: uno scorrimento verso il basso porta al contenuto */}
             <section id="titolo" className="min-h-[100svh] flex flex-col justify-end gap-16 px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+5rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+6rem)] md:pb-16 max-w-7xl mx-auto">
                 

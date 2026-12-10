@@ -22,7 +22,7 @@ function emailWithBreak(email: string) {
 export default function ContattiPage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <TopBar section="NoZapp" title="Contatti" parent="/" />
+            <TopBar section="NoZapp" title="Contatti" parent="/sphere" />
             <div className="h-[calc(env(safe-area-inset-top)+3.5rem)]" aria-hidden />
 
             {/* Content Section */}

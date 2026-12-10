@@ -37,7 +37,7 @@ export default function LegalDraftPage({
 }) {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <TopBar section="NoZapp" title={barTitle} parent="/" />
+            <TopBar section="NoZapp" title={barTitle} parent="/sphere" />
             <div className="h-[calc(env(safe-area-inset-top)+5rem)]" aria-hidden />
 
             <section className="px-8 md:px-16 lg:px-24 max-w-5xl mx-auto pb-24 space-y-12">
