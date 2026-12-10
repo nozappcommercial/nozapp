@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Moon } from 'lucide-react';
+import { Moon, SlidersHorizontal } from 'lucide-react';
 import { EDGE_TYPES, SHELL_DOT, SHELL_NAMES } from './constants';
 
 interface SphereFiltersV2Props {
@@ -286,8 +286,19 @@ export default function SphereFiltersV2({
                             animate={{ opacity: 1, transition: { duration: 0.15, delay: reducedMotion ? 0 : 0.08 } }}
                             exit={{ opacity: 0, transition: { duration: 0.05 } }}
                         >
-                            <span className="sv2-dock-orb" aria-hidden="true" />
-                            {!isMobile && <span className="sv2-dock-label">{shellName} · {count}</span>}
+                            {isMobile ? (
+                                // Su mobile non c'è spazio per l'etichetta: un'icona di comandi dice cos'è,
+                                // il puntino nel colore del guscio dice quale guscio è attivo
+                                <span className="sv2-dock-icon" aria-hidden="true">
+                                    <SlidersHorizontal size={16} strokeWidth={1.4} />
+                                    <span className="sv2-dock-orb is-pip" />
+                                </span>
+                            ) : (
+                                <>
+                                    <span className="sv2-dock-orb" aria-hidden="true" />
+                                    <span className="sv2-dock-label">{shellName} · {count}</span>
+                                </>
+                            )}
                             {modifiers > 0 && <span className="sv2-dock-badge" aria-hidden="true">{modifiers}</span>}
                         </motion.span>
                     </motion.button>

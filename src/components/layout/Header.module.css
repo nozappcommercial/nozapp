@@ -91,7 +91,9 @@
     width: auto;
     height: 38px;
     padding: 0 12px;
-    background: rgba(248, 248, 238, 0.12) !important;
+    /* Compressa sta sopra il contenuto: fondo quasi pieno, o il testo sotto si legge tra le icone */
+    background: rgba(248, 248, 238, 0.9) !important;
+    box-shadow: 0 6px 24px rgba(22, 10, 12, 0.08);
     gap: 4px;
     justify-content: center;
 }

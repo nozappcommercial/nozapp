@@ -629,6 +629,21 @@ body.dragging {
     flex-shrink: 0;
 }
 
+.sv2-dock-icon {
+    position: relative;
+    display: flex;
+    color: var(--ink, #160a0c);
+}
+
+.sv2-dock-orb.is-pip {
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 1.5px rgba(248, 248, 238, 0.95);
+}
+
 .sv2-dock-label {
     font-family: var(--font-fragment-mono), monospace;
     font-size: 11px;

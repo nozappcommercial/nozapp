@@ -11,6 +11,9 @@ import { smoothScrollTo } from '@/lib/scroll-utils';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import styles from './Header.module.css';
 
+/** Durata dello scorrimento verso una sezione: abbastanza breve da sembrare una risposta, non un viaggio */
+const NAV_SCROLL_MS = 500;
+
 const NAV_ITEMS = [
     { id: 'sfera', label: 'Sfera', icon: Home, href: '#sfera' },
     { id: 'redazione', label: 'Redazione', icon: Newspaper, href: '#redazione' },
@@ -40,6 +43,7 @@ export default function Header() {
         };
     }, []);
 
+    const navLockUntil = useRef(0);
     const navItemsRef = useRef<{ [key: string]: HTMLAnchorElement | null }>({});
     const navContainerRef = useRef<HTMLElement>(null);
     const headerRef = useRef<HTMLElement>(null);
@@ -161,7 +165,7 @@ export default function Header() {
                 const scrollThreshold = 10;
 
                 // Force active section to 'sfera' when at the top to fix stuck bubble bug
-                if (scrollPos < 50 && activeSection !== 'sfera') {
+                if (scrollPos < 50 && activeSection !== 'sfera' && performance.now() >= navLockUntil.current) {
                     setActiveSection('sfera');
                 }
 
@@ -175,7 +179,8 @@ export default function Header() {
                 // Remove purely scroll-based tracking; handled by IntersectionObserver
                 // Dynamic Glassmorphism effects via CSS Variables (More stable in Safari)
                 const blurValue = Math.min(40 + (scrollPos / 10), 60);
-                const opacityValue = Math.min(0.08 + (scrollPos / 800), 0.75);
+                // Mai quasi trasparente: sopra il testo degli articoli le icone devono restare leggibili
+                const opacityValue = Math.min(0.55 + (scrollPos / 800), 0.9);
 
                 const blurStr = `blur(${blurValue}px)`;
                 const bgStr = `rgba(248, 248, 238, ${opacityValue})`;
@@ -206,11 +211,15 @@ export default function Header() {
     useEffect(() => {
         const observerOptions = {
             root: null,
-            rootMargin: '-20% 0px -20% 0px', // Increased window to 60% to catch smaller empty sections better
+            // Una linea a metà schermo: è attiva solo la sezione che la attraversa
+            // (con una fascia larga più sezioni erano "attive" insieme e vinceva l'ultima)
+            rootMargin: '-50% 0px -50% 0px',
             threshold: 0
         };
 
         const observerCallback = (entries: IntersectionObserverEntry[]) => {
+            // Durante lo scorrimento avviato da un tocco la sezione è già quella toccata
+            if (performance.now() < navLockUntil.current) return;
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     setActiveSection(entry.target.id);
@@ -226,12 +235,14 @@ export default function Header() {
         });
 
         return () => observer.disconnect();
-    }, []);
+        // Di nuovo a ogni cambio di pagina: tornando sulla Sfera (es. indietro da un articolo)
+        // le sezioni sono elementi nuovi, e l'osservatore guardava ancora quelli vecchi
+    }, [pathname, shouldHideHeader]);
 
     // Explicitly update bubble when section changes
     useEffect(() => {
         updateBubble();
-    }, [activeSection, updateBubble]);
+    }, [activeSection, updateBubble, shouldHideHeader]);
 
     // Re-check on resize
     useLayoutEffect(() => {
@@ -244,8 +255,10 @@ export default function Header() {
         e.preventDefault();
         const section = document.getElementById(id);
         if (section) {
-            await smoothScrollTo(section, 1200, 0);
+            // Risposta immediata: la bolla va subito sulla voce toccata, poi la pagina scorre
             setActiveSection(id);
+            navLockUntil.current = e.timeStamp + NAV_SCROLL_MS + 150; // stesso orologio di performance.now()
+            await smoothScrollTo(section, NAV_SCROLL_MS, 0);
         }
     };
 
