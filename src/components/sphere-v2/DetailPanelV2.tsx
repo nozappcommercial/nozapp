@@ -1,42 +1,11 @@
 "use client";
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import type { FilmNode } from '@/types/graph';
 import type { StrongestPath, PathEdge } from '@/lib/graph/traversal';
 import type { InteractionType } from '@/app/actions/movies';
 import { FeedbackActions, FilmTagsSection, StreamingSection } from '../sphere/MovieDetailSections';
 import { edgeTypeLabel, SHELL_DOT, SHELL_NAMES } from './constants';
-
-/**
- * Area a misura fissa che scorre all'interno. Segna con data-more quando sotto c'è
- * altro contenuto: il CSS sfuma il bordo inferiore, così il taglio non sembra un errore
- * e si capisce che si può scorrere.
- */
-function ScrollArea({ children }: { children: React.ReactNode }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const [more, setMore] = useState(false);
-
-    useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const update = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
-        update();
-        el.addEventListener('scroll', update, { passive: true });
-        const ro = new ResizeObserver(update);
-        ro.observe(el);
-        if (el.firstElementChild) ro.observe(el.firstElementChild);
-        return () => {
-            el.removeEventListener('scroll', update);
-            ro.disconnect();
-        };
-    }, []);
-
-    return (
-        <div ref={ref} className="sv2-area-scroll" data-more={more || undefined} tabIndex={0}>
-            {children}
-        </div>
-    );
-}
 
 export interface PanelConnection {
     index: number;
@@ -261,16 +230,16 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                         )}
                         <section className="sv2-area sv2-area-tags" aria-label="Temi editoriali">
                             <div className="p-section">Temi editoriali</div>
-                            <ScrollArea>
+                            <div className="sv2-area-scroll" tabIndex={0}>
                                 {film.tags.length > 0
                                     ? <FilmTagsSection tags={film.tags} hideTitle />
                                     : <p className="sv2-area-empty">Nessun tema indicato.</p>}
-                            </ScrollArea>
+                            </div>
                         </section>
 
                         <section className="sv2-area sv2-area-conns" aria-label={`Collegamenti (${connections.length})`}>
                             <div className="p-section">Collegamenti ({connections.length})</div>
-                            <ScrollArea>
+                            <div className="sv2-area-scroll" tabIndex={0}>
                                 {connections.length > 0 ? (
                                     <ul className="sv2-conns">
                                         {connections.map(c => (
@@ -291,16 +260,16 @@ export default function DetailPanelV2(props: DetailPanelV2Props) {
                                 ) : (
                                     <p className="sv2-area-empty">Nessun collegamento con i film della tua sfera.</p>
                                 )}
-                            </ScrollArea>
+                            </div>
                         </section>
 
                         <section className="sv2-area sv2-area-watch" aria-label="Guarda ora su">
                             <div className="p-section">Guarda ora su</div>
-                            <ScrollArea>
+                            <div className="sv2-area-scroll" tabIndex={0}>
                                 {film.streaming_providers && film.streaming_providers.length > 0
                                     ? <StreamingSection providers={film.streaming_providers} userSubscriptions={props.userSubscriptions} hideTitle />
                                     : <p className="sv2-area-empty">Non risulta disponibile in streaming in Italia.</p>}
-                            </ScrollArea>
+                            </div>
                         </section>
 
                         <div className="sv2-feedback">

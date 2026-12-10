@@ -90,7 +90,7 @@ export default function TmdbMoviePicker({ onPick, disabled }: { onPick: (hit: Tm
                     onKeyDown={onKeyDown}
                     disabled={disabled}
                     placeholder="Titolo del film, es. Past Lives"
-                    className="w-full pl-4 pr-10 py-3 bg-white rounded-2xl border border-black/10 outline-none focus:border-gold/50 font-fragment text-sm"
+                    className="w-full pl-4 pr-10 py-3 bg-white rounded-2xl border border-black/10 outline-none focus:border-[var(--gold)]/50 font-fragment text-sm"
                 />
                 {loading && <Loader2 size={16} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin opacity-40" aria-label="Ricerca in corso" />}
             </div>

@@ -34,7 +34,7 @@ describe('toMovieDetails', () => {
         release_date: '2023-01-21',
         runtime: 106,
         genres: [{ name: 'Dramma' }],
-        production_countries: [{ iso_3166_1: 'US', name: 'United States of America' }, { iso_3166_1: 'JP', name: 'Japan' }],
+        production_countries: [{ iso_3166_1: 'US', name: 'Stati Uniti' }],
         credits: {
             cast: [
                 { name: 'Teo Yoo', character: 'Hae Sung', order: 1 },
@@ -80,7 +80,7 @@ describe('toMovieDetails', () => {
             certification: 'T',
             directors: ['Celine Song'],
             genres: ['Dramma'],
-            countries: ['Stati Uniti', 'Giappone'],
+            countries: ['Stati Uniti'],
             trailerKey: 'trailer-it',
         });
         expect(d.cast.map(c => c.name)).toEqual(['Greta Lee', 'Teo Yoo']);

@@ -1,6 +1,7 @@
 import React from 'react';
-import TopBar from '@/components/navigation/TopBar';
+import Link from 'next/link';
 import type { Metadata } from 'next';
+import { ArrowLeft } from 'lucide-react';
 import { CONTACT_EMAILS } from '@/lib/site-contacts';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import Footer from '@/components/layout/Footer';
@@ -12,25 +13,27 @@ export const metadata: Metadata = {
     alternates: { canonical: '/contatti' },
 };
 
-/** Se l'indirizzo non sta su una riga va a capo dopo la "@", non a metà parola (prima: "gmail.c / om") */
-function emailWithBreak(email: string) {
-    const at = email.indexOf('@');
-    if (at < 0) return email;
-    return <>{email.slice(0, at + 1)}<wbr />{email.slice(at + 1)}</>;
-}
-
 export default function ContattiPage() {
     return (
-        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <TopBar section="NoZapp" title="Contatti" parent="/" />
-            <div className="h-[calc(env(safe-area-inset-top)+3.5rem)]" aria-hidden />
+        <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-[var(--gold)]/20 relative">
+            {/* Minimal Header */}
+            <header className="pt-[calc(env(safe-area-inset-top)+3rem)] pb-12 px-8 md:px-16 lg:px-24 max-w-7xl mx-auto">
+                <Link 
+                    href="/sphere"
+                    prefetch={false} 
+                    className="inline-flex items-center gap-2 text-[10px] font-fragment uppercase tracking-[0.4em] opacity-60 hover:opacity-100 transition-opacity group"
+                >
+                    <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" /> 
+                    Torna alla Sfera
+                </Link>
+            </header>
 
             {/* Content Section */}
             <section className="px-8 md:px-16 lg:px-24 max-w-7xl mx-auto py-20 md:py-32 grid grid-cols-1 lg:grid-cols-2 gap-24">
                 <div className="space-y-12">
                     <div className="space-y-6">
                         <ScrollReveal delay={0.1}>
-                            <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.12em] text-[var(--gold)]">
+                            <h4 className="font-fragment text-[10px] md:text-[12px] uppercase tracking-[0.5em] text-[var(--gold)]">
                                 Mettiamoci in <span className="opacity-50 italic">Contatto</span>
                             </h4>
                         </ScrollReveal>
@@ -49,12 +52,12 @@ export default function ContattiPage() {
 
                     <div className="space-y-8 pt-8">
                         <ScrollReveal delay={0.5} y={20} className="group space-y-2">
-                            <p className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-40">Collaborazioni commerciali</p>
-                            <a href={`mailto:${CONTACT_EMAILS.commercial}`} className="text-[clamp(1.375rem,6.4vw,1.875rem)] md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-words">{emailWithBreak(CONTACT_EMAILS.commercial)}</a>
+                            <p className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-40">Collaborazioni commerciali</p>
+                            <a href={`mailto:${CONTACT_EMAILS.commercial}`} className="text-3xl md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-all">{CONTACT_EMAILS.commercial}</a>
                         </ScrollReveal>
                         <ScrollReveal delay={0.6} y={20} className="group space-y-2">
-                            <p className="font-fragment text-[9px] uppercase tracking-[0.12em] opacity-40">Proposte editoriali · Redazione</p>
-                            <a href={`mailto:${CONTACT_EMAILS.editorial}`} className="text-[clamp(1.375rem,6.4vw,1.875rem)] md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-words">{emailWithBreak(CONTACT_EMAILS.editorial)}</a>
+                            <p className="font-fragment text-[9px] uppercase tracking-[0.3em] opacity-40">Proposte editoriali · Redazione</p>
+                            <a href={`mailto:${CONTACT_EMAILS.editorial}`} className="text-3xl md:text-4xl font-light hover:text-[var(--gold)] transition-colors duration-500 break-all">{CONTACT_EMAILS.editorial}</a>
                         </ScrollReveal>
                     </div>
                 </div>
@@ -64,7 +67,7 @@ export default function ContattiPage() {
                     {/* TODO (D3): riattivare il "Social Hub" (Instagram, Letterboxd, Twitter, Substack)
                         quando ci saranno URL reali dei profili. Nascosto per non mostrare link morti. */}
                     <div className="space-y-6">
-                        <h3 className="text-2xl font-fragment uppercase tracking-[0.12em] opacity-30">Scrivici</h3>
+                        <h3 className="text-2xl font-fragment uppercase tracking-[0.3em] opacity-30">Scrivici</h3>
                         <p className="text-xl font-light leading-relaxed opacity-70">
                             Per proposte di articoli, segnalazioni e candidature scrivi alla redazione.
                             Per partnership e collaborazioni usa l&apos;indirizzo commerciale.

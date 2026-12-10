@@ -51,7 +51,7 @@ export const ONBOARDING_CSS = `
 .ob-eyebrow {
   font-family: var(--ob-mono);
   font-size: clamp(9px,1.5vw,11px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.28em; text-transform: uppercase;
   color: var(--ob-gold);
   margin-bottom: clamp(20px,4vh,36px);
   animation: ob-au 0.55s ease both;
@@ -77,40 +77,26 @@ export const ONBOARDING_CSS = `
   animation: ob-au 0.55s 0.16s ease both;
 }
 .ob-w-desc {
-  /* Paragrafo: niente maiuscolo spaziato; colore con contrasto ≥ 4.5:1 sulla carta */
   font-family: var(--ob-mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: var(--ob-ink-light); max-width: 340px;
+  font-size: clamp(9px,1.4vw,10px);
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ob-ink-faint); max-width: 320px;
   line-height: 1.9; margin: 0 0 clamp(36px,6vh,60px) 0;
   animation: ob-au 0.55s 0.24s ease both;
 }
 
-/* ── BUTTONS ──
-   Gli stili :hover stanno in @media (hover: hover): su iPhone un tocco lasciava il
-   pulsante sotto il dito nello stato hover (es. "Non fa per me" già evidenziato) */
+/* ── BUTTONS ── */
 .ob-btn-p {
   font-family: var(--ob-mono);
   font-size: clamp(10px,1.5vw,12px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ob-cream); background: var(--ob-ink);
   border: none; cursor: pointer; border-radius: var(--ob-r);
   padding: clamp(14px,2vh,18px) clamp(36px,5vw,56px);
   transition: background 0.22s, transform 0.12s;
 }
-@media (hover: hover) { .ob-btn-p:hover { background: var(--ob-gold); } }
+.ob-btn-p:hover { background: var(--ob-gold); }
 .ob-btn-p:active { transform: scale(0.97); }
-/* Uscita secondaria ("Annulla, torna alla sfera" quando l'onboarding viene rifatto) */
-.ob-btn-g {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; margin-top: 14px; padding: 0 16px;
-  font-family: var(--ob-mono);
-  font-size: clamp(9px,1.3vw,11px);
-  letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--ob-ink-light); text-decoration: none;
-  transition: color 0.2s;
-}
-@media (hover: hover) { .ob-btn-g:hover { color: var(--ob-ink); } }
 
 /* ── STEP SHELL ── */
 .ob-step-shell {
@@ -140,7 +126,7 @@ export const ONBOARDING_CSS = `
 .ob-step-lbl {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.2vw,10px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -167,7 +153,7 @@ export const ONBOARDING_CSS = `
 .ob-stage-headline p {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.2vw,10px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -193,7 +179,7 @@ export const ONBOARDING_CSS = `
   user-select: none;
   transition: transform 0.22s ease;
 }
-@media (hover: hover) { .ob-film-card:hover { transform: translateY(-3px) scale(1.005); } }
+.ob-film-card:hover { transform: translateY(-3px) scale(1.005); }
 
 .ob-fc-bg { position: absolute; inset: 0; }
 .ob-fc-info {
@@ -234,7 +220,7 @@ export const ONBOARDING_CSS = `
 /* swipe hint */
 .ob-swipe-hint {
   font-family: var(--ob-mono);
-  font-size: 9px; letter-spacing: 0.12em;
+  font-size: 9px; letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--ob-ink-faint);
 }
 
@@ -265,17 +251,13 @@ export const ONBOARDING_CSS = `
   color: var(--ob-ink-faint); text-align: center; line-height: 1.45;
 }
 .ob-rxn-btn.loved   { border-color: var(--ob-gold-faint); }
-.ob-rxn-btn.loved.active { background: var(--ob-gold); border-color: var(--ob-gold); }
-@media (hover: hover) { .ob-rxn-btn.loved:hover { background: var(--ob-gold); border-color: var(--ob-gold); } }
-.ob-rxn-btn.loved.active .ob-rxn-icon { transform: scale(1.2); color: var(--ob-cream); }
-@media (hover: hover) { .ob-rxn-btn.loved:hover .ob-rxn-icon { transform: scale(1.2); color: var(--ob-cream); } }
-.ob-rxn-btn.loved.active .ob-rxn-lbl { color: rgba(255,255,255,0.75); }
-@media (hover: hover) { .ob-rxn-btn.loved:hover .ob-rxn-lbl { color: rgba(255,255,255,0.75); } }
+.ob-rxn-btn.loved:hover, .ob-rxn-btn.loved.active { background: var(--ob-gold); border-color: var(--ob-gold); }
+.ob-rxn-btn.loved:hover .ob-rxn-icon, .ob-rxn-btn.loved.active .ob-rxn-icon { transform: scale(1.2); color: var(--ob-cream); }
+.ob-rxn-btn.loved:hover .ob-rxn-lbl, .ob-rxn-btn.loved.active .ob-rxn-lbl  { color: rgba(255,255,255,0.75); }
 
-.ob-rxn-btn.disliked.active { background: var(--ob-ink); border-color: var(--ob-ink); }
-@media (hover: hover) { .ob-rxn-btn.disliked:hover { background: var(--ob-ink); border-color: var(--ob-ink); } }
-.ob-rxn-btn.disliked.active .ob-rxn-lbl, .ob-rxn-btn.disliked.active .ob-rxn-icon { color: #fff; }
-@media (hover: hover) { .ob-rxn-btn.disliked:hover .ob-rxn-lbl, .ob-rxn-btn.disliked:hover .ob-rxn-icon { color: #fff; } }
+.ob-rxn-btn.disliked:hover, .ob-rxn-btn.disliked.active { background: var(--ob-ink); border-color: var(--ob-ink); }
+.ob-rxn-btn.disliked:hover .ob-rxn-lbl, .ob-rxn-btn.disliked.active .ob-rxn-lbl,
+.ob-rxn-btn.disliked:hover .ob-rxn-icon, .ob-rxn-btn.disliked.active .ob-rxn-icon { color: #fff; }
 
 .ob-rxn-btn:active { transform: scale(0.95); }
 
@@ -325,13 +307,13 @@ export const ONBOARDING_CSS = `
 .ob-btn-cont {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1.1vw,10px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.2em; text-transform: uppercase;
   padding: clamp(9px,1.4vh,12px) clamp(18px,2.5vw,28px);
   border: none; cursor: pointer; border-radius: var(--ob-r);
   transition: background 0.2s, transform 0.12s;
 }
 .ob-btn-cont.on  { background: var(--ob-ink); color: var(--ob-cream); }
-@media (hover: hover) { .ob-btn-cont.on:hover { background: var(--ob-gold); } }
+.ob-btn-cont.on:hover  { background: var(--ob-gold); }
 .ob-btn-cont.off { background: var(--ob-cream-dark); color: var(--ob-ink-faint); cursor: not-allowed; }
 
 /* ── CONFIRM SCROLL PAGE ── */
@@ -364,7 +346,7 @@ export const ONBOARDING_CSS = `
 .ob-conf-hero-sub {
   font-family: var(--ob-mono);
   font-size: clamp(9px,1.2vw,11px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ob-ink-faint); margin-top: 20px;
 }
 .ob-conf-scroll-arrow {
@@ -411,7 +393,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-sub {
   font-family: var(--ob-mono);
   font-size: clamp(7px,1vw,9px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--ob-ink-faint); margin-top: 6px;
 }
 
@@ -453,7 +435,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-rank-lbl {
   font-family: var(--ob-mono);
   font-size: clamp(7px,0.9vw,9px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--ob-gold);
   display: flex; align-items: center; gap: 5px;
   margin-bottom: 7px;
@@ -484,9 +466,7 @@ export const ONBOARDING_CSS = `
   border: none; cursor: pointer; width: 100%;
   opacity: 0; transition: opacity 0.2s;
 }
-@media (hover: hover) { .ob-pyr-card:hover .ob-pyr-rep { opacity: 1; } }
-/* Senza hover (touch) il pulsante "sostituisci" resta sempre visibile */
-@media (hover: none) { .ob-pyr-rep { opacity: 1; } }
+.ob-pyr-card:hover .ob-pyr-rep { opacity: 1; }
 .ob-pyr-name { font-family: var(--ob-serif); font-size: clamp(11px,1.4vw,14px); font-weight:700; line-height:1.3; margin-bottom:2px; }
 .ob-pyr-meta { font-family:var(--ob-mono); font-size:clamp(7px,0.9vw,9px); letter-spacing:0.1em; color:var(--ob-ink-faint); text-transform:uppercase; }
 
@@ -521,7 +501,7 @@ export const ONBOARDING_CSS = `
   font-size: 16px; color: var(--ob-ink-light);
   transition: background 0.18s;
 }
-@media (hover: hover) { .ob-rep-modal-close:hover { background: var(--ob-cream-dark); } }
+.ob-rep-modal-close:hover { background: var(--ob-cream-dark); }
 .ob-rep-modal-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 12px;
@@ -530,7 +510,7 @@ export const ONBOARDING_CSS = `
   cursor: pointer; border-radius: 4px; overflow: hidden;
   transition: transform 0.18s, box-shadow 0.18s;
 }
-@media (hover: hover) { .ob-rep-modal-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); } }
+.ob-rep-modal-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
 .ob-rep-modal-poster {
   width: 100%; aspect-ratio: 2/3;
   display: flex; align-items: flex-end; padding: 8px;
@@ -575,7 +555,7 @@ export const ONBOARDING_CSS = `
 .ob-pyr-count {
   font-family: var(--ob-mono);
   font-size: clamp(8px,1vw,10px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--ob-ink-faint);
 }
 
@@ -623,7 +603,7 @@ export const ONBOARDING_CSS = `
 .ob-done-card-label {
   font-family: var(--ob-mono);
   font-size: clamp(7px,1vw,9px);
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--ob-ink-faint); text-align: center;
   line-height: 1.7;
 }
@@ -656,11 +636,11 @@ export const ONBOARDING_CSS = `
   transition: border-color 0.18s, background 0.18s, color 0.18s, transform 0.12s, opacity 0.18s;
   flex-shrink: 0;
 }
-@media (hover: hover) { .ob-nav-arrow:hover:not(:disabled) {
+.ob-nav-arrow:hover:not(:disabled) {
   border-color: var(--ob-gold);
   background: var(--ob-gold-faint);
   color: var(--ob-gold);
-} }
+}
 .ob-nav-arrow:active:not(:disabled) { transform: scale(0.93); }
 .ob-nav-arrow:disabled { opacity: 0.22; cursor: not-allowed; }
 .ob-nav-center { flex: 1; display: flex; justify-content: center; }
@@ -709,10 +689,10 @@ export const ONBOARDING_CSS = `
   text-transform: uppercase;
   color: var(--ob-ink-light);
 }
-@media (hover: hover) { .ob-streaming-btn:hover {
+.ob-streaming-btn:hover {
   border-color: var(--ob-gold-faint);
   background: var(--ob-gold-faint);
-} }
+}
 .ob-streaming-btn.active {
   background: var(--ob-ink-light);
   border-color: var(--ob-ink);
@@ -728,7 +708,7 @@ export const ONBOARDING_CSS = `
 }
 .ob-reserves { margin: 48px auto 0; max-width: 760px; text-align: center; }
 .ob-reserves-title {
-  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  font-family: var(--ob-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--ob-ink-light); margin-bottom: 12px;
 }
 .ob-reserves-title span { opacity: 0.6; }
@@ -741,7 +721,7 @@ export const ONBOARDING_CSS = `
   width: 92px; background: transparent; border: 1px solid transparent; border-radius: 10px;
   padding: 6px; cursor: pointer; font: inherit; color: inherit; transition: border-color .2s, transform .15s;
 }
-@media (hover: hover) { .ob-reserve-card:hover { border-color: var(--ob-cream-dark); } }
+.ob-reserve-card:hover { border-color: var(--ob-cream-dark); }
 .ob-reserve-card.selected { border-color: var(--ob-gold); transform: translateY(-2px); }
 .ob-reserve-poster {
   width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;

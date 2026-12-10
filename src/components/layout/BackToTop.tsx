@@ -6,14 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export default function BackToTop() {
     const [isVisible, setIsVisible] = useState(false);
-    // Sopra il footer il bottone si coprirebbe con il divisore e i link: si fa da parte
-    const [overFooter, setOverFooter] = useState(false);
-
-    useEffect(() => {
-        const onFooter = (e: Event) => setOverFooter(Boolean((e as CustomEvent<boolean>).detail));
-        window.addEventListener('footer-visibility', onFooter);
-        return () => window.removeEventListener('footer-visibility', onFooter);
-    }, []);
 
     useEffect(() => {
         const toggleVisibility = () => {
@@ -37,7 +29,7 @@ export default function BackToTop() {
 
     return (
         <AnimatePresence>
-            {isVisible && !overFooter && (
+            {isVisible && (
                 <motion.button
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -48,10 +40,10 @@ export default function BackToTop() {
                     // In basso a destra, fuori dalla colonna di testo e sopra la nav mobile (safe area inclusa)
                     className="fixed right-5 md:right-8 bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-10 z-[100] flex flex-col items-center gap-2 group w-max"
                 >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-[var(--gold)] transition-all duration-500 shadow-xl group-active:scale-90 bg-black text-white`}>
+                    <div className="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center hover:bg-[var(--gold)] transition-all duration-500 shadow-xl group-active:scale-90">
                         <ChevronUp size={16} strokeWidth={1.5} />
                     </div>
-                    <span aria-hidden="true" className="font-fragment text-[8px] uppercase tracking-[0.12em] opacity-0 group-hover:opacity-40 transition-opacity duration-500">
+                    <span aria-hidden="true" className="font-fragment text-[8px] uppercase tracking-[0.3em] opacity-0 group-hover:opacity-40 transition-opacity duration-500">
                         Torna Su
                     </span>
                 </motion.button>

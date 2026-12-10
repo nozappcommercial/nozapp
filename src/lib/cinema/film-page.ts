@@ -77,19 +77,6 @@ const MAX_CAST = 8;
 // Tipi di uscita TMDB: 2 = limitata, 3 = in sala
 const THEATRICAL = new Set([2, 3]);
 
-// TMDB dà il nome del paese in inglese anche con language=it-IT ("Japan"): lo traduciamo dal codice ISO
-const REGION_IT = typeof Intl !== 'undefined' && 'DisplayNames' in Intl
-    ? new Intl.DisplayNames(['it'], { type: 'region' })
-    : null;
-
-function countryNameIt(c: { iso_3166_1: string; name: string }): string {
-    try {
-        return (c.iso_3166_1 && REGION_IT?.of(c.iso_3166_1.toUpperCase())) || c.name;
-    } catch {
-        return c.name;
-    }
-}
-
 const yearOf = (date?: string | null) => (date && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : null);
 
 function pickTrailer(videos: NonNullable<TmdbMovieDetailsRaw['videos']>['results'] = []): string | null {
@@ -122,7 +109,7 @@ export function toMovieDetails(raw: TmdbMovieDetailsRaw): MovieDetails {
         releaseIsItalian: italianRelease !== null,
         runtime: raw.runtime && raw.runtime > 0 ? raw.runtime : null,
         genres: (raw.genres ?? []).map(g => g.name).filter(Boolean),
-        countries: (raw.production_countries ?? []).map(countryNameIt).filter(Boolean),
+        countries: (raw.production_countries ?? []).map(c => c.name).filter(Boolean),
         directors: [...new Set((raw.credits?.crew ?? []).filter(c => c.job === 'Director').map(c => c.name))],
         cast: [...(raw.credits?.cast ?? [])]
             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))

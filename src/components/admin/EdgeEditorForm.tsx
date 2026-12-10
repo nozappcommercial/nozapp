@@ -21,7 +21,7 @@ const FilmSearchBox = ({
         </h3>
         
         {film ? (
-            <div className="p-4 rounded-xl border border-gold/30 bg-gold/5 flex justify-between items-center group">
+            <div className="p-4 rounded-xl border border-[var(--gold)]/30 bg-[var(--gold)]/5 flex justify-between items-center group">
                 <div>
                     <p className="font-medium text-lg">{film.title}</p>
                     <p className="text-sm opacity-60">{film.director} • {film.year}</p>

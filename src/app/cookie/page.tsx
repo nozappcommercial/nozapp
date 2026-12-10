@@ -22,7 +22,6 @@ export default function CookiePage() {
     return (
         <LegalDraftPage
             eyebrow="Informativa"
-            barTitle="Cookie Policy"
             title={<>Cookie <em className="italic font-serif">Policy</em></>}
             intro="Quali cookie usa NoZapp e come puoi gestirli."
             sections={sections}

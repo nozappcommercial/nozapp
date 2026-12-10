@@ -181,10 +181,7 @@ export async function updateSession(request: NextRequest) {
         return redirectTo('/onboarding');
     }
 
-    // "Rifai l'onboarding" dal profilo arriva con ?rifai=1: senza questa eccezione chi ha già
-    // completato l'onboarding veniva rimandato subito alla sfera
-    const isRedoOnboarding = path === '/onboarding' && request.nextUrl.searchParams.get('rifai') === '1';
-    if (onboardingComplete && ((path === '/onboarding' && !isRedoOnboarding) || isAuthRoute || path === '/')) {
+    if (onboardingComplete && (path === '/onboarding' || isAuthRoute || path === '/')) {
         return redirectTo('/sphere');
     }
 

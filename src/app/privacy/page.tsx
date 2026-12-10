@@ -24,7 +24,6 @@ export default function PrivacyPage() {
     return (
         <LegalDraftPage
             eyebrow="Informativa"
-            barTitle="Privacy Policy"
             title={<>Privacy <em className="italic font-serif">Policy</em></>}
             intro="Come NoZapp tratta i dati personali di chi usa il sito e l'app."
             sections={sections}

@@ -73,7 +73,7 @@ export default function PlatformStatus() {
                 className="relative z-10 w-full flex items-center justify-between group"
             >
                 <div className="space-y-2 text-left">
-                     <h4 className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--gold)] opacity-80">Stato <span className="opacity-50">piattaforma</span></h4>
+                     <h4 className="font-mono text-[9px] uppercase tracking-[0.4em] text-[var(--gold)] opacity-80">Stato <span className="opacity-50">piattaforma</span></h4>
                      <div className="h-[2px] w-6 bg-[var(--gold)] group-hover:w-10 transition-all duration-500" />
                 </div>
                 <div className={`w-2 h-2 rounded-full ${error ? 'bg-red-500' : 'bg-emerald-500'}`} aria-hidden="true" />
@@ -117,7 +117,7 @@ export default function PlatformStatus() {
             </AnimatePresence>
 
             {/* Abstract light effect */}
-            <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-gold/5 blur-[120px] rounded-full pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-[var(--gold)]/5 blur-[120px] rounded-full pointer-events-none" />
         </div>
     );
 }

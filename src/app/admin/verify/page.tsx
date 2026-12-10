@@ -102,7 +102,7 @@ export default function VerifyAdminPage() {
         <div className="h-[calc(100vh-64px)] flex items-center justify-center p-6 overflow-hidden">
             <div className={`max-w-md w-full bg-white rounded-3xl p-10 shadow-xl shadow-black/5 ring-1 ring-black/5 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ${isVibrating ? 'animate-shake' : ''}`}>
                 <div className="text-center space-y-2">
-                    <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <div className="w-16 h-16 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto mb-6">
                         <ShieldCheck className="text-[var(--gold)]" size={32} />
                     </div>
                     <h1 className="text-3xl font-medium tracking-tight whitespace-nowrap">Accesso Protetto</h1>
@@ -161,7 +161,7 @@ export default function VerifyAdminPage() {
                                     className={`w-9 h-12 text-center text-2xl font-light bg-black/5 border border-transparent rounded-lg focus:ring-2 outline-none transition-all ${
                                         error ? 'border-red-300 bg-red-50' : 
                                         isLoading ? 'opacity-50 cursor-wait' :
-                                        digit ? 'border-gold/30 bg-gold/5' : ''
+                                        digit ? 'border-[var(--gold)]/30 bg-[var(--gold)]/5' : ''
                                     }`}
                                 />
                             ))}

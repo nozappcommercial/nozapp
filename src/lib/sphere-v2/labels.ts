@@ -39,8 +39,6 @@ export interface LabelContext {
     panelRight: number;
     panelBottom: number;
     headerSafe: number;
-    /** Altezza occupata in basso (card, barra): niente etichette lì, tranne quelle importanti */
-    bottomSafe?: number;
     /** Percorso: posizione attuale ("Sei qui") e prossime tappe */
     here?: number | null;
     next?: ReadonlySet<number>;
@@ -228,7 +226,6 @@ export class LabelLayer {
                 const l = cx - w / 2, r = cx + w / 2, t = cy - h / 2, b = cy + h / 2;
                 if (t < margin || b > H - margin) continue;
                 if (c.prio < 4 && t < ctx.headerSafe) continue;
-                if (c.prio < 4 && ctx.bottomSafe && b > H - ctx.bottomSafe) continue;
                 if (c.prio < 5 && ctx.panelRight > 0 && r > W - ctx.panelRight) continue;
                 // Scheda dal basso (mobile): nessuna etichetta sotto o sopra la scheda, nemmeno del selezionato
                 if (ctx.panelBottom > 0 && (b > H - ctx.panelBottom || t < 0)) continue;

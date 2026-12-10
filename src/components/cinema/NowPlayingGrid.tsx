@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import type { NowPlayingMovie } from '@/lib/cinema/now-playing';
 import CoverPlaceholder from '@/components/ui/CoverPlaceholder';
-import { isLatinScript } from '@/lib/cinema/script';
 
 const formatRelease = (date: string | null) => {
     if (!date) return null;
@@ -47,14 +46,14 @@ export default function NowPlayingGrid({ movies, windowFrom, upcoming = false }:
                                     <CoverPlaceholder />
                                 )}
                                 {movie.catalog && (
-                                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
+                                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[var(--text)]/85 text-[var(--gold)] px-2 py-1 font-fragment text-[8px] uppercase tracking-[0.15em]">
                                         <Sparkles size={10} aria-hidden /> Nella sfera
                                     </span>
                                 )}
                             </div>
                             <h3 className="text-lg leading-tight group-hover:text-[var(--gold)] transition-colors">{movie.title}</h3>
                             {showOriginal && (
-                                <p className={`text-sm opacity-50 leading-tight mt-0.5 ${isLatinScript(movie.originalTitle!) ? 'italic' : ''}`}>{movie.originalTitle}</p>
+                                <p className="text-sm italic opacity-50 leading-tight mt-0.5">{movie.originalTitle}</p>
                             )}
                             <p className="font-fragment text-[9px] uppercase tracking-[0.15em] text-[var(--ember)] opacity-80 mt-1.5">
                                 {label}

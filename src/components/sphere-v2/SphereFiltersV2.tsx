@@ -130,13 +130,6 @@ export default function SphereFiltersV2({
 
     useEffect(() => () => { if (autoClose.current) clearTimeout(autoClose.current); }, []);
 
-    // Il pulsante "filtri" nell'intestazione della sfera apre i comandi (il pallino isolato non c'è più)
-    useEffect(() => {
-        const onOpen = () => openDock('shell');
-        window.addEventListener('sphere-filters-open', onOpen);
-        return () => window.removeEventListener('sphere-filters-open', onOpen);
-    }, [openDock]);
-
     const chooseShell = (level: number) => {
         onShellChange(level);
         if (isMobile && !searching) {

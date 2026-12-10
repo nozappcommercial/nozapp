@@ -154,8 +154,7 @@ void main() {
 
     float size = style.w * scale * mix(0.7, 1.08, depth);
     if (isHover) size *= mix(1.0, 1.25, uHoverT);
-    // Nodo selezionato: da ~15 a ~24px, con l'anello (vRing) come alone
-    if (isSel) size *= 1.6;
+    if (isSel) size *= 1.12;
     vec4 journey = texelFetch(tJourney, c, 0);
     vJourney = journey.xyz;
     vNodeColor = style.rgb; // colore pieno del guscio (per la spunta dei film visti)

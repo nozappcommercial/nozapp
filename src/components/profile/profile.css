@@ -282,30 +282,14 @@
 }
 
 /* ─── Corpo scorrevole ─── */
-/* Statistiche, "Condividi", schede e contenuto scorrono insieme: su mobile l'intestazione
-   fissa occupava metà schermo e lasciava pochissimo spazio al contenuto */
-.pf-scroll {
-    position: relative;
+.pf-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: 4px 20px 72px;
     scrollbar-width: thin;
     scrollbar-color: rgba(22, 10, 12, 0.2) transparent;
-}
-
-/* La riga delle schede resta agganciata in alto mentre il resto scorre */
-.pf-tabs-bar {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 6px 0 8px;
-    background: var(--pf-paper);
-    box-shadow: 0 10px 12px -12px rgba(22, 10, 12, 0.18);
-}
-
-.pf-body {
-    padding: 4px 20px 72px;
 }
 
 .pf-section {
@@ -615,10 +599,8 @@
 
 .pf-stream-check {
     position: absolute;
-    /* Sull'angolo della tessera, fuori dall'area del logo (prima copriva loghi larghi come Prime Video) */
-    top: -7px;
-    right: -7px;
-    box-shadow: 0 0 0 2px #fff;
+    top: 6px;
+    right: 6px;
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -702,20 +684,6 @@
     width: 100%;
 }
 
-/* iOS Safari: l'input data ha una larghezza minima propria (usciva dal pannello) e il testo centrato */
-.pf-input[type="date"] {
-    -webkit-appearance: none;
-    appearance: none;
-    display: block;
-    min-width: 0;
-    text-align: left;
-    line-height: 40px;
-}
-
-.pf-input[type="date"]::-webkit-date-and-time-value {
-    text-align: left;
-}
-
 .pf-select {
     appearance: none;
     padding-right: 34px;
@@ -754,12 +722,7 @@
 
 .pf-btn {
     flex-shrink: 0;
-    /* Area di tocco 44px; inline-flex anche quando è un link (<a class="pf-btn">) */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid rgba(22, 10, 12, 0.22);
@@ -768,7 +731,7 @@
     font-size: 12px;
     color: var(--pf-ink);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, scale var(--dur-press) var(--ease-out);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .pf-btn:hover {
@@ -974,9 +937,7 @@
 
 .pf-share-note {
     margin-top: 6px;
-    /* Stesso carattere delle altre note del profilo (prima ereditava il font di sistema) */
-    font-family: var(--pf-mono);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
     opacity: 0.65;
 }
@@ -1007,7 +968,7 @@
 
 .pf-watch-item {
     display: grid;
-    grid-template-columns: 44px 1fr 44px;
+    grid-template-columns: 44px 1fr 36px;
     gap: 12px;
     align-items: center;
     padding: 8px;
@@ -1033,7 +994,7 @@
 }
 
 .pf-watch-title {
-    font-family: var(--pf-serif);
+    font-family: var(--font-cormorant), Georgia, serif;
     font-size: 18px;
     line-height: 1.15;
     color: inherit;
@@ -1046,9 +1007,8 @@
 }
 
 .pf-watch-meta {
-    font-family: var(--pf-mono);
     font-size: 11px;
-    color: var(--pf-ink-3);
+    opacity: 0.6;
 }
 
 .pf-watch-status {
@@ -1058,8 +1018,7 @@
 }
 
 .pf-badge {
-    font-family: var(--pf-mono);
-    font-size: 10px;
+    font-size: 10.5px;
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(22, 10, 12, 0.07);
@@ -1073,9 +1032,8 @@
 }
 
 .pf-watch-remove {
-    /* Area di tocco minima 44×44 */
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -1086,80 +1044,4 @@
 
 .pf-watch-remove:hover {
     background: rgba(22, 10, 12, 0.06);
-}
-
-/* ── Liste dell'account (righe da 52px su card bianca) ── */
-.pf-list-title {
-    margin: 0 0 8px 4px;
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-}
-
-.pf-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-radius: 16px;
-    background: #fff;
-    border: 1px solid var(--line);
-    overflow: hidden;
-}
-
-.pf-list li + li {
-    border-top: 1px solid var(--line);
-}
-
-.pf-row {
-    width: 100%;
-    min-height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 14px 0 16px;
-    font-family: var(--pf-serif);
-    font-size: 19px;
-    color: var(--ink);
-    text-align: left;
-    text-decoration: none;
-    transition: background-color var(--dur-micro) var(--ease-out);
-}
-
-.pf-row svg {
-    flex-shrink: 0;
-    color: var(--ink-2);
-}
-
-@media (hover: hover) {
-    .pf-row:hover { background: rgba(30, 21, 20, 0.03); }
-}
-
-.pf-row-hint {
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--ink-2);
-}
-
-.pf-logout {
-    width: 100%;
-    min-height: 52px;
-    border-radius: 16px;
-    border: 1px solid rgba(122, 34, 48, 0.3);
-    background: transparent;
-    color: var(--bordeaux);
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 13px;
-    letter-spacing: 0.06em;
-}
-
-.pf-version {
-    margin: 14px 0 0;
-    text-align: center;
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--ink-2);
 }
