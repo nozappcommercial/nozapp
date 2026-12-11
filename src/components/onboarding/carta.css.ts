@@ -1,0 +1,80 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Onboarding — sistema visivo "Carta"
+   Le reazioni hanno i colori dei gusci della Sfera:
+   amato = bordeaux (anello Pilastri), non visto = petrolio, non fa per me = inchiostro.
+   Niente bordi da 1px: la gerarchia la fanno dimensioni e riempimenti.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const BASE = `
+.ob-root.obc {
+  /* Token locali, dai globali dell'app dove esistono (globals.css) */
+  --ob-paper:    var(--paper, #F8F6F1);
+  --ob-paper-2:  var(--paper-2, #FFFDF9);
+  --ob-chip:     #EDE8DF;
+  --ob-ink:      var(--ink, #1E1514);
+  --ob-ink-2:    #4A423E;
+  --ob-muted:    var(--ink-2, #6B6460);
+  --ob-line:     var(--line, #E2DACD);
+  --ob-love:     var(--bordeaux, #7A2230);
+  --ob-unseen:   #2F7A89; /* petrolio per il testo: contrasto ≥ 4.5:1 sulla carta */
+  --ob-unseen-bg:#E3EEF0;
+  --ob-gold:     #B08A2E; /* solo per i corsivi dei titoli */
+  --ob-press:    var(--dur-press, 120ms);
+  --ob-ease:     var(--ease-out, cubic-bezier(.22,1,.36,1));
+  --ob-safe-b:   env(safe-area-inset-bottom, 0px);
+  --ob-safe-t:   env(safe-area-inset-top, 0px);
+  background: var(--ob-paper);
+  color: var(--ob-ink);
+}
+.ob-root.obc::after { display: none; }
+
+/* Pressione: risposta immediata al tocco, mai un'attesa */
+.obc-press {
+  transition: transform var(--ob-press) var(--ob-ease), background-color .16s ease, color .16s ease, box-shadow .16s ease, opacity .16s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.obc-press:active { transform: scale(.97); }
+
+/* Tasto principale: pill nera piena, larghezza piena */
+.obc-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 56px; padding: 0 24px;
+  border: 0; border-radius: 999px;
+  background: var(--ob-ink); color: var(--ob-paper);
+  font-family: var(--ob-mono); font-size: 14px; letter-spacing: 0;
+  cursor: pointer;
+}
+.obc-cta:disabled { opacity: .35; cursor: default; }
+.obc-cta:disabled:active { transform: none; }
+
+/* Tasto testuale (Salta, Modifica, Annulla): bersaglio ≥ 44px */
+.obc-text-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 14px;
+  border: 0; background: transparent; color: var(--ob-ink-2);
+  font-family: var(--ob-mono); font-size: 13px;
+  text-decoration: underline; text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Barra in basso fissa sopra l'home indicator (Safari e PWA) */
+.obc-foot {
+  position: sticky; bottom: 0; z-index: 5;
+  padding: 12px 20px calc(var(--ob-safe-b) + 16px);
+  background: linear-gradient(to top, var(--ob-paper) 70%, transparent);
+}
+
+.obc-title {
+  font-family: var(--ob-serif); font-weight: 500;
+  letter-spacing: -0.01em; line-height: 1.05; margin: 0;
+}
+.obc-title em { font-style: italic; color: var(--ob-gold); font-weight: 400; }
+.obc-meta { font-family: var(--ob-mono); font-size: 12px; color: var(--ob-muted); letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .obc-press:active { transform: none; }
+}
+`;
+
+export const CARTA_CSS = [BASE].join("\n");

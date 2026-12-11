@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useSyncExternalStore } from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import ConfirmPhase from "./ConfirmPhase";
 import { ONBOARDING_CSS } from "./onboarding.css";
+import { CARTA_CSS } from "./carta.css";
 import Link from "next/link";
 import {
   type OnboardingFilm,
@@ -273,14 +274,15 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   if (!mounted) {
-    return <div className="ob-root ob-faded"></div>;
+    return <div className="ob-root obc ob-faded"></div>;
   }
 
   return (
     <>
       <style>{ONBOARDING_CSS}</style>
+      <style>{CARTA_CSS}</style>
 
-      <div className={`ob-root${!fadeIn ? " ob-faded" : ""}`}>
+      <div className={`ob-root obc${!fadeIn ? " ob-faded" : ""}`}>
 
         {/* ═══ WELCOME ═══ */}
         {phase === "welcome" && (
