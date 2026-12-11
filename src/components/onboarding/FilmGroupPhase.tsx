@@ -41,7 +41,10 @@ export default function FilmGroupPhase({
   onBack: () => void;
   onClose?: () => void;
 }) {
-  const [brush, setBrush] = useState<Brush>("loved");
+  const [brush, setBrushState] = useState<Brush>("loved");
+  // Anche in un ref: un tocco subito dopo il cambio di pennello usa già quello nuovo
+  const brushRef = useRef<Brush>("loved");
+  const setBrush = (b: Brush) => { brushRef.current = b; setBrushState(b); };
   const [preview, setPreview] = useState<OnboardingFilm | null>(null);
   const pressTimer = useRef<number | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
@@ -50,7 +53,7 @@ export default function FilmGroupPhase({
   const summary = groupSummary(reactions, films);
   const touched = films.length - summary.open;
 
-  const tap = (film: OnboardingFilm) => onReactions(prev => applyBrush(prev, film.id, brush));
+  const tap = (film: OnboardingFilm) => { const b = brushRef.current; onReactions(prev => applyBrush(prev, film.id, b)); };
 
   // Tastiera (desktop): A = amato, N = no, 1–5 = applica al film, Invio = gruppo successivo
   const keyState = useRef({ tap, onNext, films, preview });
