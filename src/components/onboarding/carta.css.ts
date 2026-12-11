@@ -106,4 +106,42 @@ const HEADER = `
 }
 `;
 
-export const CARTA_CSS = [BASE, HEADER].join("\n");
+const WELCOME = `
+.obc-screen {
+  position: relative; z-index: 1;
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+}
+.obc-welcome-body {
+  flex: 1;
+  width: 100%; max-width: 480px; margin: 0 auto;
+  padding: calc(var(--ob-safe-t) + 40px) 24px 24px;
+}
+.obc-head + .obc-welcome-body { padding-top: 12px; }
+.obc-w-title { font-size: clamp(44px, 13vw, 54px); margin: 28px 0 12px; }
+.obc-w-sub { font-family: var(--ob-serif); font-size: 21px; line-height: 1.35; color: var(--ob-ink-2); margin: 0 0 32px; }
+.obc-legend, .obc-kept { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.obc-legend-row { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; }
+.obc-rxn-dot {
+  width: 48px; height: 48px; border-radius: 999px;
+  display: grid; place-items: center;
+}
+.obc-rxn-dot.is-loved { background: var(--ob-love); color: var(--ob-paper); }
+.obc-rxn-dot.is-unseen { background: var(--ob-unseen-bg); color: var(--ob-unseen); }
+.obc-rxn-dot.is-disliked { background: var(--ob-chip); color: var(--ob-ink); }
+.obc-legend-name { display: block; font-family: var(--ob-serif); font-size: 21px; line-height: 1.15; }
+.obc-legend-note { display: block; font-family: var(--ob-mono); font-size: 12px; color: var(--ob-muted); margin-top: 2px; }
+.obc-kept { margin-top: 28px; padding-top: 20px; gap: 12px; }
+.obc-kept-row { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.obc-kept-check {
+  width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--ob-ink); color: var(--ob-paper); font-size: 12px;
+}
+.obc-kept-name { display: block; font-family: var(--ob-serif); font-size: 19px; }
+.obc-kept-note { display: block; font-family: var(--ob-mono); font-size: 12px; color: var(--ob-muted); margin-top: 2px; }
+.obc-kept .obc-text-btn { margin-left: 24px; }
+.obc-foot-note { text-align: center; margin: 0 0 12px; }
+.obc-welcome .obc-foot { max-width: 480px; width: 100%; margin: 0 auto; }
+`;
+
+export const CARTA_CSS = [BASE, HEADER, WELCOME].join("\n");

@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useSyncExternalStore } from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import ConfirmPhase from "./ConfirmPhase";
 import OnboardingHeader from "./OnboardingHeader";
+import WelcomePhase from "./WelcomePhase";
 import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
 import Link from "next/link";
@@ -306,31 +307,14 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
 
         {/* ═══ WELCOME ═══ */}
         {phase === "welcome" && (
-          <div className="ob-welcome">
-            <div className="ob-eyebrow">NoZapp · Onboarding</div>
-            <h1 className="ob-w-title">I tuoi<br /><em>pilastri</em><br />del gusto</h1>
-            <div className="ob-divider" />
-            <p className="ob-w-sub">Ogni film che ami è una porta.<br />Mostraci le tue porte.</p>
-            <p className="ob-w-desc">
-              Ti mostreremo 15 film in tre gruppi.<br />
-              Dicci cosa ami, cosa non fa per te,<br />
-              cosa non hai ancora visto.
-            </p>
-            {redo && (
-              <p className="ob-w-desc">
-                I pilastri attuali restano finché non confermi i nuovi.<br />
-                Abbonamenti e dati personali sono già compilati.
-              </p>
-            )}
-            <button className="ob-btn-p" onClick={() => pageTransition(() => setPhase("step"))}>
-              {redo ? "Ricomincia →" : "Inizia →"}
-            </button>
-            {redo && (
-              <Link href="/sphere" className="ob-btn-g">
-                Annulla, torna alla sfera
-              </Link>
-            )}
-          </div>
+          <WelcomePhase
+            redo={redo}
+            subscriptions={subscriptions}
+            editExtras={editExtras}
+            onEditExtras={setEditExtras}
+            onStart={() => pageTransition(() => setPhase("step"))}
+            onClose={closeToSphere}
+          />
         )}
 
         {/* ═══ STEP ═══ */}
