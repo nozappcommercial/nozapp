@@ -419,4 +419,54 @@ const PILLARS = `
 }
 `;
 
-export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS, PILLARS].join("\n");
+const EXTRAS = `
+.obc-extras-body {
+  flex: 1; width: 100%; max-width: 560px; margin: 0 auto;
+  padding: 8px 20px 16px;
+  animation: obc-enter .24s var(--ob-ease) both;
+}
+.obc-extras-title { font-size: clamp(34px, 9vw, 44px); margin: 4px 0 10px; }
+.obc-extras-sub { font-family: var(--ob-serif); font-size: 19px; line-height: 1.35; color: var(--ob-ink-2); margin: 0 0 24px; }
+.obc-extras-foot { max-width: 560px; width: 100%; margin: 0 auto; }
+
+.obc-platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.obc-platform {
+  position: relative; height: 84px; padding: 10px 8px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 14px; background: var(--ob-paper-2);
+  cursor: pointer; color: var(--ob-ink);
+}
+.obc-platform.is-on { box-shadow: 0 0 0 2px var(--ob-ink); }
+.obc-platform-logo { max-width: 78%; height: 26px; object-fit: contain; }
+.obc-platform-name { font-family: var(--ob-mono); font-size: 11.5px; color: var(--ob-muted); }
+.obc-platform-check {
+  position: absolute; top: 6px; right: 6px;
+  width: 20px; height: 20px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--ob-ink); color: var(--ob-paper);
+}
+
+.obc-form { display: grid; gap: 18px; }
+.obc-field { display: grid; gap: 8px; }
+.obc-field-label { font-family: var(--ob-mono); font-size: 12px; color: var(--ob-muted); }
+.obc-input {
+  width: 100%; min-width: 0; height: 52px; padding: 0 16px;
+  border: 0; border-radius: 14px; background: var(--ob-paper-2); color: var(--ob-ink);
+  font-family: var(--ob-mono); font-size: 16px; /* 16px: iOS non ingrandisce la pagina al focus */
+  outline: none; -webkit-appearance: none; appearance: none;
+}
+.obc-input:focus-visible { box-shadow: 0 0 0 2px var(--ob-ink); }
+.obc-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E1514' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center;
+}
+.obc-privacy { line-height: 1.5; margin: 4px 0 0; }
+.obc-privacy a { color: var(--ob-ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.obc-foot-pair { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+
+@media (min-width: 900px) {
+  .obc-extras-body { padding-top: 40px; }
+  .obc-platforms { grid-template-columns: repeat(4, 1fr); }
+}
+`;
+
+export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS, PILLARS, EXTRAS].join("\n");

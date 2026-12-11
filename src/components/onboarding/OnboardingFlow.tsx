@@ -1,18 +1,16 @@
 "use client";
 
-import { useState, useCallback, useSyncExternalStore } from "react";
-import OnboardingHeader from "./OnboardingHeader";
+import { useState, useCallback, useRef, useSyncExternalStore } from "react";
 import WelcomePhase from "./WelcomePhase";
 import FilmGroupPhase from "./FilmGroupPhase";
 import PillarsPhase from "./PillarsPhase";
+import { DemographicsPhase, StreamingPhase } from "./ExtrasPhases";
 import { buildPayload, closeGroup, reconcilePillars, reservesOf, type Reactions } from "./logic";
 import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
-import Link from "next/link";
 import {
   type OnboardingFilm,
   type Phase,
-  STREAMING_PLATFORMS,
 } from "./types";
 
 /** Valori già salvati, per non perderli quando l'onboarding viene rifatto dal profilo */
@@ -53,6 +51,8 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   const [saving, setSaving] = useState(false);
   // Rifai: abbonamenti e dati restano invariati, a meno di "Modifica"
   const [editExtras, setEditExtras] = useState(!redo);
+  /** Dati personali all'ingresso della loro schermata: li usa "Salta" */
+  const demoEntry = useRef({ birthDate: initialProfile?.birthDate ?? "", country: initialProfile?.country ?? "", gender: initialProfile?.gender ?? "Non specificato" });
 
   const stepFilms = STEPS[currentStep] || [];
   const isLastStep = currentStep === STEPS.length - 1;
@@ -95,10 +95,11 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   }
 
   /* ─── Save & Confirm ──────────────────────────────────────────── */
-  async function handleConfirm() {
+  async function handleConfirm(personal?: { birthDate: string; country: string; gender: string }) {
     setSaving(true);
     try {
-      const result = buildPayload({ pillars, reactions, subscriptions, birthDate, country, gender });
+      const p = personal ?? { birthDate, country, gender };
+      const result = buildPayload({ pillars, reactions, subscriptions, ...p });
 
       const res = await fetch("/api/onboarding/complete", {
         method: "POST",
@@ -185,7 +186,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
             pillars={pillars}
             reserves={reservesOf(films, reactions, pillars)}
             onChange={setPillars}
-            onConfirm={editExtras ? () => pageTransition(() => setPhase("streaming")) : handleConfirm}
+            onConfirm={editExtras ? () => pageTransition(() => setPhase("streaming")) : () => handleConfirm()}
             confirmLabel={editExtras ? (redo ? "Conferma e rivedi i dati" : "Conferma i pilastri") : "Salva i pilastri"}
             saving={saving}
             keptNote={redo && !editExtras}
@@ -196,138 +197,37 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
           />
         )}
 
-        {/* ═══ STREAMING SUBSCRIPTIONS ═══ */}
         {phase === "streaming" && (
-          <div className="ob-streaming-shell">
-            <OnboardingHeader label={stepLabel("Abbonamenti")} onBack={goBack} onClose={closeToSphere} />
-            <div className="ob-welcome">
-              <div className="ob-eyebrow">Quasi finito</div>
-              <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Quali <em>abbonamenti</em><br />hai attivi?</h2>
-              <p className="ob-w-sub">Così potremo illuminare i film già disponibili<br />sulle tue piattaforme.</p>
-              
-              <div className="ob-streaming-grid">
-                {STREAMING_PLATFORMS.map(platform => {
-                  const isSelected = subscriptions.includes(platform.id);
-                  return (
-                    <button
-                      key={platform.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      aria-label={platform.name}
-                      title={platform.name}
-                      className={`ob-streaming-btn ${isSelected ? 'active' : ''}`}
-                      onClick={() => {
-                        if (isSelected) {
-                          setSubscriptions(prev => prev.filter(id => id !== platform.id));
-                        } else {
-                          setSubscriptions(prev => [...prev, platform.id]);
-                        }
-                      }}
-                    >
-                      {platform.logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={platform.logo} alt="" className="ob-streaming-logo" />
-                      ) : null}
-                      <span className="ob-streaming-name">{platform.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="ob-streaming-foot" style={{ marginTop: "40px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
-                <button className="ob-btn-p" onClick={() => pageTransition(() => setPhase("demographics"))}>
-                  Prosegui →
-                </button>
-                <div style={{ fontFamily: "var(--ob-mono)", fontSize: "9px", letterSpacing: "0.1em", opacity: 0.5, textTransform: "uppercase" }}>
-                  I bottoni &quot;Guarda ora su&quot; si illumineranno per farti sapere quando un film è incluso.
-                </div>
-              </div>
-            </div>
-          </div>
+          <StreamingPhase
+            subscriptions={subscriptions}
+            onToggle={id => setSubscriptions(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
+            onNext={() => {
+              demoEntry.current = { birthDate, country, gender };
+              pageTransition(() => setPhase("demographics"));
+            }}
+            headerLabel={stepLabel("Abbonamenti")}
+            onBack={goBack}
+            onClose={closeToSphere}
+          />
         )}
 
-        {/* ═══ DEMOGRAPHICS ═══ */}
         {phase === "demographics" && (
-          <div className="ob-streaming-shell">
-            <OnboardingHeader label={stepLabel("Dati")} onBack={goBack} onClose={closeToSphere} />
-            <div className="ob-welcome">
-              <div className="ob-eyebrow">Ultimo passo</div>
-              <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Un tocco di <em>realtà</em></h2>
-              <p className="ob-w-sub">Per offrirti analisi più precise,<br />abbiamo bisogno di conoscerti un po&apos; meglio.</p>
-              
-              <div className="ob-demo-form" style={{ marginTop: "40px", display: "flex", flexDirection: "column", gap: "24px", width: "100%", maxWidth: "400px" }}>
-                <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label htmlFor="ob-birth-date" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Data di Nascita</label>
-                  <input 
-                    id="ob-birth-date"
-                    type="date" 
-                    value={birthDate} 
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="ob-form-input date-fix"
-                    style={{ 
-                      width: "100%", padding: "16px", borderRadius: "12px", border: "1px solid var(--ob-cream-dark)",
-                      background: "white", fontFamily: "var(--ob-mono)", fontSize: "14px", outline: "none",
-                      minWidth: 0, WebkitAppearance: "none"
-                    }}
-                  />
-                </div>
-
-                <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label htmlFor="ob-gender" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Genere</label>
-                  <select 
-                    id="ob-gender"
-                    value={gender} 
-                    onChange={(e) => setGender(e.target.value)}
-                    className="ob-form-input"
-                    style={{ 
-                      width: "100%", padding: "16px", borderRadius: "12px", border: "1px solid var(--ob-cream-dark)",
-                      background: "white", fontFamily: "var(--ob-mono)", fontSize: "14px", outline: "none",
-                      appearance: "none", backgroundImage: "url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%231A1614%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')",
-                      backgroundRepeat: "no-repeat", backgroundPosition: "right 16px center", backgroundSize: "16px"
-                    }}
-                  >
-                    <option value="Uomo">Uomo</option>
-                    <option value="Donna">Donna</option>
-                    <option value="Altro">Altro</option>
-                    <option value="Non specificato">Non specificato</option>
-                  </select>
-                </div>
-
-                <div className="ob-form-group" style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "left" }}>
-                  <label htmlFor="ob-country" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 }}>Stato di Residenza</label>
-                  <select 
-                    id="ob-country"
-                    value={country} 
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="ob-form-input"
-                    style={{ 
-                      width: "100%", padding: "16px", borderRadius: "12px", border: "1px solid var(--ob-cream-dark)",
-                      background: "white", fontFamily: "var(--ob-mono)", fontSize: "14px", outline: "none",
-                      appearance: "none", backgroundImage: "url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%231A1614%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')",
-                      backgroundRepeat: "no-repeat", backgroundPosition: "right 16px center", backgroundSize: "16px"
-                    }}
-                  >
-                    <option value="">Non specificato</option>
-                    {["Italia", "Stati Uniti", "Regno Unito", "Francia", "Germania", "Spagna", "Giappone", "Canada", "Australia", "Altro"].map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <p className="ob-privacy-note" style={{ fontFamily: "var(--ob-mono)", fontSize: "10px", letterSpacing: "0.04em", lineHeight: 1.6, opacity: 0.7, textAlign: "left", margin: 0 }}>
-                  Tutti i campi sono facoltativi. Li usiamo solo in forma aggregata per statistiche
-                  sul pubblico, mai per profilarti verso terzi.{" "}
-                  <Link href="/privacy" target="_blank" style={{ textDecoration: "underline" }}>Informativa privacy</Link>
-                </p>
-              </div>
-
-              <div className="ob-streaming-foot" style={{ marginTop: "48px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
-                <button className="ob-btn-p" onClick={handleConfirm} disabled={saving}>
-                  {saving ? "Creando la tua Sfera..." : "Entra nella Sfera →"}
-                </button>
-              </div>
-            </div>
-          </div>
+          <DemographicsPhase
+            birthDate={birthDate} gender={gender} country={country}
+            onBirthDate={setBirthDate} onGender={setGender} onCountry={setCountry}
+            onSave={() => handleConfirm()}
+            onSkip={() => {
+              // "Salta": stessi valori di quando si è entrati qui (vuoti la prima volta, quelli
+              // salvati se si rifà l'onboarding), stessa funzione di salvataggio
+              const v = demoEntry.current;
+              setBirthDate(v.birthDate); setCountry(v.country); setGender(v.gender);
+              handleConfirm(v);
+            }}
+            saving={saving}
+            headerLabel={stepLabel("Dati")}
+            onBack={goBack}
+            onClose={closeToSphere}
+          />
         )}
 
         {/* ═══ DONE ═══ */}
