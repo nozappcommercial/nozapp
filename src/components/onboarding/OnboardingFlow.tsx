@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useSyncExternalStore } from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import ConfirmPhase from "./ConfirmPhase";
+import OnboardingHeader from "./OnboardingHeader";
 import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
 import Link from "next/link";
@@ -66,6 +67,8 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   const [dragItem, setDragItem] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  // Rifai: abbonamenti e dati restano invariati, a meno di "Modifica"
+  const [editExtras, setEditExtras] = useState(!redo);
   const touchStartX = useRef<number | null>(null);
 
   const lovedFilms = films.filter(f => reactions[f.id] === "loved");
@@ -73,6 +76,25 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   const currentFilm = stepFilms[filmIndex];
   const isLastStep = currentStep === STEPS.length - 1;
   const allReacted = stepFilms.every(f => reactions[f.id]);
+
+  /* ─── Passi e testata ─────────────────────────────────────────── */
+  const stepNames = editExtras ? ["Film", "Pilastri", "Abbonamenti", "Dati"] : ["Film", "Pilastri"];
+  const stepLabel = (name: string) => `${name} · ${stepNames.indexOf(name) + 1} di ${stepNames.length}`;
+  const closeToSphere = redo ? () => { window.location.href = "/sphere"; } : undefined;
+
+  /** Indietro: fase precedente, senza perdere quello che è già stato scelto */
+  function goBack() {
+    if (phase === "step") {
+      if (currentStep > 0) pageTransition(() => { setCurrentStep(s => s - 1); setFilmIndex(0); setStepDone(false); });
+      else pageTransition(() => setPhase("welcome"));
+    } else if (phase === "confirm") {
+      pageTransition(() => { setPhase("step"); setCurrentStep(STEPS.length - 1); setStepDone(true); });
+    } else if (phase === "streaming") {
+      pageTransition(() => setPhase("confirm"));
+    } else if (phase === "demographics") {
+      pageTransition(() => setPhase("streaming"));
+    }
+  }
 
   /* ─── Transition helpers ──────────────────────────────────────── */
   const pageTransition = useCallback((fn: () => void) => {
@@ -241,8 +263,6 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
     return { opacity: 1, transform: "none", transition: t };
   })();
 
-  const progressPct = (filmIndex / stepFilms.length) * 100;
-
   /* ─── Card background: poster or gradient ─────────────────────── */
   function filmCardBg(film: OnboardingFilm): React.CSSProperties {
     if (film.poster_url) {
@@ -316,23 +336,12 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
         {/* ═══ STEP ═══ */}
         {phase === "step" && (
           <div className="ob-step-shell">
-            {/* topbar */}
-            <div className="ob-topbar">
-              <div className="ob-brand">No<em>Zapp</em></div>
-              <div className="ob-step-meta">
-                <div className="ob-step-dots">
-                  {STEPS.map((_, i) => (
-                    <div key={i} className={`ob-sdot ${i < currentStep ? "done" : i === currentStep ? "active" : ""}`} />
-                  ))}
-                </div>
-                <div className="ob-step-lbl">Gruppo {currentStep + 1}/{STEPS.length}</div>
-              </div>
-            </div>
-
-            {/* progress bar */}
-            <div className="ob-pbar">
-              <div className="ob-pbar-fill" style={{ width: stepDone ? "100%" : `${progressPct}%` }} />
-            </div>
+            <OnboardingHeader
+              label={stepLabel("Film")}
+              onBack={goBack}
+              onClose={closeToSphere}
+              segments={{ count: STEPS.length, current: currentStep, fill: stepDone ? 1 : filmIndex / Math.max(1, stepFilms.length) }}
+            />
 
             {/* card stage */}
             <div className="ob-stage">
@@ -494,6 +503,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
         )}
 
         {/* ═══ CONFIRM — SCROLLABLE PAGE ═══ */}
+        {phase === "confirm" && <OnboardingHeader label={stepLabel("Pilastri")} onBack={goBack} onClose={closeToSphere} />}
         {phase === "confirm" && <ConfirmPhase
           pillars={pillars}
           setPillars={setPillars}
@@ -516,6 +526,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
         {/* ═══ STREAMING SUBSCRIPTIONS ═══ */}
         {phase === "streaming" && (
           <div className="ob-streaming-shell">
+            <OnboardingHeader label={stepLabel("Abbonamenti")} onBack={goBack} onClose={closeToSphere} />
             <div className="ob-welcome">
               <div className="ob-eyebrow">Quasi finito</div>
               <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Quali <em>abbonamenti</em><br />hai attivi?</h2>
@@ -565,6 +576,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
         {/* ═══ DEMOGRAPHICS ═══ */}
         {phase === "demographics" && (
           <div className="ob-streaming-shell">
+            <OnboardingHeader label={stepLabel("Dati")} onBack={goBack} onClose={closeToSphere} />
             <div className="ob-welcome">
               <div className="ob-eyebrow">Ultimo passo</div>
               <h2 className="ob-w-title" style={{ fontSize: "clamp(36px, 8vw, 64px)", marginBottom: "20px" }}>Un tocco di <em>realtà</em></h2>

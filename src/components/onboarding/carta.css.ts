@@ -77,4 +77,33 @@ const BASE = `
 }
 `;
 
-export const CARTA_CSS = [BASE].join("\n");
+const HEADER = `
+.obc-head {
+  position: sticky; top: 0; z-index: 20;
+  padding-top: var(--ob-safe-t);
+  background: var(--ob-paper);
+}
+.obc-head-row {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+  height: 52px; padding: 0 8px;
+}
+@media (min-width: 900px) { .obc-head-row { height: 64px; padding: 0 24px; } }
+.obc-head-btn {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; color: var(--ob-ink);
+  cursor: pointer;
+}
+.obc-head-label { text-align: center; font-family: var(--ob-mono); font-size: 12px; color: var(--ob-muted); }
+.obc-segs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  padding: 0 20px 10px;
+  max-width: 560px; margin: 0 auto;
+}
+.obc-seg { height: 3px; border-radius: 2px; background: var(--ob-line); overflow: hidden; }
+.obc-seg-fill {
+  display: block; height: 100%; background: var(--ob-ink);
+  transform-origin: left center; transition: transform .24s var(--ob-ease);
+}
+`;
+
+export const CARTA_CSS = [BASE, HEADER].join("\n");
