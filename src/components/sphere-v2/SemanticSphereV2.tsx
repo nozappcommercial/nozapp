@@ -39,7 +39,10 @@ const EMPTY_SHELL_MESSAGES: Record<ShellLevel, string> = {
     2: 'Nessun film in Scoperta: esplora Affinità o segna altri film che ti piacciono.',
 };
 
-const DESKTOP_PANEL_INSET = 420; // 380px di pannello + margini
+// Spazio lasciato a destra dalla sfera con la scheda aperta: pannello + margini.
+// Da 1280px in su la scheda è larga 480px (vedi .sv2-panel in sphere-v2.css), sotto 380px
+const WIDE_PANEL_MIN = 1280;
+const desktopPanelInset = () => (window.innerWidth >= WIDE_PANEL_MIN ? 520 : 420);
 
 function interactionsFromFiles(files: FilmNode[]): Record<number, InteractionType | undefined> {
     const map: Record<number, InteractionType | undefined> = {};
@@ -317,7 +320,7 @@ export default function SemanticSphereV2({ files = [], edges = [], userSubscript
 
     useEffect(() => {
         const open = selected !== null;
-        engineRef.current?.setPanelInset(open && !isMobile ? DESKTOP_PANEL_INSET : 0, open && isMobile ? sheetInset : 0);
+        engineRef.current?.setPanelInset(open && !isMobile ? desktopPanelInset() : 0, open && isMobile ? sheetInset : 0);
     }, [selected, isMobile, sheetInset]);
 
     // ── Annunci per screen reader ──

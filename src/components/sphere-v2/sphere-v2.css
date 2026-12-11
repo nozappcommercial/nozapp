@@ -1959,3 +1959,41 @@ body.dragging {
         height: 36px;
     }
 }
+
+
+/* ── Desktop largo: scheda del film più ampia (cresce verso sinistra) ──
+   Tenere allineato desktopPanelInset() in SemanticSphereV2.tsx (480px + 40px di margini) */
+@media (min-width: 1280px) {
+    .sv2-panel {
+        width: 480px;
+        height: min(780px, calc(100% - 128px));
+    }
+
+    .sv2-panel-head {
+        grid-template-columns: 92px 1fr 32px;
+        gap: 18px;
+        padding: 24px 24px 14px;
+        height: 168px;
+    }
+
+    .sv2-poster {
+        width: 92px;
+        height: 132px;
+    }
+
+    .sv2-title {
+        font-size: 30px;
+    }
+
+    .sv2-meta {
+        font-size: 11.5px;
+    }
+
+    .sv2-panel-body {
+        padding: 0 24px 20px;
+    }
+
+    .sv2-area-tags {
+        flex-basis: 104px;
+    }
+}
