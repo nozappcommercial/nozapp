@@ -89,11 +89,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-import BottomNav from "@/components/layout/BottomNav";
-import ProfileHost from "@/components/profile/ProfileHost";
+import Header from "@/components/layout/Header";
 import { NavHistoryTracker } from "@/components/navigation/useBack";
-import PageTransitions from "@/components/navigation/PageTransitions";
-import StatusBarScrim from "@/components/layout/StatusBarScrim";
 
 export default function RootLayout({
   children,
@@ -115,10 +112,7 @@ export default function RootLayout({
         </Suspense>
         <AuthHandler />
         <NavHistoryTracker />
-        <PageTransitions />
-        <StatusBarScrim />
-        <BottomNav />
-        <ProfileHost />
+        <Header />
         {children}
         <Analytics />
         <SpeedInsights />

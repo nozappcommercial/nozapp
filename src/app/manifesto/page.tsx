@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function ManifestoPage() {
     return (
         <main className="min-h-screen bg-[#faf7f2] font-cormorant selection:bg-gold/20 relative">
-            <TopBar section="NoZapp" title="Manifesto" parent="/" />
+            <TopBar section="NoZapp" title="Manifesto" parent="/sphere" />
             {/* Full viewport Hero section */}
             <section className="min-h-[90vh] flex flex-col justify-end gap-16 px-8 md:px-16 lg:px-24 pt-[calc(env(safe-area-inset-top)+5rem)] pb-12 md:pt-[calc(env(safe-area-inset-top)+6rem)] md:pb-16 max-w-7xl mx-auto">
 

@@ -86,7 +86,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
       {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
       <SectionScrollSnap sectionId="sfera" />
       {/* Spazio in fondo su mobile: la nav flottante in basso non deve coprire l'ultimo contenuto */}
-      <div className="nav-safe-bottom">
+      <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
         <EditorialSection articles={articles} />
         <NowShowingCarousel movies={carouselMovies} />
       </div>

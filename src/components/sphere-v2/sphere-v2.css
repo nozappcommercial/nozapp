@@ -629,6 +629,21 @@ body.dragging {
     flex-shrink: 0;
 }
 
+.sv2-dock-icon {
+    position: relative;
+    display: flex;
+    color: var(--ink, #160a0c);
+}
+
+.sv2-dock-orb.is-pip {
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 1.5px rgba(248, 248, 238, 0.95);
+}
+
 .sv2-dock-label {
     font-family: var(--font-fragment-mono), monospace;
     font-size: 11px;
@@ -672,10 +687,13 @@ body.dragging {
     background: rgba(255, 255, 255, 0.6);
 }
 
-/* Mobile: la navigazione globale si sposta a sinistra per far posto alla sfera dei comandi */
+/* Mobile: navigazione globale e pulsante dei comandi sono un solo gruppo centrato.
+   Pulsante 38px + 8px di distanza = 46px: la barra si sposta di metà (23px) a sinistra e
+   il pulsante le si aggancia a destra, così i due margini esterni sono sempre uguali.
+   --nav-w (larghezza della barra) la scrive Header.tsx e cambia quando la barra si comprime. */
 @media (max-width: 768px) {
     body.sv2-dock-active header[class*="headerHorizontal"] {
-        translate: -25px 0;
+        translate: -23px 0;
     }
 }
 
@@ -1379,7 +1397,7 @@ body.dragging {
 .sv2-journey-toast {
     position: absolute;
     left: 50%;
-    top: 140px;
+    top: 92px;
     translate: -50% 0;
     z-index: 30;
     display: flex;
@@ -1455,7 +1473,7 @@ body.dragging {
     }
 
     .sv2-journey-toast {
-        top: calc(max(20px, calc(env(safe-area-inset-top) + 12px)) + 104px);
+        top: calc(max(20px, calc(env(safe-area-inset-top) + 12px)) + 112px);
     }
 }
 
@@ -1869,357 +1887,113 @@ body.dragging {
     background: rgba(120, 39, 46, 0.06);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   REVISIONE DIC 2026: legenda, card in basso, guida, etichette
-   ═══════════════════════════════════════════════════════════ */
 
-/* Niente più pallino isolato dei comandi né "Stasera" accanto: si aprono dall'intestazione */
-.sv2-dock.is-closed,
-.sv2-tonight-toggle {
-    display: none;
-}
-
-/* Intestazione: titolo + legenda che filtra i gusci */
-.sv2-legend-head {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
-}
-
-.sv2-title {
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-size: 30px;
-    font-weight: 400;
-    line-height: 1;
-    color: var(--ink);
-}
-
-.sv2-title em {
-    font-style: italic;
-    color: var(--oro);
-}
-
-.sv2-legend-head .sv2-title-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    pointer-events: auto;
-}
-
-.sv2-legend {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 6px;
-    pointer-events: auto;
-}
-
-.sv2-legend-chip {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 12px;
-    white-space: nowrap;
-    border-radius: 999px;
-    background: rgba(255, 253, 249, 0.88);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11.5px;
-    transition: opacity var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
-}
-
-.sv2-legend-chip.is-on {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #F8F6F1;
-}
-
-.sv2-legend-chip.is-off {
-    opacity: 0.55;
-}
-
-.sv2-legend-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--chip);
-}
-
-.sv2-legend-n {
-    color: inherit;
-    opacity: 0.7;
-}
-
-.sv2-legend-more {
-    width: 44px;
-    height: 44px;
-    display: inline-grid;
-    place-items: center;
-    border-radius: 999px;
-    background: rgba(255, 253, 249, 0.88);
-    border: 1px solid var(--line);
-    color: var(--ink);
-}
-
-@media (max-width: 400px) {
-    .sv2-legend-chip { padding: 0 10px; font-size: 11px; gap: 5px; }
-}
-
-@media (max-width: 350px) {
-    .sv2-legend { flex-wrap: wrap; }
-}
-
-/* "Sei qui" non è più un fumetto sul nodo (sta nella card): il nodo mostra solo il titolo */
-.sv2-label.is-here::before {
-    content: none;
-}
-
-.sv2-label.is-here {
-    border-width: 1px;
-    border-color: rgba(120, 39, 46, 0.55);
-    background: rgba(252, 251, 246, 0.94);
-}
-
-/* Film selezionato: etichetta serif sotto il nodo, senza capsula */
-.sv2-label.is-active {
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-size: 17px;
-    font-weight: 500;
-    letter-spacing: 0;
-    background: rgba(248, 246, 241, 0.82);
-    border-color: transparent;
-    box-shadow: none;
-    animation: sv2LabelIn var(--dur-micro) var(--ease-out);
-}
-
-.sv2-label.is-active::before {
-    content: none;
-}
-
-@keyframes sv2LabelIn {
-    from { opacity: 0; translate: 0 4px; }
-    to { opacity: 1; translate: 0 0; }
-}
-
-/* ── Card in basso ── */
-.sv2-card {
-    /* Fissa come la barra (stesso riferimento: sopra la toolbar di Safari); esce quando la sfera
-       non è più in vista (.is-hidden, IntersectionObserver in SemanticSphereV2) */
-    position: fixed;
-    z-index: 120;
-    left: 50%;
-    bottom: calc(var(--safe-b) + 84px);
-    width: min(calc(100vw - 24px), 440px);
-    translate: -50% 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 20px;
-    background: rgba(255, 253, 249, 0.96);
-    border: 1px solid var(--line);
-    box-shadow: 0 10px 28px rgba(30, 21, 20, 0.12);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    transition: transform var(--dur-push) var(--ease-out), opacity var(--dur-push) var(--ease-out);
-}
-
-.sv2-card.is-hidden {
-    transform: translateY(24px);
-    opacity: 0;
-    pointer-events: none;
-}
-
-.sv2-card-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-align: left;
-    border-radius: 14px;
-    min-height: 64px;
-}
-
-.sv2-card-body.is-out {
-    animation: sv2CardOut 140ms var(--ease-in) forwards;
-}
-
-.sv2-card-body.is-in {
-    animation: sv2CardIn 280ms var(--ease-out);
-}
-
-@keyframes sv2CardOut {
-    to { opacity: 0; transform: translateY(14px); }
-}
-
-@keyframes sv2CardIn {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: none; }
-}
-
-.sv2-card-poster {
-    flex-shrink: 0;
-    width: 44px;
-    height: 64px;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--paper);
-    box-shadow: 0 0 0 1px rgba(30, 21, 20, 0.08);
-}
-
-.sv2-card-poster img,
-.sv2-card-poster span {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.sv2-card-text {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.sv2-card-eyebrow {
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--bordeaux);
-}
-
-.sv2-card-eyebrow.s1 { color: #7a5d16; }
-.sv2-card-eyebrow.s2 { color: #2c6c79; }
-
-.sv2-card-title {
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-size: 21px;
-    line-height: 1.1;
-    color: var(--ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.sv2-card-next {
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--ink-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.sv2-card-go {
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    background: var(--bordeaux);
-    color: #F8F6F1;
-}
-
-/* ── Guida (coachmark) ── */
-.sv2-coach {
-    position: absolute;
-    inset: 0;
-    z-index: 200;
-    pointer-events: none;
-}
-
-.sv2-coach-spot {
-    position: absolute;
-    left: 0;
-    top: 0;
-    border-radius: 999px;
-    box-shadow: 0 0 0 2px #F8F6F1, 0 0 0 1200px rgba(30, 21, 20, 0.62);
-    transition: transform var(--dur-sphere) var(--ease-in-out), width var(--dur-sphere) var(--ease-in-out), height var(--dur-sphere) var(--ease-in-out);
-}
-
-.sv2-coach-card {
-    position: absolute;
-    left: 50%;
-    top: calc(var(--safe-t) + 16px);
-    width: min(calc(100vw - 32px), 400px);
-    translate: -50% 0;
-    padding: 18px 18px 14px;
-    border-radius: 18px;
-    background: var(--paper-2);
-    color: var(--ink);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.25);
-    pointer-events: auto;
-    animation: sv2CoachIn var(--dur-push) var(--ease-out);
-}
-
-@keyframes sv2CoachIn {
-    from { opacity: 0; transform: translateY(-16px); }
-    to { opacity: 1; transform: none; }
-}
-
-.sv2-coach-step {
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-}
-
-.sv2-coach-title {
-    margin-top: 6px;
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-size: 26px;
-    line-height: 1.1;
-    font-weight: 400;
-}
-
-.sv2-coach-text {
-    margin-top: 6px;
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-size: 18px;
-    line-height: 1.35;
-    color: var(--ink-2);
-}
-
-.sv2-coach-actions {
-    margin-top: 12px;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.sv2-coach-skip,
-.sv2-coach-next {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 12px;
-}
-
-.sv2-coach-skip { color: var(--ink); }
-.sv2-coach-next { background: var(--ink); color: #F8F6F1; }
-
-@media (prefers-reduced-motion: reduce) {
-    .sv2-card-body.is-out,
-    .sv2-card-body.is-in,
-    .sv2-coach-card,
-    .sv2-label.is-active {
-        animation-name: sv2Fade;
+/* ── Mobile: pulsante agganciato alla barra e pannello dei comandi su griglia ── */
+@media (max-width: 768px) {
+    .sv2-dock.is-closed {
+        right: auto;
+        left: calc(50% + var(--nav-w, 294px) / 2 - 23px + 8px);
+        transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .sv2-card.is-hidden { transform: none; }
+
+    .sv2-dock.is-open {
+        left: 12px;
+        right: 12px;
+    }
+
+    .sv2-dock.is-open .sv2-filters {
+        padding: 10px;
+    }
+
+    /* Quattro righe a tutta larghezza: gusci, collegamenti, vista, ricerca */
+    .sv2-filters-inner {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+    }
+
+    .sv2-shells,
+    .sv2-chips {
+        grid-column: 1 / -1;
+    }
+
+    .sv2-search {
+        grid-column: 1;
+    }
+
+    .sv2-dock-close {
+        grid-column: 2;
+    }
+
+    /* Tre collegamenti in colonne uguali, sotto Profondità e Stasera a metà ciascuno */
+    .sv2-chips {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+    }
+
+    .sv2-chips .sv2-chip {
+        grid-column: span 2;
+        justify-content: center;
+        min-width: 0;
+        height: 36px;
+        padding: 0 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sv2-chips .sv2-depth-chip,
+    .sv2-chips .sv2-tonight-chip {
+        grid-column: span 3;
+    }
+
+    /* Stasera è un'azione, non un filtro: stessa forma dei tasti, bordo sempre visibile */
+    .sv2-chips .sv2-tonight-chip {
+        color: var(--sv2-ink);
+        border-color: rgba(22, 10, 12, 0.14);
+    }
+
+    .sv2-search input {
+        width: 100%;
+        height: 36px;
+    }
 }
 
-@keyframes sv2Fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
+
+/* ── Desktop largo: scheda del film più ampia (cresce verso sinistra) ──
+   Tenere allineato desktopPanelInset() in SemanticSphereV2.tsx (480px + 40px di margini) */
+@media (min-width: 1280px) {
+    .sv2-panel {
+        width: 480px;
+        height: min(780px, calc(100% - 128px));
+    }
+
+    .sv2-panel-head {
+        grid-template-columns: 92px 1fr 32px;
+        gap: 18px;
+        padding: 24px 24px 14px;
+        height: 168px;
+    }
+
+    .sv2-poster {
+        width: 92px;
+        height: 132px;
+    }
+
+    .sv2-title {
+        font-size: 30px;
+    }
+
+    .sv2-meta {
+        font-size: 11.5px;
+    }
+
+    .sv2-panel-body {
+        padding: 0 24px 20px;
+    }
+
+    .sv2-area-tags {
+        flex-basis: 104px;
+    }
 }

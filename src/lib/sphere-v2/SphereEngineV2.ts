@@ -159,8 +159,6 @@ export class SphereEngineV2 {
     // Stato
     private activeShell = 0;
     private selected: number | null = null;
-    private isolated: number | null = null;
-    private bottomSafe = 0;
     private selectedNeighbors = new Set<number>();
     private hovered: number | null = null;
     private hoverNeighbors = new Set<number>();
@@ -484,21 +482,6 @@ export class SphereEngineV2 {
             this.journeyOriented = true;
             this.rotateToFront(journey.current, this.reducedMotion ? 0 : 1.6);
         }
-        this.dirty = true;
-    }
-
-    /** Legenda: isola un guscio (gli altri anelli e nodi a opacità .15); null = tutti */
-    setIsolatedShell(shell: number | null) {
-        if (shell === this.isolated) return;
-        this.isolated = shell;
-        this.computeStateTargets();
-        this.startState(0.24);
-        this.updateShellLayers(0.24);
-    }
-
-    /** Spazio occupato in basso da card e barra: le etichette non ci finiscono sotto */
-    setBottomSafe(px: number) {
-        this.bottomSafe = px;
         this.dirty = true;
     }
 
@@ -852,8 +835,6 @@ export class SphereEngineV2 {
                 if (shell === 0) emph *= 0.6;
                 else { vis = 0; emph = 0; }
             }
-            // Legenda: guscio isolato, gli altri restano sullo sfondo
-            if (this.isolated !== null && shell !== this.isolated && i !== this.selected) emph = Math.min(emph, 0.15);
             if (vis === 0) scale = 0.3;
             this.stateTarget[i * 3] = emph;
             this.stateTarget[i * 3 + 1] = vis;
@@ -1223,10 +1204,7 @@ export class SphereEngineV2 {
             outer = Math.max(outer, this.nodes[this.selected]?.shell ?? 0);
             this.selectedNeighbors.forEach(j => { outer = Math.max(outer, this.nodes[j]?.shell ?? 0); });
         }
-        const target = SHELL_RADII.map((_, s) => {
-            const base = this.depthOn && s <= outer ? (this.selected !== null ? 0.55 : 1) : 0;
-            return this.isolated !== null && s !== this.isolated ? base * 0.15 : base;
-        });
+        const target = SHELL_RADII.map((_, s) => (this.depthOn && s <= outer ? (this.selected !== null ? 0.55 : 1) : 0));
         const vis = this.uniforms.uShellVis.value as THREE.Vector3;
         this.shellTween?.kill();
         const proxy = { a0: this.shellAlpha[0].value, a1: this.shellAlpha[1].value, a2: this.shellAlpha[2].value };
@@ -1254,14 +1232,12 @@ export class SphereEngineV2 {
 
     /** Nodo più vicino al punto (px), tra quelli visibili e rivolti verso la camera */
     private pick(x: number, y: number, pointerType: string): number | null {
-        const touch = pointerType === 'touch';
+        const slop = pointerType === 'touch' ? 16 : 6;
         let best: number | null = null, bestScore = Infinity;
         for (let i = 0; i < this.n; i++) {
             if (this.frame.vis[i] < 0.5 || this.frame.facing[i] < -0.3) continue;
-            if (this.isolated !== null && this.nodes[i].shell !== this.isolated && i !== this.selected) continue;
             const d = Math.hypot(this.frame.sx[i] - x, this.frame.sy[i] - y);
-            // Area di tocco invisibile di almeno 44×44 px attorno al pallino (raggio 22)
-            const r = touch ? Math.max(this.frame.radiusPx[i] + 8, 22) : Math.max(this.frame.radiusPx[i], 5) + 6;
+            const r = Math.max(this.frame.radiusPx[i], 5) + slop;
             if (d > r) continue;
             // A parità di distanza vince il nodo più vicino alla camera
             const score = d / r - this.frame.facing[i] * 0.15;
@@ -1330,7 +1306,6 @@ export class SphereEngineV2 {
             panelRight: this.panelRight,
             panelBottom: this.panelBottom,
             headerSafe: this.width <= 768 ? 64 : 84,
-            bottomSafe: this.bottomSafe,
             here: this.journey?.current ?? null,
             next: this.journeyNext,
         });

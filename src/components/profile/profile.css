@@ -754,12 +754,7 @@
 
 .pf-btn {
     flex-shrink: 0;
-    /* Area di tocco 44px; inline-flex anche quando è un link (<a class="pf-btn">) */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid rgba(22, 10, 12, 0.22);
@@ -768,7 +763,7 @@
     font-size: 12px;
     color: var(--pf-ink);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, scale var(--dur-press) var(--ease-out);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .pf-btn:hover {
@@ -1086,80 +1081,4 @@
 
 .pf-watch-remove:hover {
     background: rgba(22, 10, 12, 0.06);
-}
-
-/* ── Liste dell'account (righe da 52px su card bianca) ── */
-.pf-list-title {
-    margin: 0 0 8px 4px;
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-}
-
-.pf-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-radius: 16px;
-    background: #fff;
-    border: 1px solid var(--line);
-    overflow: hidden;
-}
-
-.pf-list li + li {
-    border-top: 1px solid var(--line);
-}
-
-.pf-row {
-    width: 100%;
-    min-height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 14px 0 16px;
-    font-family: var(--pf-serif);
-    font-size: 19px;
-    color: var(--ink);
-    text-align: left;
-    text-decoration: none;
-    transition: background-color var(--dur-micro) var(--ease-out);
-}
-
-.pf-row svg {
-    flex-shrink: 0;
-    color: var(--ink-2);
-}
-
-@media (hover: hover) {
-    .pf-row:hover { background: rgba(30, 21, 20, 0.03); }
-}
-
-.pf-row-hint {
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--ink-2);
-}
-
-.pf-logout {
-    width: 100%;
-    min-height: 52px;
-    border-radius: 16px;
-    border: 1px solid rgba(122, 34, 48, 0.3);
-    background: transparent;
-    color: var(--bordeaux);
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 13px;
-    letter-spacing: 0.06em;
-}
-
-.pf-version {
-    margin: 14px 0 0;
-    text-align: center;
-    font-family: var(--font-fragment-mono), ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--ink-2);
 }
