@@ -262,4 +262,161 @@ const FILMS = `
 }
 `;
 
-export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS].join("\n");
+const PILLARS = `
+.obc-pillars { background: radial-gradient(circle at 50% 46%, #FBF8F2, #EAE3D7); }
+.obc-pillars .obc-head { background: transparent; }
+.obc-pillars-layout {
+  flex: 1; width: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0 20px;
+}
+.obc-pillars-title { grid-area: title; font-size: 32px; text-align: center; margin: 0 0 6px; }
+.obc-pillars-title em { color: var(--ob-love); }
+
+/* Il cerchio: tutte le misure in % del lato (vertice 96x144, pilastri 64x96, raggi 145 e 190 su 390) */
+.obc-ring-wrap { grid-area: ring; width: 100%; display: flex; justify-content: center; }
+.obc-ring {
+  position: relative; aspect-ratio: 1;
+  width: min(100%, 390px, calc(100dvh - 400px)); min-width: 280px;
+}
+.obc-ring-outer { position: absolute; inset: 1.3%; border-radius: 50%; border: 1px dashed rgba(47, 122, 137, .5); }
+.obc-ring-pillars { position: absolute; inset: 12.8%; border-radius: 50%; border: 1.5px solid rgba(122, 34, 48, .45); background: rgba(122, 34, 48, .04); }
+.obc-slot {
+  position: absolute; z-index: 2; width: 16.4%;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  transition: opacity .16s ease;
+}
+.obc-slot.is-vertex { width: 24.6%; z-index: 3; transform: translate(-50%, -42%); }
+.obc-slot-btn {
+  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3;
+  padding: 0; border: 0; border-radius: 9px; background: none;
+  cursor: grab; touch-action: none;
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  transition: transform .16s var(--ob-ease), box-shadow .16s ease, opacity .16s ease;
+}
+.obc-slot-poster {
+  position: absolute; inset: 0; border-radius: inherit;
+  background-color: var(--ob-chip);
+  box-shadow: 0 6px 16px rgba(30, 21, 20, .18);
+}
+.obc-slot.is-vertex .obc-slot-btn { border-radius: 12px; box-shadow: 0 0 0 3px var(--ob-paper), 0 0 0 5px var(--ob-love); }
+.obc-slot-rank {
+  position: absolute; left: -6px; bottom: -6px;
+  width: 20px; height: 20px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--ob-paper); color: var(--ob-ink);
+  font-family: var(--ob-serif); font-size: 13px; line-height: 1;
+  box-shadow: 0 1px 3px rgba(30, 21, 20, .2);
+}
+.obc-slot-title {
+  margin-top: 9px; width: 140%; text-align: center;
+  font-family: var(--ob-serif); font-size: 15px; line-height: 1.15;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.obc-slot.is-empty { aspect-ratio: 2 / 3; border: 1.5px dashed var(--ob-line); border-radius: 9px; }
+.obc-slot-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ob-paper), 0 0 0 5px var(--ob-ink); }
+
+/* Durante il trascinamento: bersaglio evidenziato, gli altri in secondo piano */
+.obc-pillars.is-dragging .obc-slot:not(.is-target):not(.is-source) { opacity: .6; }
+.obc-slot.is-target .obc-slot-btn { transform: scale(.9); box-shadow: 0 0 0 3px var(--ob-paper), 0 0 0 5.5px var(--ob-love); }
+.obc-pillars.is-dragging .obc-slot.is-source .obc-slot-btn { opacity: .35; }
+/* Due tocchi: l'elemento scelto si solleva, i pilastri diventano bersagli */
+.obc-pillars:not(.is-dragging) .obc-slot.is-source .obc-slot-btn { transform: translateY(-6px) scale(1.04); box-shadow: 0 0 0 3px var(--ob-paper), 0 0 0 5px var(--ob-ink), 0 14px 28px rgba(30,21,20,.25); }
+.obc-slot.is-drop .obc-slot-btn { box-shadow: 0 0 0 3px var(--ob-paper), 0 0 0 4.5px rgba(122, 34, 48, .45); }
+
+.obc-ring-hint { grid-area: hint; text-align: center; margin: 10px 0 14px; }
+
+/* Pannello in basso: riserve e conferma */
+.obc-panel {
+  grid-area: panel;
+  width: calc(100% + 40px); margin-top: auto;
+  padding: 16px 20px calc(var(--ob-safe-b) + 16px);
+  border-radius: 26px 26px 0 0; background: var(--ob-paper-2);
+  box-shadow: 0 -10px 30px rgba(30, 21, 20, .08);
+}
+.obc-reserves { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; min-height: 54px; }
+.obc-reserves-head { flex: none; display: flex; flex-direction: column; gap: 2px; }
+.obc-reserves-title { font-family: var(--ob-serif); font-size: 19px; }
+.obc-reserves-list {
+  flex: 1; min-width: 0;
+  display: flex; gap: 8px; justify-content: flex-end;
+  list-style: none; margin: 0; padding: 4px 2px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.obc-reserves-list::-webkit-scrollbar { display: none; }
+.obc-reserve { flex: none; }
+.obc-reserve-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0; border: 0; background: none; color: var(--ob-ink); text-align: left;
+  cursor: grab; touch-action: pan-x;
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+.obc-reserve-poster {
+  display: block; flex: none; width: 36px; height: 54px; border-radius: 6px;
+  background-color: var(--ob-chip); box-shadow: 0 3px 8px rgba(30, 21, 20, .15);
+  transition: transform .16s var(--ob-ease), box-shadow .16s ease;
+}
+.obc-reserve-text { display: none; }
+.obc-reserve-name { font-family: var(--ob-serif); font-size: 17px; line-height: 1.15; }
+.obc-pillars.is-dragging .obc-reserve.is-source .obc-reserve-poster {
+  background: transparent !important; box-shadow: none; outline: 1.5px dashed var(--ob-muted); outline-offset: -1.5px;
+}
+.obc-pillars:not(.is-dragging) .obc-reserve.is-source .obc-reserve-poster {
+  transform: translateY(-4px); box-shadow: 0 0 0 2px var(--ob-paper-2), 0 0 0 4px var(--ob-love);
+}
+.obc-kept-note-line { text-align: center; margin: 0 0 8px; }
+.obc-inline-btn { min-height: 44px; padding: 0 4px; font-size: 12px; }
+.obc-pillars.is-dragging .obc-pillars-cta { opacity: .35; }
+
+/* La pill sta appena sopra il pannello, senza coprire le riserve */
+.obc-panel { position: relative; }
+.obc-drag-pill {
+  position: absolute; z-index: 55; left: 50%; transform: translateX(-50%);
+  bottom: calc(100% + 12px);
+  max-width: calc(100% - 40px); width: max-content;
+  padding: 10px 16px; border-radius: 999px;
+  background: var(--ob-ink); color: var(--ob-paper);
+  font-family: var(--ob-mono); font-size: 12px; line-height: 1.4; text-align: center;
+  animation: obc-fade .16s ease both;
+}
+.obc-pill-cancel {
+  border: 0; background: none; color: inherit; padding: 6px 2px;
+  font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.obc-ghost {
+  position: fixed; z-index: 60; pointer-events: none;
+  border-radius: 9px; background-color: var(--ob-chip);
+  transform: rotate(-6deg);
+  box-shadow: 0 24px 48px rgba(30, 21, 20, .35);
+}
+
+/* Desktop: il cerchio a sinistra, una colonna da 360px a destra */
+@media (min-width: 900px) {
+  .obc-pillars-layout {
+    display: grid; align-items: start; flex: none; min-height: calc(100dvh - 64px); column-gap: 56px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto auto auto; align-content: center;
+    grid-template-areas: "ring title" "ring panel" "hint panel";
+    max-width: 1100px; margin: 0 auto; padding: 24px 32px 40px;
+  }
+  .obc-pillars-title { font-size: 44px; text-align: left; align-self: end; margin-bottom: 20px; }
+  .obc-ring { width: min(100%, 540px, calc(100dvh - 200px)); }
+  .obc-slot-title { font-size: 17px; }
+  .obc-panel { width: auto; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; display: flex; flex-direction: column; }
+  .obc-reserves { flex-direction: column; align-items: stretch; }
+  .obc-reserves-list { flex-direction: column; justify-content: flex-start; overflow-x: visible; overflow-y: auto; max-height: 44vh; gap: 10px; }
+  .obc-reserve-poster { width: 40px; height: 60px; }
+  .obc-reserve-text { display: flex; flex-direction: column; gap: 2px; }
+  .obc-drag-pill { position: fixed; bottom: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obc-ghost { transform: none; }
+  .obc-slot.is-target .obc-slot-btn,
+  .obc-pillars:not(.is-dragging) .obc-slot.is-source .obc-slot-btn,
+  .obc-pillars:not(.is-dragging) .obc-reserve.is-source .obc-reserve-poster { transform: none; }
+}
+`;
+
+export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS, PILLARS].join("\n");

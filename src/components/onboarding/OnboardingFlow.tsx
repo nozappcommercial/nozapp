@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useCallback, useSyncExternalStore } from "react";
-import ConfirmPhase from "./ConfirmPhase";
 import OnboardingHeader from "./OnboardingHeader";
 import WelcomePhase from "./WelcomePhase";
 import FilmGroupPhase from "./FilmGroupPhase";
-import { closeGroup, reconcilePillars, type Reactions } from "./logic";
+import PillarsPhase from "./PillarsPhase";
+import { buildPayload, closeGroup, reconcilePillars, reservesOf, type Reactions } from "./logic";
 import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
 import Link from "next/link";
@@ -32,8 +32,6 @@ interface OnboardingFlowProps {
 
 const noopSubscribe = () => () => {};
 
-/** Film trascinato dalle riserve verso un pilastro (passato tramite window durante il drag) */
-type DragWindow = Window & { _draggedSidebarFilm?: OnboardingFilm };
 
 export default function OnboardingFlow({ films, redo = false, initialProfile }: OnboardingFlowProps) {
   // Split films into 3 groups based on onboarding_group
@@ -52,14 +50,10 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   // "" = Non specificato: non viene salvato alcun paese se l'utente non lo sceglie
   const [country, setCountry] = useState(initialProfile?.country ?? "");
   const [gender, setGender] = useState(initialProfile?.gender ?? "Non specificato");
-  const [replacingPillar, setReplacingPillar] = useState<number | null>(null);
-  const [dragItem, setDragItem] = useState<number | null>(null);
-  const [dragOver, setDragOver] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   // Rifai: abbonamenti e dati restano invariati, a meno di "Modifica"
   const [editExtras, setEditExtras] = useState(!redo);
 
-  const lovedFilms = films.filter(f => reactions[f.id] === "loved");
   const stepFilms = STEPS[currentStep] || [];
   const isLastStep = currentStep === STEPS.length - 1;
 
@@ -100,58 +94,11 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
     }
   }
 
-  /* ─── Drag & Drop ─────────────────────────────────────────────── */
-  function onDragStart(idx: number) { setDragItem(idx); }
-  function onDragEnter(idx: number) { setDragOver(idx); }
-  function onDragEnd() {
-    setTimeout(() => {
-      setDragItem(null); setDragOver(null);
-      delete (window as DragWindow)._draggedSidebarFilm;
-    }, 50);
-  }
-
-  function onDrop(idx: number) {
-    if (dragItem !== null) {
-      if (dragItem === -1) {
-        const film = (window as DragWindow)._draggedSidebarFilm;
-        if (film) {
-          const next = [...pillars];
-          next[idx] = film;
-          setPillars(next);
-        }
-      } else if (dragItem !== idx) {
-        const next = [...pillars];
-        const [r] = next.splice(dragItem, 1);
-        next.splice(idx, 0, r);
-        setPillars(next);
-      }
-    }
-  }
-
-  function handleReplace(idx: number, film: OnboardingFilm) {
-    const next = [...pillars]; next[idx] = film; setPillars(next);
-    setReplacingPillar(null);
-  }
-
-  const replacementCandidates = lovedFilms.filter(f => !pillars.find(p => p.id === f.id));
-
   /* ─── Save & Confirm ──────────────────────────────────────────── */
   async function handleConfirm() {
     setSaving(true);
     try {
-      const result = {
-        pillars: pillars.map((p, i) => ({
-          filmId: p.id,
-          title: p.title,
-          rank: i + 1,
-        })),
-        reactions,
-        streaming_subscriptions: subscriptions,
-        birth_date: birthDate,
-        country: country || undefined,
-        gender: gender,
-        timestamp: new Date().toISOString(),
-      };
+      const result = buildPayload({ pillars, reactions, subscriptions, birthDate, country, gender });
 
       const res = await fetch("/api/onboarding/complete", {
         method: "POST",
@@ -233,25 +180,21 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
         )}
 
         {/* ═══ CONFIRM — SCROLLABLE PAGE ═══ */}
-        {phase === "confirm" && <OnboardingHeader label={stepLabel("Pilastri")} onBack={goBack} onClose={closeToSphere} />}
-        {phase === "confirm" && <ConfirmPhase
-          pillars={pillars}
-          setPillars={setPillars}
-          lovedFilms={lovedFilms}
-          replacementCandidates={replacementCandidates}
-          replacingPillar={replacingPillar}
-          setReplacingPillar={setReplacingPillar}
-          handleReplace={handleReplace}
-          dragItem={dragItem}
-          dragOver={dragOver}
-          onDragStart={onDragStart}
-          onDragEnter={onDragEnter}
-          onDragEnd={onDragEnd}
-          onDrop={onDrop}
-          filmGradient={filmGradient}
-          pageTransition={pageTransition}
-          setPhase={setPhase}
-        />}
+        {phase === "confirm" && (
+          <PillarsPhase
+            pillars={pillars}
+            reserves={reservesOf(films, reactions, pillars)}
+            onChange={setPillars}
+            onConfirm={editExtras ? () => pageTransition(() => setPhase("streaming")) : handleConfirm}
+            confirmLabel={editExtras ? (redo ? "Conferma e rivedi i dati" : "Conferma i pilastri") : "Salva i pilastri"}
+            saving={saving}
+            keptNote={redo && !editExtras}
+            onEditExtras={() => setEditExtras(true)}
+            headerLabel={stepLabel("Pilastri")}
+            onBack={goBack}
+            onClose={closeToSphere}
+          />
+        )}
 
         {/* ═══ STREAMING SUBSCRIPTIONS ═══ */}
         {phase === "streaming" && (

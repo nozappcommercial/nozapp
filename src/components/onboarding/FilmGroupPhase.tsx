@@ -34,7 +34,8 @@ export default function FilmGroupPhase({
   groupIndex: number;
   groupCount: number;
   reactions: Reactions;
-  onReactions: (r: Reactions) => void;
+  /** Riceve un aggiornamento dallo stato più recente (tocchi rapidi non si sovrascrivono) */
+  onReactions: (update: (prev: Reactions) => Reactions) => void;
   onNext: () => void;
   headerLabel: string;
   onBack: () => void;
@@ -49,7 +50,7 @@ export default function FilmGroupPhase({
   const summary = groupSummary(reactions, films);
   const touched = films.length - summary.open;
 
-  const tap = (film: OnboardingFilm) => onReactions(applyBrush(reactions, film.id, brush));
+  const tap = (film: OnboardingFilm) => onReactions(prev => applyBrush(prev, film.id, brush));
 
   // Tastiera (desktop): A = amato, N = no, 1–5 = applica al film, Invio = gruppo successivo
   const keyState = useRef({ tap, onNext, films, preview });
