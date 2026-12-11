@@ -137,6 +137,17 @@ export default function Header() {
         }
     }, [activeSection, hoveredSection]);
 
+    // Larghezza della barra in --nav-w: su mobile il pulsante dei comandi della sfera si
+    // aggancia alla sua destra, e barra + pulsante restano centrati come un solo gruppo
+    useEffect(() => {
+        const el = headerRef.current;
+        if (!el) return;
+        const root = document.documentElement;
+        const ro = new ResizeObserver(() => root.style.setProperty('--nav-w', `${el.offsetWidth}px`));
+        ro.observe(el);
+        return () => { ro.disconnect(); root.style.removeProperty('--nav-w'); };
+    }, [shouldHideHeader]);
+
     // ResizeObserver for dynamic bubble tracking
     useLayoutEffect(() => {
         const observers: ResizeObserver[] = [];
