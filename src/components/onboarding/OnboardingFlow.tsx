@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useRef, useCallback, useSyncExternalStore } from "react";
-import { useIsMobile } from "@/hooks/use-is-mobile";
+import { useState, useCallback, useSyncExternalStore } from "react";
 import ConfirmPhase from "./ConfirmPhase";
 import OnboardingHeader from "./OnboardingHeader";
 import WelcomePhase from "./WelcomePhase";
+import FilmGroupPhase from "./FilmGroupPhase";
+import { closeGroup, reconcilePillars, type Reactions } from "./logic";
 import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
 import Link from "next/link";
 import {
   type OnboardingFilm,
-  type Reaction,
   type Phase,
-  MAX_PILLARS,
   STREAMING_PLATFORMS,
 } from "./types";
 
@@ -36,14 +35,7 @@ const noopSubscribe = () => () => {};
 /** Film trascinato dalle riserve verso un pilastro (passato tramite window durante il drag) */
 type DragWindow = Window & { _draggedSidebarFilm?: OnboardingFilm };
 
-/** "1 amato", "3 amati" */
-function plural(n: number, singular: string, pluralForm: string) {
-  return `${n} ${n === 1 ? singular : pluralForm}`;
-}
-
 export default function OnboardingFlow({ films, redo = false, initialProfile }: OnboardingFlowProps) {
-  const isMobile = useIsMobile(640);
-
   // Split films into 3 groups based on onboarding_group
   const STEPS = [
     films.filter(f => f.onboarding_group === 1),
@@ -53,30 +45,23 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
 
   const [phase, setPhase] = useState<Phase>("welcome");
   const [currentStep, setCurrentStep] = useState(0);
-  const [filmIndex, setFilmIndex] = useState(0);
-  const [reactions, setReactions] = useState<Record<number, Reaction>>({});
+  const [reactions, setReactions] = useState<Reactions>({});
   const [pillars, setPillars] = useState<OnboardingFilm[]>([]);
   const [subscriptions, setSubscriptions] = useState<string[]>(initialProfile?.subscriptions ?? []);
   const [birthDate, setBirthDate] = useState(initialProfile?.birthDate ?? "");
   // "" = Non specificato: non viene salvato alcun paese se l'utente non lo sceglie
   const [country, setCountry] = useState(initialProfile?.country ?? "");
   const [gender, setGender] = useState(initialProfile?.gender ?? "Non specificato");
-  const [cardAnim, setCardAnim] = useState("idle");
-  const [stepDone, setStepDone] = useState(false);
   const [replacingPillar, setReplacingPillar] = useState<number | null>(null);
-  const [fadeIn, setFadeIn] = useState(true);
   const [dragItem, setDragItem] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   // Rifai: abbonamenti e dati restano invariati, a meno di "Modifica"
   const [editExtras, setEditExtras] = useState(!redo);
-  const touchStartX = useRef<number | null>(null);
 
   const lovedFilms = films.filter(f => reactions[f.id] === "loved");
   const stepFilms = STEPS[currentStep] || [];
-  const currentFilm = stepFilms[filmIndex];
   const isLastStep = currentStep === STEPS.length - 1;
-  const allReacted = stepFilms.every(f => reactions[f.id]);
 
   /* ─── Passi e testata ─────────────────────────────────────────── */
   const stepNames = editExtras ? ["Film", "Pilastri", "Abbonamenti", "Dati"] : ["Film", "Pilastri"];
@@ -86,10 +71,10 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   /** Indietro: fase precedente, senza perdere quello che è già stato scelto */
   function goBack() {
     if (phase === "step") {
-      if (currentStep > 0) pageTransition(() => { setCurrentStep(s => s - 1); setFilmIndex(0); setStepDone(false); });
+      if (currentStep > 0) pageTransition(() => setCurrentStep(s => s - 1));
       else pageTransition(() => setPhase("welcome"));
     } else if (phase === "confirm") {
-      pageTransition(() => { setPhase("step"); setCurrentStep(STEPS.length - 1); setStepDone(true); });
+      pageTransition(() => { setPhase("step"); setCurrentStep(STEPS.length - 1); });
     } else if (phase === "streaming") {
       pageTransition(() => setPhase("confirm"));
     } else if (phase === "demographics") {
@@ -97,80 +82,22 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
     }
   }
 
-  /* ─── Transition helpers ──────────────────────────────────────── */
+  /* ─── Cambio di fase: immediato, la schermata nuova entra con una dissolvenza CSS ── */
   const pageTransition = useCallback((fn: () => void) => {
-    setFadeIn(false);
-    setTimeout(() => { fn(); setFadeIn(true); }, 280);
+    fn();
+    window.scrollTo(0, 0);
   }, []);
 
-  function animateCard(type: string, afterFn: () => void) {
-    setCardAnim(`exit-${type}`);
-    setTimeout(() => {
-      afterFn();
-      setCardAnim("enter");
-      setTimeout(() => setCardAnim("idle"), 320);
-    }, 260);
-  }
-
-  /* ─── Reaction handler ────────────────────────────────────────── */
-  function handleReaction(key: Reaction) {
-    if (stepDone) return;
-    const film = currentFilm;
-    animateCard(key, () => {
-      const updated = { ...reactions, [film.id]: key };
-      setReactions(updated);
-      const isLastFilm = filmIndex === stepFilms.length - 1;
-      if (isLastFilm) {
-        setTimeout(() => setStepDone(true), 80);
-      } else {
-        setFilmIndex(i => i + 1);
-      }
-    });
-  }
-
-  /* ─── Navigation ──────────────────────────────────────────────── */
-  function navigateTo(idx: number) {
-    if (idx < 0 || idx >= stepFilms.length) return;
-    if (stepDone) {
-      setStepDone(false);
-      setFilmIndex(idx);
-      setCardAnim("enter");
-      setTimeout(() => setCardAnim("idle"), 300);
-      return;
-    }
-    const dir = idx > filmIndex ? "nav-fwd" : "nav-bck";
-    setCardAnim(`exit-${dir}`);
-    setTimeout(() => {
-      setFilmIndex(idx);
-      setCardAnim("enter");
-      setTimeout(() => setCardAnim("idle"), 300);
-    }, 220);
-  }
-
-  function handleNextStep() {
+  /* ─── "→": i film non toccati valgono "non visto"; dopo il gruppo 3, i pilastri ── */
+  function handleNextGroup() {
+    const closed = closeGroup(reactions, stepFilms);
+    setReactions(closed);
     if (!isLastStep) {
-      pageTransition(() => {
-        setCurrentStep(s => s + 1);
-        setFilmIndex(0);
-        setStepDone(false);
-        setCardAnim("enter");
-        setTimeout(() => setCardAnim("idle"), 350);
-      });
+      pageTransition(() => setCurrentStep(s => s + 1));
     } else {
-      const selected = lovedFilms.slice(0, MAX_PILLARS);
-      setPillars(selected);
+      setPillars(prev => reconcilePillars(prev, films, closed));
       pageTransition(() => setPhase("confirm"));
     }
-  }
-
-  /* ─── Touch swipe ─────────────────────────────────────────────── */
-  function onTouchStart(e: React.TouchEvent) { touchStartX.current = e.touches[0].clientX; }
-  function onTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(dx) < 48) return;
-    handleReaction(dx > 0 ? "loved" : "disliked");
   }
 
   /* ─── Drag & Drop ─────────────────────────────────────────────── */
@@ -251,33 +178,6 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
     }
   }
 
-  /* ─── Card animation style ────────────────────────────────────── */
-  const cardStyle = (() => {
-    const t = "opacity 0.22s ease, transform 0.22s ease";
-    if (cardAnim === "exit-loved") return { opacity: 0, transform: "translateX(70px) rotate(8deg)", transition: t };
-    if (cardAnim === "exit-disliked") return { opacity: 0, transform: "translateX(-70px) rotate(-8deg)", transition: t };
-    if (cardAnim === "exit-seen") return { opacity: 0, transform: "translateY(-40px) scale(0.96)", transition: t };
-    if (cardAnim === "exit-unseen") return { opacity: 0, transform: "translateY(-40px) scale(0.96)", transition: t };
-    if (cardAnim === "exit-nav-fwd") return { opacity: 0, transform: "translateX(-32px)", transition: t };
-    if (cardAnim === "exit-nav-bck") return { opacity: 0, transform: "translateX(32px)", transition: t };
-    if (cardAnim === "enter") return { opacity: 0, transform: "translateY(12px)", transition: "none" };
-    return { opacity: 1, transform: "none", transition: t };
-  })();
-
-  /* ─── Card background: poster or gradient ─────────────────────── */
-  function filmCardBg(film: OnboardingFilm): React.CSSProperties {
-    if (film.poster_url) {
-      return {
-        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.55) 100%), url(${film.poster_url})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      };
-    }
-    return {
-      background: `linear-gradient(155deg, ${film.color_primary} 0%, ${film.color_accent}60 55%, ${film.color_primary}EE 100%)`,
-    };
-  }
-
   function filmGradient(film: OnboardingFilm): React.CSSProperties {
     if (film.poster_url) {
       return {
@@ -295,7 +195,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   if (!mounted) {
-    return <div className="ob-root obc ob-faded"></div>;
+    return <div className="ob-root obc"></div>;
   }
 
   return (
@@ -303,7 +203,7 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
       <style>{ONBOARDING_CSS}</style>
       <style>{CARTA_CSS}</style>
 
-      <div className={`ob-root obc${!fadeIn ? " ob-faded" : ""}`}>
+      <div className="ob-root obc">
 
         {/* ═══ WELCOME ═══ */}
         {phase === "welcome" && (
@@ -319,171 +219,17 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
 
         {/* ═══ STEP ═══ */}
         {phase === "step" && (
-          <div className="ob-step-shell">
-            <OnboardingHeader
-              label={stepLabel("Film")}
-              onBack={goBack}
-              onClose={closeToSphere}
-              segments={{ count: STEPS.length, current: currentStep, fill: stepDone ? 1 : filmIndex / Math.max(1, stepFilms.length) }}
-            />
-
-            {/* card stage */}
-            <div className="ob-stage">
-              <div className="ob-stage-headline">
-                <h2>
-                  {stepDone
-                    ? <><em>Gruppo {currentStep + 1}</em> completato</>
-                    : currentStep === 0 ? <>Questo film <em>ti appartiene?</em></>
-                      : currentStep === 1 ? <>Ti <em>riconosce?</em></>
-                        : <><em>Sii onesto.</em></>
-                  }
-                </h2>
-                <p>
-                  {stepDone
-                    ? `${plural(stepFilms.filter(f => reactions[f.id] === "loved").length, "amato", "amati")} · clicca un punto per tornare`
-                    : `${filmIndex + 1} di ${stepFilms.length} · gruppo ${currentStep + 1}`
-                  }
-                </p>
-              </div>
-
-              <div className="ob-card-wrap">
-                {/* completion card */}
-                {stepDone ? (
-                  <div className="ob-done-card-sizer">
-                    <div className="ob-done-card">
-                      <div className="ob-done-card-check">✓</div>
-                      <div className="ob-done-card-label">
-                        tutti i film<br />valutati
-                      </div>
-                    </div>
-                    <div className="ob-done-card-summary">
-                      {/* Un'unica stringa: in un contenitore flex i nodi di testo separati perdono gli spazi */}
-                      {[
-                        plural(stepFilms.filter(f => reactions[f.id] === 'loved').length, 'amato', 'amati'),
-                        plural(stepFilms.filter(f => reactions[f.id] === 'disliked').length, 'scartato', 'scartati'),
-                        plural(stepFilms.filter(f => reactions[f.id] === 'unseen' || reactions[f.id] === 'seen').length, 'altro', 'altri'),
-                      ].join('\u00a0·\u00a0')}
-                    </div>
-                  </div>
-                ) : currentFilm ? (
-                  <>
-                    {/* film card */}
-                    <div className="ob-film-card-sizer" style={cardStyle}>
-                      <div
-                        className="ob-film-card"
-                        onTouchStart={onTouchStart}
-                        onTouchEnd={onTouchEnd}
-                      >
-                        <div className="ob-fc-bg" style={filmCardBg(currentFilm)} />
-                        <div className="ob-fc-info">
-                          <div className="ob-fc-mood">{currentFilm.mood}</div>
-                          <div>
-                            <div className="ob-fc-title">{currentFilm.title}</div>
-                            <div className="ob-fc-dir">{currentFilm.director} · {currentFilm.year}</div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* swipe hint mobile */}
-                    {isMobile === true && <div className="ob-swipe-hint">swipe per valutare · frecce per navigare</div>}
-                  </>
-                ) : null}
-
-                {/* nav arrows + dot trail */}
-                <div className="ob-nav-arrows">
-                  <button
-                    className="ob-nav-arrow"
-                    disabled={!stepDone && filmIndex === 0}
-                    onClick={() => stepDone ? navigateTo(stepFilms.length - 1) : navigateTo(filmIndex - 1)}
-                  >←</button>
-                  <div className="ob-nav-center">
-                    <div className="ob-f-dots">
-                      {stepFilms.map((f, i) => {
-                        const r = reactions[f.id];
-                        const isCur = !stepDone && i === filmIndex;
-                        const cls = isCur ? "cur" : r === "loved" ? "loved" : r === "disliked" ? "disliked" : r === "unseen" ? "unseen" : "";
-                        return (
-                          <div key={f.id} className={`ob-fdot ${cls}`} style={{ cursor: "pointer" }} onClick={() => navigateTo(i)} title={f.title} />
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <button
-                    className="ob-nav-arrow"
-                    disabled={!stepDone && filmIndex === stepFilms.length - 1}
-                    onClick={() => navigateTo(filmIndex + 1)}
-                  >→</button>
-                </div>
-
-                {/* reaction buttons — 3 bottoni uniformi */}
-                {!stepDone && currentFilm && (
-                  <>
-                    <div className="ob-rxn-row" key={currentFilm.id}>
-                      <button 
-                        className={`ob-rxn-btn loved ${reactions[currentFilm.id] === 'loved' ? 'active' : ''}`} 
-                        onClick={() => handleReaction("loved")}
-                      >
-                        <span className="ob-rxn-icon" style={{ color: "var(--ob-gold)" }}>♥</span>
-                        <span className="ob-rxn-lbl">L&apos;ho<br />amato</span>
-                      </button>
-                      <button 
-                        className={`ob-rxn-btn disliked ${reactions[currentFilm.id] === 'disliked' ? 'active' : ''}`} 
-                        onClick={() => handleReaction("disliked")}
-                      >
-                        <span className="ob-rxn-icon" style={{ color: "var(--ob-ink-light)" }}>
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                          </svg>
-                        </span>
-                        <span className="ob-rxn-lbl">Non fa<br />per me</span>
-                      </button>
-
-                      <button
-                        className={`ob-rxn-btn unseen-split ${reactions[currentFilm.id] === 'seen' ? 'active-s' : reactions[currentFilm.id] === 'unseen' ? 'active-u' : ''}`}
-                        onClick={() => handleReaction(
-                          reactions[currentFilm.id] === 'unseen' ? 'seen' : 'unseen'
-                        )}
-                      >
-                        <span className="ob-rxn-icon">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="4" y1="4" x2="20" y2="20"/>
-                          </svg>
-                        </span>
-                        <span className="ob-rxn-lbl">
-                          {reactions[currentFilm.id] === 'seen' ? <>Visto</> : <>Non l&apos;ho<br/>visto</>}
-                        </span>
-                      </button>
-                    </div>
-                    {!allReacted && (
-                      <div className="ob-nudge stage-nudge">valuta tutti i film per continuare</div>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* bottom bar */}
-            <div className="ob-botbar">
-              <div className="ob-loved-row">
-                <div className="ob-loved-txt">
-                  {stepFilms.filter(f => reactions[f.id] === "loved").length > 0
-                    ? `${stepFilms.filter(f => reactions[f.id] === "loved").length} ♥ in questo gruppo`
-                    : "nessun film amato ancora"}
-                </div>
-              </div>
-              <div className="ob-botright">
-                <button
-                  className={`ob-btn-cont ${allReacted || stepDone ? "on" : "off"}`}
-                  disabled={!allReacted && !stepDone}
-                  onClick={handleNextStep}
-                >
-                  {isLastStep ? "Vedi il riepilogo →" : "Prossimo gruppo →"}
-                </button>
-              </div>
-            </div>
-          </div>
+          <FilmGroupPhase
+            films={stepFilms}
+            groupIndex={currentStep}
+            groupCount={STEPS.length}
+            reactions={reactions}
+            onReactions={setReactions}
+            onNext={handleNextGroup}
+            headerLabel={stepLabel("Film")}
+            onBack={goBack}
+            onClose={closeToSphere}
+          />
         )}
 
         {/* ═══ CONFIRM — SCROLLABLE PAGE ═══ */}
