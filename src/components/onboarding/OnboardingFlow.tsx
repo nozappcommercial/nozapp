@@ -5,8 +5,9 @@ import WelcomePhase from "./WelcomePhase";
 import FilmGroupPhase from "./FilmGroupPhase";
 import PillarsPhase from "./PillarsPhase";
 import { DemographicsPhase, StreamingPhase } from "./ExtrasPhases";
+import { SphereMark } from "./WelcomePhase";
+import { posterStyle } from "./poster";
 import { buildPayload, closeGroup, reconcilePillars, reservesOf, type Reactions } from "./logic";
-import { ONBOARDING_CSS } from "./onboarding.css";
 import { CARTA_CSS } from "./carta.css";
 import {
   type OnboardingFilm,
@@ -126,19 +127,6 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
     }
   }
 
-  function filmGradient(film: OnboardingFilm): React.CSSProperties {
-    if (film.poster_url) {
-      return {
-        backgroundImage: `url(${film.poster_url})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      };
-    }
-    return {
-      background: `linear-gradient(155deg, ${film.color_primary} 0%, ${film.color_accent}66 70%, ${film.color_primary} 100%)`,
-    };
-  }
-
   // true solo nel browser: evita differenze di idratazione con il rendering server
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
@@ -148,7 +136,6 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
 
   return (
     <>
-      <style>{ONBOARDING_CSS}</style>
       <style>{CARTA_CSS}</style>
 
       <div className="ob-root obc">
@@ -232,30 +219,23 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
 
         {/* ═══ DONE ═══ */}
         {phase === "done" && (
-          <div className="ob-done">
-            <div className="ob-eyebrow ob-au0">Onboarding completato</div>
-            <h2 className="ob-done-title">La tua <em>Sfera</em><br />è pronta</h2>
-            <p className="ob-done-body">
-              I tuoi {pillars.length} pilastri del gusto sono stati registrati.
-              Il grafo editoriale costruirà attorno a loro una costellazione di film
-              connessi da fili invisibili ma precisi.
-            </p>
-            <div className="ob-done-thumbs">
-              {pillars.map(film => (
-                <div key={film.id} className="ob-done-thumb">
-                  <div style={{ ...filmGradient(film), width: "100%", height: "100%" }} />
-                </div>
-              ))}
+          <div className="obc-screen obc-done">
+            <div className="obc-done-body">
+              <SphereMark size={64} />
+              <h1 className="obc-title obc-done-title">La tua <em>sfera</em> è pronta</h1>
+              <p className="obc-extras-sub">
+                I tuoi {pillars.length} pilastri sono registrati: attorno a loro la Sfera
+                costruisce i collegamenti con gli altri film.
+              </p>
+              <ul className="obc-done-thumbs" aria-label="I tuoi pilastri">
+                {pillars.map((film, i) => (
+                  <li key={film.id} className={`obc-done-thumb${i === 0 ? " is-vertex" : ""}`} style={posterStyle(film)} aria-label={film.title} />
+                ))}
+              </ul>
             </div>
-            <button className="ob-btn-p" onClick={() => {
-              console.log("Navigating to sphere...");
-              setSaving(true);
-              setTimeout(() => {
-                window.location.href = "/sphere?completed=true";
-              }, 800);
-            }}>
-              Entra nella Sfera →
-            </button>
+            <div className="obc-foot obc-extras-foot">
+              <a className="obc-cta obc-press" href="/sphere?completed=true">Entra nella sfera</a>
+            </div>
           </div>
         )}
 

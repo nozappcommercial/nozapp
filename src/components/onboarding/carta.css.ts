@@ -26,7 +26,13 @@ const BASE = `
   background: var(--ob-paper);
   color: var(--ob-ink);
 }
-.ob-root.obc::after { display: none; }
+.ob-root.obc {
+  position: relative; min-height: 100dvh; width: 100%; max-width: 100vw; overflow-x: hidden;
+  font-family: var(--ob-serif);
+  --ob-serif: var(--font-cormorant), Georgia, serif;
+  --ob-mono:  var(--font-fragment-mono), monospace;
+}
+.ob-root.obc *, .ob-root.obc *::before, .ob-root.obc *::after { box-sizing: border-box; }
 
 /* Pressione: risposta immediata al tocco, mai un'attesa */
 .obc-press {
@@ -113,7 +119,7 @@ const WELCOME = `
   display: flex; flex-direction: column;
 }
 .obc-welcome-body {
-  flex: 1;
+  flex: 1; animation: obc-enter .24s var(--ob-ease) both;
   width: 100%; max-width: 480px; margin: 0 auto;
   padding: calc(var(--ob-safe-t) + 40px) 24px 24px;
 }
@@ -469,4 +475,26 @@ const EXTRAS = `
 }
 `;
 
-export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS, PILLARS, EXTRAS].join("\n");
+const DONE = `
+.obc-done-body {
+  flex: 1; width: 100%; max-width: 560px; margin: 0 auto;
+  padding: calc(var(--ob-safe-t) + 56px) 24px 16px;
+  animation: obc-enter .24s var(--ob-ease) both;
+}
+.obc-done-title { font-size: clamp(40px, 11vw, 54px); margin: 24px 0 12px; }
+.obc-done-thumbs { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.obc-done-thumb { aspect-ratio: 2 / 3; border-radius: 7px; background-color: var(--ob-chip); box-shadow: 0 4px 10px rgba(30, 21, 20, .15); }
+.obc-done-thumb.is-vertex { box-shadow: 0 0 0 2px var(--ob-paper), 0 0 0 4px var(--ob-love); }
+a.obc-cta { text-decoration: none; }
+`;
+
+/* Riduzione del movimento: niente traslazioni, rotazioni o scale, solo dissolvenze da 150ms */
+const REDUCED = `
+@media (prefers-reduced-motion: reduce) {
+  .obc-welcome-body, .obc-films-body, .obc-extras-body, .obc-done-body { animation: obc-fade .15s ease both; }
+  .obc-seg-fill { transition-duration: .15s; }
+  .obc-film-poster, .obc-slot-btn, .obc-reserve-poster { transition-duration: .15s; }
+}
+`;
+
+export const CARTA_CSS = [BASE, HEADER, WELCOME, FILMS, PILLARS, EXTRAS, DONE, REDUCED].join("\n");
