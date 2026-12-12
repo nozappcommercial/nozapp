@@ -1,5 +1,7 @@
 "use client";
 
+import { useTap } from "./useTap";
+
 /**
  * Testata dell'onboarding: indietro a sinistra, al centro "Pilastri · 2 di 4",
  * a destra ✕ solo quando l'onboarding viene rifatto (torna alla Sfera).
@@ -25,11 +27,12 @@ export default function OnboardingHeader({
   onClose?: () => void;
   segments?: HeaderSegments;
 }) {
+  const tapProps = useTap();
   return (
     <header className="obc-head">
       <div className="obc-head-row">
         {onBack ? (
-          <button type="button" className="obc-head-btn obc-press" onClick={onBack} aria-label="Indietro">
+          <button type="button" className="obc-head-btn obc-press" {...tapProps("back", onBack)} aria-label="Indietro">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M19 12H5M11 18l-6-6 6-6" />
             </svg>
@@ -37,7 +40,7 @@ export default function OnboardingHeader({
         ) : <span className="obc-head-btn" aria-hidden="true" />}
         <div className="obc-head-label" aria-live="polite">{label}</div>
         {onClose ? (
-          <button type="button" className="obc-head-btn obc-press" onClick={onClose} aria-label="Esci e torna alla Sfera">
+          <button type="button" className="obc-head-btn obc-press" {...tapProps("close", onClose)} aria-label="Esci e torna alla Sfera">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>

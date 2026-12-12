@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import OnboardingHeader from "./OnboardingHeader";
+import { useTap } from "./useTap";
 import { STREAMING_PLATFORMS } from "./types";
 
 interface HeaderProps {
@@ -24,6 +25,7 @@ export function StreamingPhase({
   onNext: () => void;
 }) {
   const n = subscriptions.length;
+  const tapProps = useTap();
   return (
     <div className="obc-screen obc-extras">
       <OnboardingHeader label={headerLabel} onBack={onBack} onClose={onClose} />
@@ -39,7 +41,7 @@ export function StreamingPhase({
                 type="button"
                 className={`obc-platform obc-press${on ? " is-on" : ""}`}
                 aria-pressed={on}
-                onClick={() => onToggle(platform.id)}
+                {...tapProps(platform.id, () => onToggle(platform.id))}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={platform.logo} alt="" className="obc-platform-logo" />
@@ -58,7 +60,7 @@ export function StreamingPhase({
         <p className="obc-meta obc-foot-note" aria-live="polite">
           {n === 0 ? "Nessuno selezionato" : `${n} ${n === 1 ? "selezionato" : "selezionati"}`}
         </p>
-        <button type="button" className="obc-cta obc-press" onClick={onNext}>Prosegui</button>
+        <button type="button" className="obc-cta obc-press" {...tapProps("next", onNext)}>Prosegui</button>
       </div>
     </div>
   );
@@ -77,6 +79,7 @@ export function DemographicsPhase({
   onBirthDate: (v: string) => void; onGender: (v: string) => void; onCountry: (v: string) => void;
   onSave: () => void; onSkip: () => void; saving: boolean;
 }) {
+  const tapProps = useTap();
   return (
     <div className="obc-screen obc-extras">
       <OnboardingHeader label={headerLabel} onBack={onBack} onClose={onClose} />
@@ -111,8 +114,8 @@ export function DemographicsPhase({
         </div>
       </div>
       <div className="obc-foot obc-extras-foot obc-foot-pair">
-        <button type="button" className="obc-text-btn" onClick={onSkip} disabled={saving}>Salta</button>
-        <button type="button" className="obc-cta obc-press" onClick={onSave} disabled={saving}>
+        <button type="button" className="obc-text-btn" {...tapProps("skip", () => { if (!saving) onSkip(); })} disabled={saving}>Salta</button>
+        <button type="button" className="obc-cta obc-press" {...tapProps("save", () => { if (!saving) onSave(); })} disabled={saving}>
           {saving ? "Sto creando la tua Sfera…" : "Entra nella sfera"}
         </button>
       </div>

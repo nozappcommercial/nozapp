@@ -1,5 +1,7 @@
 "use client";
 
+import { useTap } from "./useTap";
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import OnboardingHeader from "./OnboardingHeader";
 import { RING_ANGLES, replacePillar, swapPillars } from "./logic";
@@ -61,6 +63,7 @@ export default function PillarsPhase({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [target, setTarget] = useState<number | null>(null);
   const [picked, setPicked] = useState<Source | null>(null);
+  const tapProps = useTap();
   const rootRef = useRef<HTMLDivElement>(null);
   const flipRects = useRef<Map<string, DOMRect> | null>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -267,21 +270,21 @@ export default function PillarsPhase({
           {keptNote && (
             <p className="obc-meta obc-kept-note-line">
               Abbonamenti e dati restano invariati ·{" "}
-              <button type="button" className="obc-text-btn obc-inline-btn" onClick={onEditExtras}>Modifica</button>
+              <button type="button" className="obc-text-btn obc-inline-btn" {...tapProps("edit", onEditExtras)}>Modifica</button>
             </p>
           )}
           {pill && <div className="obc-drag-pill" role="status">{pill}</div>}
           {!drag && picked && movingFilm && (
             <div className="obc-drag-pill" role="status">
               {movingFilm.title}: tocca dove spostarlo ·{" "}
-              <button type="button" className="obc-pill-cancel" onClick={() => setPicked(null)}>Annulla</button>
+              <button type="button" className="obc-pill-cancel" {...tapProps("cancel", () => setPicked(null))}>Annulla</button>
             </div>
           )}
           <button
             type="button"
             className="obc-cta obc-press obc-pillars-cta"
             disabled={pillars.length === 0 || saving}
-            onClick={onConfirm}
+            {...tapProps("confirm", () => { if (pillars.length > 0 && !saving) onConfirm(); })}
           >
             {saving ? "Sto creando la tua Sfera…" : confirmLabel}
           </button>

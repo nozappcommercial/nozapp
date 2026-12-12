@@ -80,7 +80,9 @@ export default function OnboardingFlow({ films, redo = false, initialProfile }: 
   /* ─── Cambio di fase: immediato, la schermata nuova entra con una dissolvenza CSS ── */
   const pageTransition = useCallback((fn: () => void) => {
     fn();
-    window.scrollTo(0, 0);
+    // Solo se la pagina è scesa: su iOS uno scroll programmato fa riapparire la barra di
+    // Safari e i tocchi durante quell'animazione vanno persi
+    if (window.scrollY > 0) window.scrollTo(0, 0);
   }, []);
 
   /* ─── "→": i film non toccati valgono "non visto"; dopo il gruppo 3, i pilastri ── */

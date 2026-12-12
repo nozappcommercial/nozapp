@@ -27,7 +27,9 @@ const BASE = `
   color: var(--ob-ink);
 }
 .ob-root.obc {
-  position: relative; min-height: 100dvh; width: 100%; max-width: 100vw; overflow-x: hidden;
+  position: relative; min-height: 100dvh; width: 100%; max-width: 100vw;
+  /* clip e non hidden: hidden ne farebbe un contenitore di scroll e la barra in basso non resterebbe agganciata */
+  overflow-x: clip;
   font-family: var(--ob-serif);
   --ob-serif: var(--font-cormorant), Georgia, serif;
   --ob-mono:  var(--font-fragment-mono), monospace;
@@ -220,7 +222,9 @@ const FILMS = `
   height: 44px; border: 0; border-radius: 999px; background: transparent;
   display: flex; align-items: center; justify-content: center; gap: 6px;
   font-family: var(--ob-mono); font-size: 14px; color: var(--ob-ink-2); cursor: pointer;
+  white-space: nowrap;
 }
+@media (max-width: 390px) { .obc-brush-opt { font-size: 13px; gap: 4px; } }
 .obc-brush-opt.is-loved.is-on { background: var(--ob-love); color: var(--ob-paper); }
 .obc-brush-opt.is-disliked.is-on { background: var(--ob-ink); color: var(--ob-paper); }
 .obc-next {
@@ -234,7 +238,9 @@ const FILMS = `
   position: fixed; inset: 0; z-index: 50;
   background: rgba(30, 21, 20, .32);
   animation: obc-fade .16s ease both;
+  cursor: pointer; /* iOS Safari manda il click su un div solo se è "cliccabile" */
 }
+.obc-sheet { cursor: default; }
 .obc-sheet {
   position: absolute; left: 0; right: 0; bottom: 0;
   max-width: 560px; margin: 0 auto;

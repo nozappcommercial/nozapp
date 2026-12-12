@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import OnboardingHeader from "./OnboardingHeader";
+import { useTap } from "./useTap";
 import { LoveIcon, NoIcon } from "./WelcomePhase";
 import { applyBrush, brushState, groupSummary, type Brush, type Reactions } from "./logic";
 import { posterStyle } from "./poster";
@@ -41,15 +42,16 @@ export default function FilmGroupPhase({
   onBack: () => void;
   onClose?: () => void;
 }) {
-  const [brush, setBrushState] = useState<Brush>("loved");
-  // Anche in un ref: un tocco subito dopo il cambio di pennello usa già quello nuovo
+  const [brush, setBrush] = useState<Brush>("loved");
+  // Anche in un ref, aggiornato dopo ogni render: il tocco legge sempre il pennello attuale
   const brushRef = useRef<Brush>("loved");
-  const setBrush = (b: Brush) => { brushRef.current = b; setBrushState(b); };
+  useEffect(() => { brushRef.current = brush; }, [brush]);
   const [preview, setPreview] = useState<OnboardingFilm | null>(null);
   const pressTimer = useRef<number | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
 
+  const tapProps = useTap();
   const summary = groupSummary(reactions, films);
   const touched = films.length - summary.open;
 
@@ -99,9 +101,18 @@ export default function FilmGroupPhase({
     if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clearPress();
   }
 
-  function onClick(film: OnboardingFilm) {
+  // Il tocco si registra al pointerup: Safari iOS a volte non manda il click sulle
+  // locandine (arriva solo il pointerdown). Un tocco breve e fermo = pennello.
+  function onPointerUp(film: OnboardingFilm) {
+    const shortTap = pressTimer.current !== null; // il timer della pressione lunga non è scattato
+    clearPress();
+    if (shortTap) tap(film);
+  }
+
+  // Il click resta per tastiera e lettori di schermo (detail 0); i tocchi passano dal pointerup
+  function onClick(e: React.MouseEvent, film: OnboardingFilm) {
     if (suppressClick.current) { suppressClick.current = false; return; }
-    tap(film);
+    if (e.detail === 0) tap(film);
   }
 
   return (
@@ -133,11 +144,11 @@ export default function FilmGroupPhase({
                 aria-label={`${film.title}, ${stateLabel}`}
                 onPointerDown={e => onPointerDown(e, film)}
                 onPointerMove={onPointerMove}
-                onPointerUp={clearPress}
+                onPointerUp={() => onPointerUp(film)}
                 onPointerLeave={clearPress}
                 onPointerCancel={clearPress}
                 onContextMenu={e => e.preventDefault()}
-                onClick={() => onClick(film)}
+                onClick={e => onClick(e, film)}
               >
                 <span className="obc-film-poster" style={posterStyle(film)}>
                   {!film.poster_url && <span className="obc-film-fallback">{film.title}</span>}
@@ -158,7 +169,7 @@ export default function FilmGroupPhase({
               role="radio"
               aria-checked={brush === "loved"}
               className={`obc-brush-opt obc-press is-loved${brush === "loved" ? " is-on" : ""}`}
-              onClick={() => setBrush("loved")}
+              {...tapProps("brush-loved", () => setBrush("loved"))}
             >
               <LoveIcon size={14} /> Amato
             </button>
@@ -167,7 +178,7 @@ export default function FilmGroupPhase({
               role="radio"
               aria-checked={brush === "disliked"}
               className={`obc-brush-opt obc-press is-disliked${brush === "disliked" ? " is-on" : ""}`}
-              onClick={() => setBrush("disliked")}
+              {...tapProps("brush-no", () => setBrush("disliked"))}
             >
               <NoIcon size={14} /> Non fa per me
             </button>
@@ -175,7 +186,7 @@ export default function FilmGroupPhase({
           <button
             type="button"
             className="obc-next obc-press"
-            onClick={onNext}
+            {...tapProps("next", onNext)}
             aria-label={groupIndex === groupCount - 1 ? "Vai ai pilastri" : "Gruppo successivo"}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

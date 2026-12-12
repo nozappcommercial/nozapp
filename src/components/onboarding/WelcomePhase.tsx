@@ -1,5 +1,7 @@
 "use client";
 
+import { useTap } from "./useTap";
+
 import OnboardingHeader from "./OnboardingHeader";
 import { STREAMING_PLATFORMS } from "./types";
 
@@ -59,6 +61,7 @@ export default function WelcomePhase({
   onClose?: () => void;
 }) {
   const subNames = STREAMING_PLATFORMS.filter(p => subscriptions.includes(p.id)).map(p => p.name);
+  const tapProps = useTap();
 
   return (
     <div className="obc-screen obc-welcome">
@@ -108,7 +111,7 @@ export default function WelcomePhase({
               </span>
             </li>
             <li>
-              <button type="button" className="obc-text-btn" onClick={() => onEditExtras(!editExtras)}>
+              <button type="button" className="obc-text-btn" {...tapProps("extras", () => onEditExtras(!editExtras))}>
                 {editExtras ? "Lasciali invariati" : "Modifica abbonamenti e dati"}
               </button>
             </li>
@@ -118,7 +121,7 @@ export default function WelcomePhase({
 
       <div className="obc-foot">
         {!redo && <p className="obc-meta obc-foot-note">Circa 3 minuti</p>}
-        <button type="button" className="obc-cta obc-press" onClick={onStart}>
+        <button type="button" className="obc-cta obc-press" {...tapProps("start", onStart)}>
           {redo ? "Ricomincia" : "Inizia"}
         </button>
       </div>
