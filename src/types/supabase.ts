@@ -455,13 +455,14 @@ export interface Database {
             [_ in never]: never
         }
         Functions: {
-            /** supabase/migrations/20261212000100_complete_onboarding.sql */
+            /** supabase/migrations/20261212000300_complete_onboarding_streaming_jsonb.sql */
             complete_onboarding: {
                 Args: {
                     p_pillars: Json
                     p_interactions: Json
                     p_result: Json
-                    p_streaming: string[]
+                    /** Array di id dei servizi (jsonb) */
+                    p_streaming: Json
                     p_birth_date: string | null
                     p_country: string | null
                     p_gender: string | null
