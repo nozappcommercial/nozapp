@@ -259,7 +259,7 @@ uniform float uSelected;
 uniform vec3 uTypeMask;
 uniform vec3 uTypeColor[3];
 uniform vec3 uPaper;
-attribute vec2 aMeta; // x = tipo (0 tematico, 1 stilistico, 2 contrasto), y = peso
+attribute vec3 aMeta; // x = tipo (0 tematico, 1 stilistico, 2 contrasto), y = peso, z = 1 se visibile a riposo
 varying vec3 vColor;
 varying float vAlpha;
 
@@ -293,6 +293,9 @@ void main() {
 
     bool touchesSel = abs(a - uSelected) < 0.5 || abs(b - uSelected) < 0.5;
     bool touchesHover = abs(a - uHover) < 0.5 || abs(b - uHover) < 0.5;
+    // Linee non a riposo: solo con un capo selezionato o sotto il puntatore
+    bool rest = aMeta.z > 0.5;
+    if (!rest) alpha = 0.0;
     if (touchesSel) alpha = max(alpha, 0.85);
     if (touchesHover) alpha = mix(alpha, max(alpha, 0.7), uHoverT);
     else alpha *= mix(1.0, 0.45, uHoverT);

@@ -47,4 +47,10 @@ export interface FilmEdge {
     label: string;
     /** editorial_edges.weight (default 1): layout della sfera e forza del collegamento */
     weight?: number;
+    /**
+     * Linea disegnata anche a riposo (default sì). false: il collegamento conta per percorso,
+     * "Perché", rilevanza e scheda, ma la linea compare solo con uno dei due film selezionato
+     * o sotto il puntatore (scelta in src/lib/sphere-v2/resting-edges.ts)
+     */
+    rest?: boolean;
 }

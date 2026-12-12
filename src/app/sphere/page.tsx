@@ -13,6 +13,7 @@ import NowShowingCarousel from "@/components/home/NowShowingCarousel";
 import Footer from "@/components/layout/Footer";
 import { safeImageSrc } from "@/lib/image-hosts";
 import { generateMockGraph } from "@/lib/sphere-v2/mock";
+import { selectRestingEdges } from "@/lib/sphere-v2/resting-edges";
 
 import { Database } from "@/types/supabase";
 
@@ -60,9 +61,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
     );
   }
 
-  // Al massimo 150 linee disegnate. Gli archi arrivano dal più forte (getPersonalizedGraph),
-  // quindi restano i collegamenti migliori
-  const cappedEdges = mock ? edges : edges.slice(0, 150);
+  // Tutti i collegamenti arrivano alla sfera (percorso, "Perché", rilevanza, scheda);
+  // a riposo se ne disegnano solo una parte: l'ossatura verso l'interno più i più forti
+  const resting = mock ? null : selectRestingEdges(nodes, edges);
+  const sphereEdges = resting ? edges.map((e, i) => ({ ...e, rest: resting.has(i) })) : edges;
 
   // 3. CAROSELLO: prima i film della redazione, poi i film in sala in Italia (TMDB)
   const editorialPicks = (cinemaMoviesData || []).map((m: CinemaMovie) => ({
@@ -96,7 +98,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sph
             </div>
           </div>
         ) : (
-          <SphereWithProfile nodes={nodes} edges={cappedEdges} subscriptions={subscriptions} focusFilmId={Number(params.film) || null} />
+          <SphereWithProfile nodes={nodes} edges={sphereEdges} subscriptions={subscriptions} focusFilmId={Number(params.film) || null} />
         )}
       </section>
       {/* Dalla sfera la pagina scatta alla sezione successiva (e ritorno): mai ferma a metà */}
