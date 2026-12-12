@@ -455,7 +455,24 @@ export interface Database {
             [_ in never]: never
         }
         Functions: {
-            [_ in never]: never
+            /** supabase/migrations/20261212000300_complete_onboarding_streaming_jsonb.sql */
+            complete_onboarding: {
+                Args: {
+                    p_pillars: Json
+                    p_interactions: Json
+                    p_result: Json
+                    /** Array di id dei servizi (jsonb) */
+                    p_streaming: Json
+                    p_birth_date: string | null
+                    p_country: string | null
+                    p_gender: string | null
+                }
+                Returns: undefined
+            }
+            reorder_pillars: {
+                Args: { p_film_ids: number[] }
+                Returns: undefined
+            }
         }
         Enums: {
             [_ in never]: never

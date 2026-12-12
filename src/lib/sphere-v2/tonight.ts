@@ -4,7 +4,8 @@ import { canonicalSubscriptions, classifyStreamingOffers, type StreamingOffer } 
  * "STASERA COSA GUARDO"
  * ---------------------
  * Sceglie 3 film tra i nodi della sfera già caricati, senza query in più.
- * - Esclude i film visti, piaciuti e ignorati.
+ * - Esclude i pilastri (guscio 0: film che l'utente ama, quindi già visti) e i film
+ *   visti, piaciuti e ignorati.
  * - Con il filtro abbonamenti tiene solo i film inclusi in almeno un servizio dell'utente
  *   (offerte di films.streaming_providers, classificate da classifyStreamingOffers).
  * - Filtra per durata (films.minute): fino a 100 min, fino a 130 min o qualsiasi; con un
@@ -118,6 +119,7 @@ export function pickTonight(
     const limit = DURATION_LIMIT[options.duration];
     const unseen: number[] = [];
     films.forEach((f, i) => {
+        if (f.shell === 0) return;
         if (f.interaction === 'seen' || f.interaction === 'liked' || f.interaction === 'ignored') return;
         if (limit !== null && !(typeof f.minutes === 'number' && f.minutes > 0 && f.minutes <= limit)) return;
         unseen.push(i);

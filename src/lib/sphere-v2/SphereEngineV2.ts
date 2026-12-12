@@ -36,6 +36,8 @@ export interface EngineEdge {
     to: number;
     type: string;
     weight?: number;
+    /** false: linea nascosta a riposo, visibile con un capo selezionato o sotto il puntatore */
+    rest?: boolean;
 }
 
 export interface EngineCallbacks {
@@ -716,22 +718,23 @@ export class SphereEngineV2 {
         const E = this.edges.length;
         const verts = E * EDGE_SEGMENTS * 2;
         const pos = new Float32Array(verts * 3);
-        const meta = new Float32Array(verts * 2);
+        const meta = new Float32Array(verts * 3);
         let k = 0;
         this.edges.forEach(e => {
             const type = TYPE_INDEX[e.type] ?? 1;
             const w = e.weight ?? 1;
+            const rest = e.rest === false ? 0 : 1;
             for (let s = 0; s < EDGE_SEGMENTS; s++) {
                 for (const t of [s / EDGE_SEGMENTS, (s + 1) / EDGE_SEGMENTS]) {
                     pos[k * 3] = e.from; pos[k * 3 + 1] = e.to; pos[k * 3 + 2] = t;
-                    meta[k * 2] = type; meta[k * 2 + 1] = w;
+                    meta[k * 3] = type; meta[k * 3 + 1] = w; meta[k * 3 + 2] = rest;
                     k++;
                 }
             }
         });
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('aMeta', new THREE.BufferAttribute(meta, 2));
+        geo.setAttribute('aMeta', new THREE.BufferAttribute(meta, 3));
         this.edgeGeometry = geo;
         this.edgeMesh = new THREE.LineSegments(geo, this.edgeMaterial);
         this.edgeMesh.frustumCulled = false;

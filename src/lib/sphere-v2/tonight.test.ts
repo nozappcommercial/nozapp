@@ -36,13 +36,21 @@ describe('pickTonight', () => {
     });
 
     it('preferisce i film più rilevanti e le prossime tappe del percorso', () => {
-        const films = [film(1), film(2), film(3), film(4)].map((f, k) => ({ ...f, shell: k }));
+        const films = [film(1), film(2, { shell: 2 }), film(3, { shell: 2 }), film(4, { shell: 3 })];
         const rel = [0.9, 0.8, 0.1, 0.05];
         for (const seed of [1, 2, 3, 4, 5]) {
             const r = pickTonight(films, rel, [3], ['Netflix'], opts({ seed }));
             // 0.05 + 0.35 (prossima tappa) supera sempre 0.1 + variazione (al massimo 0.25)
             expect(r.picks.map(p => p.index).sort()).toEqual([0, 1, 3]);
         }
+    });
+
+    it('non propone mai i pilastri (guscio 0), anche se sono i più rilevanti', () => {
+        const films = [film(1, { shell: 0 }), film(2, { shell: 0 }), film(3), film(4, { shell: 2 })];
+        const r = pickTonight(films, [1, 1, 0.1, 0.1], [0, 1], ['Netflix'], opts());
+        expect(r.picks.map(p => p.index).sort()).toEqual([2, 3]);
+        const onlyPillars = pickTonight(films.slice(0, 2), [1, 1], [], ['Netflix'], opts());
+        expect(onlyPillars).toEqual({ picks: [], empty: 'none' });
     });
 
     it('al massimo 2 film per guscio, finché ce ne sono altri', () => {
@@ -54,7 +62,7 @@ describe('pickTonight', () => {
     });
 
     it('"Altri 3": un altro seme e i film già proposti evitati se possibile', () => {
-        const films = Array.from({ length: 8 }, (_, k) => film(k + 1, { shell: k % 3 }));
+        const films = Array.from({ length: 8 }, (_, k) => film(k + 1, { shell: 1 + (k % 2) }));
         const rel = films.map(() => 0.5);
         const first = pickTonight(films, rel, [], ['Netflix'], opts({ seed: 11 }));
         const shown = new Set(first.picks.map(p => films[p.index].id));

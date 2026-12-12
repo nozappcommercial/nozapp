@@ -219,7 +219,8 @@ export default function ProfileModal({ isOpen, onClose, shellCounts = null, onGo
         setData(prev => (prev ? { ...prev, pillars } : prev));
     }, []);
 
-    const counts: ShellCounts | null = shellCounts ?? (data ? { 0: data.pillars.length, 1: data.sphereStats.affinita, 2: data.sphereStats.scoperta } : null);
+    // Conteggi dalla sfera mostrata (SphereWithProfile): senza, il riepilogo non compare
+    const counts: ShellCounts | null = shellCounts;
 
     const panelMotion = isMobile
         ? {
