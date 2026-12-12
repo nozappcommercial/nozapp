@@ -139,7 +139,7 @@ export async function POST(request: Request) {
         }
 
         const adminSupabase = createAdminClient();
-        const { error: updateError, data: updateData } = await fetchWithRetry(async () => await adminSupabase
+        const { error: updateError } = await fetchWithRetry(async () => await adminSupabase
             .from("users")
             .upsert({ 
                 id: user.id, 
@@ -148,15 +148,12 @@ export async function POST(request: Request) {
                 birth_date: birth_date || null,
                 country: country && country !== 'Non specificato' ? country : null,
                 gender: gender || null
-            }, { onConflict: "id" })
-            .select());
+            }, { onConflict: "id" }));
 
         if (updateError) {
             console.error(`[Onboarding] Error upserting onboarding status for ${user.id}:`, updateError);
             return NextResponse.json({ error: `User Update Error: ${updateError.message}` }, { status: 500 });
         }
-
-        console.log(`[Onboarding] Success for user ${user.id}. Update result data:`, updateData);
 
         console.log(`[Onboarding] Success for user ${user.id}`);
 

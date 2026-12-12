@@ -6,7 +6,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
 import { getThemeTranslations } from "@/lib/theme-translations.server";
 import { translateEdgeLabel, translateGenre, translateTheme, type ThemeTranslations } from "@/lib/theme-translations";
-import { MAX_NODES, selectShell1, selectShell2, type GraphEdgeRow, type ShellInput } from "@/lib/graph/personalized";
+import { MAX_NODES, selectShell1, selectShell2, typeRank, type GraphEdgeRow, type ShellInput } from "@/lib/graph/personalized";
 
 const SHELL_POSTER_COLORS = [
     ["#0d1b35", "#1a3a6b", "#2d5a8e"], // Shell 0
@@ -68,6 +68,30 @@ async function citingArticles(supabase: ServerClient, filmIds: number[]): Promis
 const touching = (ids: number[]) => `from_film_id.in.(${ids.join(',')}),to_film_id.in.(${ids.join(',')})`;
 
 /**
+ * Righe per pagina nelle letture degli archi. Supabase restituisce al massimo `max-rows`
+ * righe per richiesta (1000 di default) e tronca senza errore: si legge a pagine, in
+ * ordine di id, finché una pagina non torna incompleta. PAGE non deve superare max-rows.
+ */
+const EDGE_PAGE = 1000;
+const edgeQuery = (supabase: ServerClient) => supabase.from('editorial_edges').select(EDGE_SELECT);
+type EdgeQuery = ReturnType<typeof edgeQuery>;
+
+/** Tutti gli archi che soddisfano il filtro, a pagine (vedi EDGE_PAGE) */
+async function fetchAllEdges(supabase: ServerClient, filter: (q: EdgeQuery) => EdgeQuery): Promise<EdgeRow[]> {
+    const rows: EdgeRow[] = [];
+    for (let from = 0; ; from += EDGE_PAGE) {
+        const { data, error } = await filter(edgeQuery(supabase)).order('id').range(from, from + EDGE_PAGE - 1);
+        if (error) throw error;
+        rows.push(...((data ?? []) as EdgeRow[]));
+        if (!data || data.length < EDGE_PAGE) return rows;
+    }
+}
+
+/** L'arco più forte tra due: peso maggiore, poi tipo più forte (thematic > stylistic > contrast) */
+const strongerEdge = (a: EdgeRow, b: EdgeRow) =>
+    ((a.weight ?? 1) - (b.weight ?? 1)) || (typeRank(b.type) - typeRank(a.type));
+
+/**
  * GRAPH GENERATION ACTION
  * -----------------------
  * Grafo personalizzato della sfera, a gusci:
@@ -77,7 +101,9 @@ const touching = (ids: number[]) => `from_film_id.in.(${ids.join(',')}),to_film_
  * La scelta (ordinamento per forza del collegamento, film ignorati esclusi, "Mi piace"
  * come semi a peso ridotto, al massimo 100 nodi) è in src/lib/graph/personalized.ts.
  * Letture: in parallelo limite/profilo/interazioni/pilastri/traduzioni, poi gli archi
- * dei pilastri, poi quelli del guscio 1, infine film e archi finali in parallelo.
+ * dei pilastri, poi quelli del guscio 1 e dei "Mi piace", infine in parallelo i film e
+ * gli archi che mancano (quelli tra due film del guscio 2): gli altri archi tra i film
+ * mostrati sono già tra quelli letti per scegliere i gusci.
  */
 export async function getPersonalizedGraph() {
     try {
@@ -143,22 +169,27 @@ export async function getPersonalizedGraph() {
     // 3. GUSCIO 1: collegati ai pilastri, per forza del collegamento
     let shell1: number[] = [];
     let shell2: number[] = [];
+    // Archi già letti, e i film di cui sono stati letti tutti gli archi
+    const readEdges: EdgeRow[] = [];
+    const covered = new Set<number>();
     if (pillarIds.length > 0) {
-        const { data: edges1, error: e1 } = await supabase.from('editorial_edges').select(EDGE_SELECT).or(touching(pillarIds));
-        if (e1) throw e1;
-        shell1 = selectShell1(shellInput, (edges1 ?? []) as EdgeRow[]);
+        const edges1 = await fetchAllEdges(supabase, q => q.or(touching(pillarIds)));
+        readEdges.push(...edges1);
+        pillarIds.forEach(id => covered.add(id));
+        shell1 = selectShell1(shellInput, edges1);
 
         // 4. GUSCIO 2: collegati al guscio 1 e ai "Mi piace" (semi a peso ridotto)
         const room = MAX_NODES - pillarIds.length - shell1.length;
         const sources = Array.from(new Set([...shell1, ...shellInput.liked])).filter(id => !shellInput.ignored.has(id));
         if (room > 0 && sources.length > 0) {
-            const { data: edges2, error: e2 } = await supabase.from('editorial_edges').select(EDGE_SELECT).or(touching(sources));
-            if (e2) throw e2;
-            shell2 = selectShell2(shellInput, shell1, (edges2 ?? []) as EdgeRow[], room);
+            const edges2 = await fetchAllEdges(supabase, q => q.or(touching(sources)));
+            readEdges.push(...edges2);
+            sources.forEach(id => covered.add(id));
+            shell2 = selectShell2(shellInput, shell1, edges2, room);
         }
     }
 
-    // 5. FILM E ARCHI FINALI, IN PARALLELO
+    // 5. FILM E ARCHI MANCANTI, IN PARALLELO
     const shellOf = new Map<number, number>();
     pillarIds.forEach(id => shellOf.set(id, 0));
     shell1.forEach(id => shellOf.set(id, 1));
@@ -166,13 +197,16 @@ export async function getPersonalizedGraph() {
     const allIds = Array.from(shellOf.keys());
     if (allIds.length === 0) return { nodes: [], edges: [], subscriptions: userSubscriptions };
 
-    const [{ data: filmRows, error: filmErr }, { data: dbEdges, error: edgeErr }, articlesByFilm] = await Promise.all([
+    // Un arco tra due film mostrati manca solo se nessuno dei due capi è già coperto
+    const uncovered = allIds.filter(id => !covered.has(id));
+    const [{ data: filmRows, error: filmErr }, missingEdges, articlesByFilm] = await Promise.all([
         supabase.from('films').select(FILM_SELECT).in('id', allIds),
-        supabase.from('editorial_edges').select(EDGE_SELECT).or(touching(allIds)),
+        uncovered.length >= 2
+            ? fetchAllEdges(supabase, q => q.in('from_film_id', uncovered).in('to_film_id', uncovered))
+            : Promise.resolve([] as EdgeRow[]),
         citingArticles(supabase, allIds),
     ]);
     if (filmErr) throw filmErr;
-    if (edgeErr) throw edgeErr;
 
     // Ordine dei nodi: pilastri (per rank), guscio 1 e guscio 2 nell'ordine di scelta
     const filmById = new Map(((filmRows ?? []) as unknown as FilmWithRelations[]).map(f => [f.id, f]));
@@ -201,18 +235,20 @@ export async function getPersonalizedGraph() {
         });
     }
 
-    // 6. ARCHI tra i film mostrati (una sola linea per coppia)
-    const edges: FilmEdge[] = [];
-    const edgeSet = new Set<string>();
-    for (const e of (dbEdges ?? []) as EdgeRow[]) {
+    // 6. ARCHI tra i film mostrati: una sola linea per coppia, la più forte
+    const bestByPair = new Map<string, { fromIdx: number; toIdx: number; e: EdgeRow }>();
+    for (const e of [...readEdges, ...missingEdges]) {
         const fromIdx = filmIdToIndex.get(e.from_film_id);
         const toIdx = filmIdToIndex.get(e.to_film_id);
         if (fromIdx === undefined || toIdx === undefined || fromIdx === toIdx) continue;
         const pairKey = fromIdx < toIdx ? `${fromIdx}-${toIdx}` : `${toIdx}-${fromIdx}`;
-        if (edgeSet.has(pairKey)) continue;
-        edgeSet.add(pairKey);
-        edges.push({ from: fromIdx, to: toIdx, type: e.type, label: translateEdgeLabel(e.label || "", themeTr), weight: e.weight ?? 1 });
+        const cur = bestByPair.get(pairKey);
+        if (!cur || strongerEdge(e, cur.e) > 0) bestByPair.set(pairKey, { fromIdx, toIdx, e });
     }
+    // Dal più forte: chi taglia l'elenco (src/app/sphere/page.tsx) tiene i collegamenti migliori
+    const edges: FilmEdge[] = Array.from(bestByPair.values())
+        .sort((a, b) => strongerEdge(b.e, a.e) || a.fromIdx - b.fromIdx || a.toIdx - b.toIdx)
+        .map(({ fromIdx, toIdx, e }) => ({ from: fromIdx, to: toIdx, type: e.type, label: translateEdgeLabel(e.label || "", themeTr), weight: e.weight ?? 1 }));
 
     return { nodes, edges, subscriptions: userSubscriptions };
 } catch (err) {

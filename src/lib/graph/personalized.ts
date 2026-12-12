@@ -58,7 +58,8 @@ export function rankCandidates(sources: Map<number, number>, edges: GraphEdgeRow
         for (const [src, other] of [[a, b], [b, a]] as const) {
             const factor = sources.get(src);
             if (factor === undefined || sources.has(other) || exclude.has(other)) continue;
-            // Un arco doppio tra le stesse coppie conta una volta sola (il più forte vince sul tipo)
+            // Lo stesso arco letto due volte (o in entrambe le direzioni) conta una volta sola;
+            // due archi di tipo diverso tra la stessa coppia si sommano
             const key = `${src}-${other}-${e.type}`;
             if (seenPair.has(key)) continue;
             seenPair.add(key);
