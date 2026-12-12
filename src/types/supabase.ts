@@ -455,7 +455,23 @@ export interface Database {
             [_ in never]: never
         }
         Functions: {
-            [_ in never]: never
+            /** supabase/migrations/20261212000100_complete_onboarding.sql */
+            complete_onboarding: {
+                Args: {
+                    p_pillars: Json
+                    p_interactions: Json
+                    p_result: Json
+                    p_streaming: string[]
+                    p_birth_date: string | null
+                    p_country: string | null
+                    p_gender: string | null
+                }
+                Returns: undefined
+            }
+            reorder_pillars: {
+                Args: { p_film_ids: number[] }
+                Returns: undefined
+            }
         }
         Enums: {
             [_ in never]: never

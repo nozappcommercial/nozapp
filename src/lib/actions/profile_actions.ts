@@ -141,34 +141,27 @@ export async function saveProfileMetadata(birthDate: string | null, country: str
 
 /* ─── REORDER PILLARS ─────────────────────────────────────────── */
 /**
- * Bulk upsert pillar ranks based on new ordering.
- * ids[0] gets rank 1, ids[1] gets rank 2, etc.
+ * Nuovo ordine dei pilastri: ids[0] diventa rank 1, ids[1] rank 2, ecc.
+ * In una transazione (reorder_pillars, supabase/migrations/20261212000100_complete_onboarding.sql),
+ * solo se gli id sono esattamente i pilastri dell'utente; un errore arriva al chiamante.
  */
 import { z } from "zod";
 
-const ReorderSchema = z.array(z.number().int().positive());
+const ReorderSchema = z.array(z.number().int().positive()).min(1);
 // ID ammessi: gli stessi dell'onboarding (lista condivisa in src/lib/streaming-services.ts)
 const STREAMING_IDS = STREAMING_SERVICES.map(s => s.id) as [string, ...string[]];
 const StreamingSchema = z.array(z.enum(STREAMING_IDS));
 
 export async function reorderPillars(ids: number[]): Promise<void> {
     const parsed = ReorderSchema.safeParse(ids);
-    if (!parsed.success) throw new Error("Invalid input data");
+    if (!parsed.success || new Set(parsed.data).size !== parsed.data.length) throw new Error("Invalid input data");
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Unauthorized");
 
-    // Update each pillar's rank
-    const updates = parsed.data.map((filmId, i) =>
-        supabase
-            .from('user_pillars')
-            .update({ rank: i + 1 })
-            .eq('user_id', user.id)
-            .eq('film_id', filmId)
-    );
-
-    await Promise.all(updates);
+    const { error } = await supabase.rpc('reorder_pillars', { p_film_ids: parsed.data });
+    if (error) throw error;
 }
 
 /* ─── SAVE STREAMING SERVICES ─────────────────────────────────── */

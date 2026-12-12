@@ -1,18 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { STREAMING_SERVICES, canonicalSubscriptions } from "@/lib/streaming-services";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/logger";
 import { getErrorMessage } from '@/lib/utils';
+import { checkPillars, MAX_PILLARS, reactionInteractions } from "@/lib/onboarding-save";
 
 const OnboardingSchema = z.object({
     pillars: z.array(z.object({
-        filmId: z.union([z.string(), z.number()]),
+        // Il client manda numeri; le stringhe numeriche restano accettate come prima
+        filmId: z.coerce.number().int().positive(),
         rank: z.number().int().min(1)
-    })).min(1),
-    reactions: z.record(z.string(), z.any()).optional(),
+    })).min(1).max(MAX_PILLARS),
+    reactions: z.record(z.string(), z.unknown()).optional(),
     streaming_subscriptions: z.array(z.string().max(40)).max(STREAMING_SERVICES.length).optional(),
     birth_date: z.string().optional(),
     country: z.string().optional(),
@@ -88,71 +89,29 @@ export async function POST(request: Request) {
             timestamp 
         } = parsed.data;
 
-        // 2. Delete old pillars and insert new ones
-        console.log(`[Onboarding] Saving ${pillars.length} pillars for user ${user.id}`);
-
-        // Delete existing to avoid duplicates or leftovers
-        const { error: deleteError } = await fetchWithRetry(async () => await supabase
-            .from("user_pillars")
-            .delete()
-            .eq("user_id", user.id));
-
-        if (deleteError) {
-            console.error("[Onboarding] Error deleting old pillars:", deleteError);
+        const pillarProblem = checkPillars(pillars);
+        if (pillarProblem) {
+            return NextResponse.json({ error: "Invalid payload", details: pillarProblem }, { status: 400 });
         }
 
-        if (pillars.length > 0) {
-            const pillarRows = pillars.map((p: { filmId: string | number; rank: number }) => ({
-                user_id: user.id,
-                film_id: String(p.filmId),
-                rank: p.rank,
-            }));
+        // 2. Tutto in una transazione (supabase/migrations/20261212000100_complete_onboarding.sql):
+        //    utente, pilastri, payload e reazioni come interazioni. Se qualcosa fallisce non
+        //    cambia nulla: l'utente non resta mai senza pilastri.
+        const { error: saveError } = await fetchWithRetry(async () => await supabase.rpc('complete_onboarding', {
+            p_pillars: pillars.map(p => ({ film_id: p.filmId, rank: p.rank })),
+            p_interactions: reactionInteractions(reactions, pillars.map(p => p.filmId)),
+            p_result: { pillars, reactions, timestamp, userId: user.id },
+            p_streaming: canonicalSubscriptions(streaming_subscriptions || []),
+            p_birth_date: birth_date && /^\d{4}-\d{2}-\d{2}$/.test(birth_date) ? birth_date : null,
+            p_country: country && country !== 'Non specificato' ? country : null,
+            p_gender: gender || null,
+        }));
 
-            const { error: pillarError } = await fetchWithRetry(async () => await supabase
-                .from("user_pillars")
-                .insert(pillarRows));
-
-            if (pillarError) {
-                console.error("[Onboarding] Error inserting pillars:", pillarError);
-                return NextResponse.json({ error: `Pillar Error: ${pillarError.message} (${pillarError.code})` }, { status: 500 });
-            }
-        }
-
-        // 3. Save full onboarding result JSON (upsert)
-        const resultJson = {
-            pillars,
-            reactions,
-            timestamp,
-            userId: user.id,
-        };
-
-        const { error: resultError } = await fetchWithRetry(async () => await supabase
-            .from("user_onboarding_results")
-            .upsert({
-                user_id: user.id,
-                result: resultJson,
-            }, { onConflict: "user_id" }));
-
-        if (resultError) {
-            console.error("[Onboarding] Error saving onboarding result:", resultError);
-            return NextResponse.json({ error: `JSON Error: ${resultError.message}` }, { status: 500 });
-        }
-
-        const adminSupabase = createAdminClient();
-        const { error: updateError } = await fetchWithRetry(async () => await adminSupabase
-            .from("users")
-            .upsert({ 
-                id: user.id, 
-                onboarding_complete: true,
-                streaming_subscriptions: canonicalSubscriptions(streaming_subscriptions || []),
-                birth_date: birth_date || null,
-                country: country && country !== 'Non specificato' ? country : null,
-                gender: gender || null
-            }, { onConflict: "id" }));
-
-        if (updateError) {
-            console.error(`[Onboarding] Error upserting onboarding status for ${user.id}:`, updateError);
-            return NextResponse.json({ error: `User Update Error: ${updateError.message}` }, { status: 500 });
+        if (saveError) {
+            console.error("[Onboarding] Error saving onboarding:", saveError);
+            // 22023: pilastri rifiutati dal database (film inesistenti o dati non validi)
+            const status = saveError.code === '22023' ? 400 : 500;
+            return NextResponse.json({ error: status === 400 ? "Invalid payload" : "Onboarding save error" }, { status });
         }
 
         console.log(`[Onboarding] Success for user ${user.id}`);
